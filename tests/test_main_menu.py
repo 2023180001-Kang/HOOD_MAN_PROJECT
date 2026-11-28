@@ -158,6 +158,7 @@ class MainMenuTests(unittest.TestCase):
         loaded = [call.args[0] for call in load.call_args_list]
         for name in (config.MAIN_MENU_IMAGE, config.STAGE_PROGRESS_IMAGE, *config.STAGE_STATUS_IMAGES.values(),
                      config.FIRST_STAGE_INTRO.background, config.FIRST_STAGE_INTRO.title,
+                     *config.OPENING_DIALOGUE_IMAGES,
                      config.DARK_CITY_INTRO.background, config.DARK_CITY_INTRO.title,
                      config.FACTORY_EXTERIOR_INTRO.background, config.FACTORY_EXTERIOR_INTRO.title,
                      *(label for _, label, _ in config.STAGE_PROGRESS_LEGEND),
@@ -289,7 +290,7 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertTrue(all(not stage.enemies for stage in world.stages[1:]))
         self.assertTrue(all(len(stage.drop_items) == 15 for stage in world.stages))
 
-    def test_start_plays_centered_title_and_fades_before_enabling_play(self):
+    def test_start_plays_centered_title_then_freezes_play_for_one_second_of_dialogue(self):
         game = self.game
         button = game.menu.buttons[0]
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y)
@@ -325,10 +326,39 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertFalse(game.world.controls.held or game.world.controls.pressed)
         game.update(config.FIXED_DT)
         self.assertIsNone(game.intro_elapsed)
-        self.assertGreater(game.world.elapsed, 0)
+        self.assertEqual(game.dialogue_elapsed, 0)
+        hero, enemy = (Mock() for _ in config.OPENING_DIALOGUE_IMAGES)
+        game.assets.images.update(zip(config.OPENING_DIALOGUE_IMAGES, (hero, enemy)))
+        game.assets.dialogue_font = Mock()
+        actors = [game.world.player, *game.world.enemies]
+        initial_positions = [(actor.x, actor.ground_y) for actor in actors]
+        with (patch("game.pico2d.clear_canvas"), patch.object(game, "draw_world") as draw_world,
+              patch.object(game.ui, "draw")):
+            for elapsed, lines in ((0, ["누"]), (0.12, ["누구세"]),
+                                   (0.31, ["누구세요?", "."]), (0.999, ["누구세요?", "...."])):
+                game.update(elapsed - game.dialogue_elapsed)
+                game.assets.dialogue_font.draw.reset_mock()
+                game.draw(present=False)
+                self.assertEqual([call.args[2] for call in game.assets.dialogue_font.draw.call_args_list], lines)
+                process_menu_events(game, jump, menu_screen=False)
+                self.assertFalse(game.world.controls.held or game.world.controls.pressed)
+                self.assertEqual(game.world.elapsed, 0)
+                self.assertEqual([(actor.x, actor.ground_y) for actor in actors], initial_positions)
+                self.assertEqual(game.world.stage.reinforcement_delays, list(config.REINFORCEMENT_DELAYS))
+            self.assertEqual(draw_world.call_count, 4)
+            for panel, edge in ((hero, 0), (enemy, config.SCREEN_WIDTH)):
+                x, _, width, _ = panel.clip_draw.call_args.args[-4:]
+                self.assertIn(edge, (x - width / 2, x + width / 2))
+            game.update(1 - game.dialogue_elapsed)
+            self.assertIsNone(game.dialogue_elapsed)
+            game.draw(present=False)
+            self.assertEqual((hero.clip_draw.call_count, enemy.clip_draw.call_count), (4, 4))
         process_menu_events(game, jump, menu_screen=False)
         game.update(config.FIXED_DT)
         self.assertEqual(game.world.player.jump_count, 1)
+        self.assertGreater(game.world.elapsed, 0)
+        self.assertEqual(game.world.enemies, actors[1:])
+        self.assertLess(game.world.stage.reinforcement_delays[0], config.REINFORCEMENT_DELAYS[0])
 
     def test_city_entry_draws_when_then_full_black_before_switching_maps(self):
         self.assert_entry_intro(1, "DarkCity_BackGround.png", "WHEN_pico2d_aligned_8frames.png", 377)

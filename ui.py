@@ -84,6 +84,24 @@ class UI:
                                  *STAIR_BOUNDS_COLOR)
 
     @staticmethod
+    def draw_opening_dialogue(assets, elapsed):
+        # Both supplied panels have the same visible bounds inside a transparent canvas.
+        clip = (25, 150, 2128, 459)
+        width = 560
+        height = width * clip[3] / clip[2]
+        y = config.SCREEN_HEIGHT / 2
+        remaining = 1 + int(elapsed / config.OPENING_DIALOGUE_CHAR_INTERVAL)
+        hero, enemy = config.OPENING_DIALOGUE_IMAGES
+        for image, left, inset, line in (
+            (hero, 0, 122, "누구세요?"),
+            (enemy, config.SCREEN_WIDTH - width, 28, "...."),
+        ):
+            assets.images[image].clip_draw(*clip, left + width / 2, y, width, height)
+            if remaining > 0 and assets.dialogue_font is not None:
+                assets.dialogue_font.draw(left + inset, y, line[:remaining], (244, 244, 244))
+            remaining -= len(line)
+
+    @staticmethod
     def _draw_floor_outline(vertices, color, dashed, camera_x, camera_y):
         import pico2d
 

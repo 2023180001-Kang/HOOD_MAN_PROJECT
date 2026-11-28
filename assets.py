@@ -19,6 +19,7 @@ class Assets:
             name: pico2d.load_image(str(config.ROOT / name))
             for name in (config.MAIN_MENU_IMAGE, config.STAGE_PROGRESS_IMAGE,
                          config.FIRST_STAGE_INTRO.background, config.FIRST_STAGE_INTRO.title,
+                         *config.OPENING_DIALOGUE_IMAGES,
                          config.DARK_CITY_INTRO.background, config.DARK_CITY_INTRO.title,
                          config.FACTORY_EXTERIOR_INTRO.background, config.FACTORY_EXTERIOR_INTRO.title,
                          config.DEATH_TITLE_IMAGE, config.DEATH_BUTTONS_IMAGE,
@@ -51,6 +52,7 @@ class Assets:
             self.frames = json.load(file)
         font_path = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "malgun.ttf"
         self.font = pico2d.load_font(str(font_path), 17) if font_path.is_file() else None
+        self.dialogue_font = pico2d.load_font(str(font_path), 26) if font_path.is_file() else None
         self.damage_font = (pico2d.load_font(str(font_path), config.DAMAGE_NUMBER_FONT_SIZE)
                             if font_path.is_file() else None)
 
@@ -78,10 +80,10 @@ class Assets:
     def release(self):
         # Destroy textures before pico2d destroys the renderer.
         self.images.clear()
-        for font in (self.font, self.damage_font):
+        for font in (self.font, self.dialogue_font, self.damage_font):
             if font is not None:
                 pico2d.TTF_CloseFont(font.font)
-        self.font = self.damage_font = None
+        self.font = self.dialogue_font = self.damage_font = None
 
     def draw_car(self, car, camera_x, camera_y):
         image = self.images[config.CAR_IMAGE]

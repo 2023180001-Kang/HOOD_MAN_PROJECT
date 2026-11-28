@@ -290,7 +290,7 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertTrue(all(not stage.enemies for stage in world.stages[1:]))
         self.assertTrue(all(len(stage.drop_items) == 15 for stage in world.stages))
 
-    def test_start_plays_centered_title_then_freezes_play_for_one_second_of_dialogue(self):
+    def test_start_plays_centered_title_then_freezes_play_for_two_seconds_of_dialogue(self):
         game = self.game
         button = game.menu.buttons[0]
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y)
@@ -335,11 +335,15 @@ class MainMenuFlowTests(unittest.TestCase):
         with (patch("game.pico2d.clear_canvas"), patch.object(game, "draw_world") as draw_world,
               patch.object(game.ui, "draw")):
             for elapsed, lines in ((0, ["누"]), (0.12, ["누구세"]),
-                                   (0.31, ["누구세요?", "."]), (0.999, ["누구세요?", "...."])):
+                                   (0.31, ["누구세요?", "."]), (1.999, ["누구세요?", "...."])):
                 game.update(elapsed - game.dialogue_elapsed)
                 game.assets.dialogue_font.draw.reset_mock()
                 game.draw(present=False)
                 self.assertEqual([call.args[2] for call in game.assets.dialogue_font.draw.call_args_list], lines)
+                if len(lines) == 2:
+                    question_x = game.assets.dialogue_font.draw.call_args_list[0].args[0]
+                    reply_x = game.assets.dialogue_font.draw.call_args.args[0]
+                    self.assertEqual(reply_x + 6 * len(lines[1]), config.SCREEN_WIDTH - question_x)
                 process_menu_events(game, jump, menu_screen=False)
                 self.assertFalse(game.world.controls.held or game.world.controls.pressed)
                 self.assertEqual(game.world.elapsed, 0)
@@ -349,7 +353,7 @@ class MainMenuFlowTests(unittest.TestCase):
             for panel, edge in ((hero, 0), (enemy, config.SCREEN_WIDTH)):
                 x, _, width, _ = panel.clip_draw.call_args.args[-4:]
                 self.assertIn(edge, (x - width / 2, x + width / 2))
-            game.update(1 - game.dialogue_elapsed)
+            game.update(2 - game.dialogue_elapsed)
             self.assertIsNone(game.dialogue_elapsed)
             game.draw(present=False)
             self.assertEqual((hero.clip_draw.call_count, enemy.clip_draw.call_count), (4, 4))

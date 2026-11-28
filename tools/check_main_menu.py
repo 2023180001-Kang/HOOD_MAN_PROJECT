@@ -212,7 +212,7 @@ def check_wait_start_and_restart(game):
     tick(game)
     assert game.dialogue_elapsed == 0
     push_key(pico2d.SDLK_SPACE)
-    tick(game, 59)
+    tick(game, round(config.OPENING_DIALOGUE_DURATION * 60) - 1)
     assert world.elapsed == 0 and not world.controls.held and not world.controls.pressed
     capture(game, "first_stage_dialogue")
     game.update(config.OPENING_DIALOGUE_DURATION - game.dialogue_elapsed)

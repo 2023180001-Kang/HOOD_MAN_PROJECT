@@ -90,16 +90,22 @@ class UI:
         width = 560
         height = width * clip[3] / clip[2]
         y = config.SCREEN_HEIGHT / 2
-        remaining = 1 + int(elapsed / config.OPENING_DIALOGUE_CHAR_INTERVAL)
         hero, enemy = config.OPENING_DIALOGUE_IMAGES
-        for image, left, inset, line in (
-            (hero, 0, 122, "누구세요?"),
-            (enemy, config.SCREEN_WIDTH - width, 28, "...."),
-        ):
-            assets.images[image].clip_draw(*clip, left + width / 2, y, width, height)
-            if remaining > 0 and assets.dialogue_font is not None:
-                assets.dialogue_font.draw(left + inset, y, line[:remaining], (244, 244, 244))
-            remaining -= len(line)
+        assets.images[hero].clip_draw(*clip, width / 2, y, width, height)
+        assets.images[enemy].clip_draw(*clip, config.SCREEN_WIDTH - width / 2, y, width, height)
+        font = assets.dialogue_font
+        if font is None:
+            return
+        revealed = 1 + int(elapsed / config.OPENING_DIALOGUE_CHAR_INTERVAL)
+        question = "누구세요?"
+        portrait_inset = 122
+        color = (244, 244, 244)
+        font.draw(portrait_inset, y, question[:revealed], color)
+        reply = "...."[:max(0, revealed - len(question))]
+        if reply:
+            dot_width = 6  # Advance of a period in the 26-point dialogue font.
+            x = config.SCREEN_WIDTH - portrait_inset - len(reply) * dot_width
+            font.draw(x, y, reply, color)
 
     @staticmethod
     def _draw_floor_outline(vertices, color, dashed, camera_x, camera_y):

@@ -32,6 +32,7 @@ class Assets:
                          config.BAG_UI_IMAGE, config.BAG_BUTTON_IMAGE,
                          *(image for _, image, _ in config.BAG_ITEM_SPECS),
                          config.PLAYER_IMAGE, *config.PLAYER_EQUIPPED_SHEETS.values(), config.COMBAT_IMAGE,
+                         config.BOSS_RIFLE_ITEM_IMAGE, config.BOSS_RIFLE_THROW_IMAGE,
                          *(name for name, _, _ in config.CLIPPED_THROW_SPRITES.values()),
                          *(sprite.image for sprite in config.THROWN_WEAPON_SPRITES.values()),
                          config.STRONG_ATTACK_IMAGE, config.STRONG_HIT_IMAGE,
@@ -179,6 +180,13 @@ class Assets:
         )
 
     def draw_thrown_weapon(self, kind, x, y, facing, elapsed, *, grounded=False):
+        if kind == "boss_rifle":
+            image = self.images[config.BOSS_RIFLE_THROW_IMAGE]
+            width = image.w // 8
+            frame = int(elapsed * config.THROWN_WEAPON_TURNS_PER_SECOND * 8) % 8
+            image.clip_composite_draw(frame * width, 0, width, image.h, 0, "h" if facing < 0 else "",
+                                      x, y, width * config.SPRITE_SCALE, image.h * config.SPRITE_SCALE)
+            return
         spin = -facing * tau * config.THROWN_WEAPON_TURNS_PER_SECOND * elapsed
         if kind in config.CLIPPED_THROW_SPRITES:
             name, (left, bottom, width, height), scale = config.CLIPPED_THROW_SPRITES[kind]

@@ -60,8 +60,8 @@ class FinalBoss(Enemy02):
         return not self.using_rifle
 
     @property
-    def death_drop_kind(self):
-        return "combat_knife" if self.has_knife else None
+    def death_drop_kinds(self):
+        return ("boss_rifle", "combat_knife") if self.has_knife else ("boss_rifle",)
 
     @property
     def attack_damage(self):

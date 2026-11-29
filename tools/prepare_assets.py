@@ -17,6 +17,7 @@ SHEETS = {
     config.PLAYER_IMAGE: 6,
     config.PLAYER_PISTOL_IMAGE: 12,
     config.PLAYER_RIFLE_IMAGE: 12,
+    config.PLAYER_BOSS_RIFLE_IMAGE: 12,
     config.PLAYER_STEEL_CLUB_IMAGE: 8,
     config.PLAYER_SWORD_IMAGE: 10,
     config.PLAYER_SHIELD_IMAGE: 9,

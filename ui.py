@@ -28,6 +28,8 @@ OPPONENT_SLOT_EDGES = (207, 303, 399, 462, 525, 588, 680, 742, 883, 958)
 
 
 def firearm_controls(player):
+    if player.weapon == "boss_rifle":
+        return "A 유지 연사", f"S 소총 던지기 ({player.damage_for(player.moves['combat_s'])})"
     fire = "A 유지 연사" if player.weapon == "ar_rifle" else "A 사격"
     turn = "S 방향 고정 해제" if player.firearm_facing_locked else "S 방향 고정"
     return fire, turn
@@ -152,7 +154,9 @@ class UI:
                  if player.weapon in config.WEAPON_NAMES else "기본 공격 · 피해량")
         assets.font.draw(704, 686, title, (244, 204, 66))
         labels = [f"{move.key.upper()} {move.name} ({player.damage_for(move)})" for move in player.moves.values()]
-        if player.weapon in config.FIREARM_MAGAZINE_SIZES:
+        if player.weapon == "boss_rifle":
+            labels[:1] = firearm_controls(player)
+        elif player.weapon in config.FIREARM_MAGAZINE_SIZES:
             labels[:2] = firearm_controls(player)
         elif player.weapon == "shield_item":
             labels.insert(1, "S 유지  방어 (피해 절반)")
@@ -426,9 +430,10 @@ class UI:
                 damage = world.player.damage_for("pistol")
                 assets.font.draw(22, 132, f"권총 {action} · 피해 {damage} · 7발 후 자동 재장전",
                                  (126, 218, 255))
-            elif world.player.weapon == "ar_rifle":
-                damage = world.player.damage_for("ar_rifle")
-                assets.font.draw(22, 132, f"AR 소총 · A 유지 연사 · 피해 {damage} · R 재장전",
+            elif world.player.weapon in config.PLAYER_RIFLES:
+                damage = world.player.damage_for(world.player.weapon)
+                name = config.WEAPON_NAMES[world.player.weapon]
+                assets.font.draw(22, 132, f"{name} · A 유지 연사 · 피해 {damage} · R 재장전",
                                  (126, 218, 255))
             elif world.player.weapon in config.WEAPON_NAMES:
                 phase = world.player.weapon_leap_phase

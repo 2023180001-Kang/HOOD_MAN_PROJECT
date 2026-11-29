@@ -262,7 +262,7 @@ class FinalBossTests(unittest.TestCase):
                     if boss.has_knife:
                         break
                 self.assertTrue(boss.has_knife)
-                self.assertEqual(boss.death_drop_kind, "combat_knife")
+                self.assertEqual(boss.death_drop_kinds, ("boss_rifle", "combat_knife"))
                 rows = []
                 for _ in range(4):
                     boss.start_attack()

@@ -78,6 +78,11 @@ class Enemy:
         return self.animation.state
 
     @property
+    def death_drop_kinds(self):
+        kind = self.death_drop_kind
+        return (kind,) if kind else ()
+
+    @property
     def alive(self):
         return self.hp > 0
 

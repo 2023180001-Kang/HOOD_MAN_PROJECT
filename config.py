@@ -178,6 +178,8 @@ PISTOL_ITEM_IMAGE = "pistol_item_256.png"
 PISTOL_ITEM_CLIP = (22, 49, 212, 158)
 RIFLE_ITEM_IMAGE = "ar_rifle_item_256.png"
 RIFLE_ITEM_CLIP = (15, 86, 226, 84)
+BOSS_RIFLE_ITEM_IMAGE = "HoodMan_Rifle_Drop_256x128.png"
+BOSS_RIFLE_THROW_IMAGE = "HoodMan_Rifle_Throw_8x1.png"
 SWORD_ITEM_IMAGE = "HoodMan_Sword_Item_256x256.png"
 SWORD_ITEM_CLIP = (100, 61, 56, 134)
 # Grip to muzzle (pistol) and stock to muzzle (rifle), measured on the player's 256px cells.
@@ -200,6 +202,7 @@ class StaticDropSprite(NamedTuple):
 STATIC_DROP_SPRITES = {
     "pistol": StaticDropSprite(PISTOL_ITEM_IMAGE, PISTOL_ITEM_CLIP, PISTOL_DROP_SCALE),
     "ar_rifle": StaticDropSprite(RIFLE_ITEM_IMAGE, RIFLE_ITEM_CLIP, RIFLE_DROP_SCALE),
+    "boss_rifle": StaticDropSprite(BOSS_RIFLE_ITEM_IMAGE, (12, 29, 232, 70), 108 * SPRITE_SCALE / 232),
     "sword": StaticDropSprite(SWORD_ITEM_IMAGE, SWORD_ITEM_CLIP, SPRITE_SCALE,
                               rest_angle=-69, rest_size=(142, 20)),
 }
@@ -226,6 +229,7 @@ BAG_ITEM_SLOT_PADDING = 18
 PLAYER_IMAGE = "HoodMan_Sprite.png"
 PLAYER_PISTOL_IMAGE = "HoodMan_Pistol_MovingReload_2048x3072.png"
 PLAYER_RIFLE_IMAGE = "HoodMan_AR_2048x3072.png"
+PLAYER_BOSS_RIFLE_IMAGE = "HoodMan_Rifle_8x12.png"
 PLAYER_STEEL_CLUB_IMAGE = "HoodMan_SteelClub_newChanged_version_8x8.png"
 PLAYER_SWORD_IMAGE = "HoodMan_Sword_Spin_Walk_Run_8x10_2048x2560.png"
 SWORD_PARRY_FPS = 24.0
@@ -255,7 +259,7 @@ CLIPPED_THROW_SPRITES = {
     "steel_pipe": (PIPE_PROJECTILE_IMAGE, PIPE_PROJECTILE_CLIP, PIPE_PROJECTILE_SCALE),
 }
 AXE_THROW_DAMAGE = 60
-THROWN_WEAPON_RELEASE_FRAME = 4  # Fifth cell of row six, counted from zero.
+THROWN_WEAPON_RELEASE_FRAME = 4  # Fifth cell of the throw animation, counted from zero.
 THROWN_WEAPON_TURNS_PER_SECOND = 8.0
 # The held club spans about 108 source pixels end to end. The loose sprite,
 # rotated into its resting pose, occupies only 93 x 25 of its transparent canvas.
@@ -278,6 +282,7 @@ THROWN_WEAPON_SPRITES = {
     "axe": ThrownWeaponSprite(AXE_PROJECTILE_IMAGE, SPRITE_SCALE, 90.0, 64 * SPRITE_SCALE),
 }
 PLAYER_EQUIPPED_SHEETS = {"pistol": PLAYER_PISTOL_IMAGE, "ar_rifle": PLAYER_RIFLE_IMAGE,
+                          "boss_rifle": PLAYER_BOSS_RIFLE_IMAGE,
                           "steel_club": PLAYER_STEEL_CLUB_IMAGE, "axe": PLAYER_AXE_IMAGE,
                           "shield_item": PLAYER_SHIELD_IMAGE, "sword": PLAYER_SWORD_IMAGE}
 PLAYER_PISTOL_DAMAGE = 70
@@ -285,13 +290,30 @@ PLAYER_PISTOL_MAGAZINE_SIZE = 7
 PLAYER_RIFLE_DAMAGE = 20
 PLAYER_RIFLE_MAGAZINE_SIZE = 20
 PLAYER_RIFLE_FIRE_INTERVAL = 0.1
-FIREARM_MAGAZINE_SIZES = {"pistol": PLAYER_PISTOL_MAGAZINE_SIZE, "ar_rifle": PLAYER_RIFLE_MAGAZINE_SIZE}
+BOSS_RIFLE_THROW_DAMAGE = 20
 # Muzzle positions in source pixels relative to the feet, on flash columns 2 and 5.
 PLAYER_RIFLE_FLASH_OFFSETS = {
     "SHOOT": ((83, 126), (84, 125)),
     "WALK_SHOOT": ((83, 135), (85, 132)),
     "RUN_SHOOT": ((86, 132), (88, 133)),
 }
+
+
+class RifleFire(NamedTuple):
+    damage: int
+    flash_frames: tuple[int, int]
+    muzzle_offsets: dict[str, tuple[tuple[int, int], tuple[int, int]]]
+
+
+PLAYER_RIFLES = {
+    "ar_rifle": RifleFire(PLAYER_RIFLE_DAMAGE, (1, 4), PLAYER_RIFLE_FLASH_OFFSETS),
+    "boss_rifle": RifleFire(40, (1, 5), {
+        "SHOOT": ((77, 120), (73, 136)), "WALK_SHOOT": ((73, 134), (71, 136)),
+        "RUN_SHOOT": ((71, 132), (70, 140)), "JUMP_SHOOT": ((71, 125), (66, 128)),
+    }),
+}
+FIREARM_MAGAZINE_SIZES = {"pistol": PLAYER_PISTOL_MAGAZINE_SIZE,
+                          **dict.fromkeys(PLAYER_RIFLES, PLAYER_RIFLE_MAGAZINE_SIZE)}
 PLAYER_PISTOL_RANGE = 480.0
 PLAYER_PISTOL_SHOOT_FRAME = 2  # First muzzle flash, zero-based column in each shooting row.
 # Barrel tip in source pixels (right of cell center, above cropped feet), by frame.
@@ -367,7 +389,7 @@ COMBAT_MOVE_SPECS = (
 )
 WEAPON_NAMES = {"combat_knife": "단검", "steel_pipe": "쇠파이프", "pistol": "권총",
                 "steel_club": "쇠몽둥이", "axe": "도끼", "ar_rifle": "AR 소총",
-                "shield_item": "방패", "sword": "검"}
+                "shield_item": "방패", "sword": "검", "boss_rifle": "최종 병기 소총"}
 WEAPON_HIT_IMAGES = {"combat_knife": PUNCH_KICK_HIT_IMAGE, "steel_pipe": CLUB_HIT_IMAGE}
 # Impact windows follow the source strike poses; jump attacks hit on their downswing.
 WEAPON_MOVE_SPECS = {
@@ -711,12 +733,18 @@ PLAYER_RIFLE_ANIMATIONS = {
     "WALK_RELOAD": (9, 8.0, False), "RUN_RELOAD": (10, 8.0, False),
     "HIT": (11, 12.0, False), "DYING": (12, 10.0, False), "DEAD": (12, 10.0, False),
 }
+PLAYER_BOSS_RIFLE_ANIMATIONS = {
+    **PLAYER_RIFLE_ANIMATIONS,
+    "WALK_SHOOT": (6, 30.0, False), "RUN_SHOOT": (7, 30.0, False), "JUMP_SHOOT": (8, 30.0, False),
+    "RELOAD": (10, 8.0, False), "WALK_RELOAD": (10, 8.0, False), "RUN_RELOAD": (10, 8.0, False),
+}
 EQUIPPED_ANIMATIONS = {"steel_club": ARMED_PLAYER_POSES, "axe": ARMED_PLAYER_POSES,
                        "sword": {**ARMED_PLAYER_POSES, "SWORD_PARRY": (6, SWORD_PARRY_FPS, True)},
                        "shield_item": {**PLAYER_ANIMATIONS, "GUARD": (6, 12.0, False),
                                        "HIT": (8, 12.0, False), "DYING": (9, 10.0, False),
                                        "DEAD": (9, 10.0, False)},
-                       "pistol": PLAYER_PISTOL_ANIMATIONS, "ar_rifle": PLAYER_RIFLE_ANIMATIONS}
+                       "pistol": PLAYER_PISTOL_ANIMATIONS, "ar_rifle": PLAYER_RIFLE_ANIMATIONS,
+                       "boss_rifle": PLAYER_BOSS_RIFLE_ANIMATIONS}
 ENEMY_ANIMATIONS = {
     "IDLE": (1, 7.0, True),
     "WALK": (2, 10.0, True),

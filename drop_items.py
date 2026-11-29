@@ -27,7 +27,7 @@ class DropItem:
 
     @property
     def firearm_ammo(self):
-        return self.rifle_ammo if self.kind == "ar_rifle" else self.pistol_ammo
+        return self.rifle_ammo if self.kind in config.PLAYER_RIFLES else self.pistol_ammo
 
     @property
     def surface_y(self):

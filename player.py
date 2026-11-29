@@ -6,10 +6,10 @@ from math import hypot
 import config
 from animation import Animation
 from collision import Rect, attack_hits_body
-from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
+from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
                     STEEL_CLUB_THROW, STRONG_MOVES, CrowdEscape, moves_for_weapon)
 from physics import approach_vector
-from projectiles import (AxeProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
+from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
                          ShieldProjectile, SteelClubProjectile, SteelPipeProjectile)
 from traffic import start_car_hit, update_car_hit
 from walkable import default_area
@@ -17,7 +17,7 @@ from walkable import default_area
 
 THROW_PROJECTILES = {KNIFE_THROW: KnifeProjectile, PIPE_THROW: SteelPipeProjectile,
                      STEEL_CLUB_THROW: SteelClubProjectile, AXE_THROW: AxeProjectile,
-                     SHIELD_THROW: ShieldProjectile}
+                     SHIELD_THROW: ShieldProjectile, BOSS_RIFLE_THROW: BossRifleProjectile}
 
 
 class Player:
@@ -104,8 +104,8 @@ class Player:
     def base_damage_for(attack):
         if attack == "pistol":
             return config.PLAYER_PISTOL_DAMAGE
-        if attack == "ar_rifle":
-            return config.PLAYER_RIFLE_DAMAGE
+        if attack in config.PLAYER_RIFLES:
+            return config.PLAYER_RIFLES[attack].damage
         return attack.damage
 
     def damage_for(self, attack):
@@ -113,11 +113,11 @@ class Player:
 
     @property
     def firearm_ammo(self):
-        return self.rifle_ammo if self.weapon == "ar_rifle" else self.pistol_ammo
+        return self.rifle_ammo if self.weapon in config.PLAYER_RIFLES else self.pistol_ammo
 
     @firearm_ammo.setter
     def firearm_ammo(self, rounds):
-        if self.weapon == "ar_rifle":
+        if self.weapon in config.PLAYER_RIFLES:
             self.rifle_ammo = rounds
         else:
             self.pistol_ammo = rounds
@@ -206,6 +206,8 @@ class Player:
             self.animation.set_state("IDLE" if self.grounded else "JUMP")
 
     def _firearm_pose_for_frame(self, frame):
+        if self.weapon == "boss_rifle" and self.state == "SHOOT" and self.firearm_gait == "JUMP":
+            return "JUMP_SHOOT"
         if self.state in ("SHOOT", "RELOAD") and self.firearm_gait in ("WALK", "RUN"):
             # The moving shots flash again in column seven. Use the matching
             # non-firing stride there because one A press fires one round.
@@ -267,15 +269,16 @@ class Player:
     def _release_projectile(self):
         if not self.alive or self.staircase is not None:
             return None
-        if self.weapon == "ar_rifle" and self.state == "SHOOT":
+        if self.weapon in config.PLAYER_RIFLES and self.state == "SHOOT":
             if not self.rifle_trigger or self.rifle_cooldown > 1e-9 or self.rifle_ammo == 0:
                 return None
             # Alternate the sheet's two flash poses on successive rounds.
             flash = self.rifle_ammo % 2
-            frame = (1, 4)[flash]
+            rifle = config.PLAYER_RIFLES[self.weapon]
+            frame = rifle.flash_frames[flash]
             self.animation.elapsed = (frame + 1e-9) / self.animation.definitions["SHOOT"][1]
             pose = self._firearm_pose_for_frame(frame)
-            forward, height = config.PLAYER_RIFLE_FLASH_OFFSETS[pose][flash]
+            forward, height = rifle.muzzle_offsets[pose][flash]
             self.rifle_ammo -= 1
             self.rifle_cooldown = config.PLAYER_RIFLE_FIRE_INTERVAL
             return PlayerRifleBullet(
@@ -292,9 +295,12 @@ class Player:
             self.weapon = None
             self.animation.definitions.update(config.PLAYER_ANIMATIONS)
             forward, height = projectile_type.release_offset
-            return projectile_type(self.x + self.facing * forward * config.SPRITE_SCALE,
-                                   self.ground_y, self.jump_height + height * config.SPRITE_SCALE,
-                                   self.facing, self.floor)
+            projectile = projectile_type(self.x + self.facing * forward * config.SPRITE_SCALE,
+                                         self.ground_y, self.jump_height + height * config.SPRITE_SCALE,
+                                         self.facing, self.floor)
+            if isinstance(projectile, BossRifleProjectile):
+                projectile.rifle_ammo = self.rifle_ammo
+            return projectile
         if (self.weapon != "pistol" or self.state != "SHOOT"
                 or not self.pistol_shot_pending or self.pistol_ammo <= 0
                 or self.animation.finished):
@@ -314,7 +320,7 @@ class Player:
             self.facing, self.floor)
 
     def update_firearm(self, dt, controls):
-        if self.grounded or self.weapon == "ar_rifle":
+        if self.grounded or self.weapon in config.PLAYER_RIFLES:
             speed = config.RUN_SPEED if controls.running else config.WALK_SPEED
             self.move_on_ground(dt, controls, speed)
         else:
@@ -322,7 +328,7 @@ class Player:
         self.update_vertical(dt)
         self.firearm_gait = self.movement_state(controls)
         self.animation.update(dt)
-        if self.weapon == "ar_rifle" and self.state == "SHOOT":
+        if self.weapon in config.PLAYER_RIFLES and self.state == "SHOOT":
             if not self.rifle_trigger and self.rifle_cooldown <= 1e-9:
                 self.animation.set_state(self.firearm_gait)
             return
@@ -554,7 +560,7 @@ class Player:
         else:
             self.vy = config.DOUBLE_JUMP_SPEED
         self.jump_count += 1
-        if self.weapon == "ar_rifle" and self.state in ("SHOOT", "RELOAD"):
+        if self.weapon in config.PLAYER_RIFLES and self.state in ("SHOOT", "RELOAD"):
             return
         self.animation.set_state("JUMP")
         self.animation.elapsed = 0.0
@@ -587,7 +593,7 @@ class Player:
         """Resolve fresh actions before World samples the simulation time scale."""
         if controls.take_press("invincibility") and self.alive:
             self.invincible = not self.invincible
-        if self.weapon in config.FIREARM_MAGAZINE_SIZES:
+        if self.weapon in ("pistol", "ar_rifle"):
             toggles = controls.take_presses(("combat_s",))
             if self.alive and len(toggles) % 2:
                 self.firearm_facing_locked = not self.firearm_facing_locked
@@ -608,6 +614,9 @@ class Player:
         if self.staircase is not None or self.state in ("CAR_HIT", "HIT", "DYING", "DEAD"):
             return
         if self.active_move in THROW_PROJECTILES:
+            return
+        if self.weapon == "boss_rifle" and combat_pressed == "combat_s":
+            self.start_move(BOSS_RIFLE_THROW, controls.direction)
             return
         parry_held = "combat_s" in controls.held and not escape.active
         if self.state == "SWORD_PARRY" and (not parry_held or parry_pressed):
@@ -634,7 +643,7 @@ class Player:
         if self.weapon in config.FIREARM_MAGAZINE_SIZES and combat_pressed == "combat_r":
             combat_pressed = None
             can_reload = self.state in ("IDLE", "WALK", "RUN", "JUMP") or (
-                self.weapon == "ar_rifle" and self.state == "SHOOT")
+                self.weapon in config.PLAYER_RIFLES and self.state == "SHOOT")
             if (self.active_move is None and can_reload
                     and self.firearm_ammo < config.FIREARM_MAGAZINE_SIZES[self.weapon]):
                 if jump_pressed:
@@ -642,7 +651,7 @@ class Player:
                 self.pistol_reload_interrupted = False
                 self.start_firearm_reload()
                 return
-        if self.weapon == "ar_rifle" and self.active_move is None:
+        if self.weapon in config.PLAYER_RIFLES and self.active_move is None:
             firing = combat_pressed == "combat_a" or (combat_pressed is None and "combat_a" in controls.held)
             self.rifle_trigger = firing and self.rifle_ammo > 0
             if self.state in ("SHOOT", "RELOAD") or self.rifle_trigger:

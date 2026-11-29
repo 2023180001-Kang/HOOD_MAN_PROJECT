@@ -107,6 +107,9 @@ PIPE_THROW = replace(KNIFE_THROW, name="쇠파이프 던지기", damage=config.P
 WEAPON_LOADOUTS["steel_pipe"]["combat_s"] = PIPE_THROW
 WEAPON_LOADOUTS["pistol"] = {key: move for key, move in MOVES.items() if key != "combat_a"}
 WEAPON_LOADOUTS["ar_rifle"] = WEAPON_LOADOUTS["pistol"]
+BOSS_RIFLE_THROW = replace(KNIFE_THROW, name="소총 던지기", row=9, damage=config.BOSS_RIFLE_THROW_DAMAGE,
+                           image_name=config.PLAYER_BOSS_RIFLE_IMAGE)
+WEAPON_LOADOUTS["boss_rifle"] = {**WEAPON_LOADOUTS["ar_rifle"], "combat_s": BOSS_RIFLE_THROW}
 STEEL_CLUB_SWING = Move("a", "쇠몽둥이 휘두르기", 5, 40, 130.0, 146.0, 16.0,
                        image_name=config.PLAYER_STEEL_CLUB_IMAGE, active_frames=(4, 5),
                        hit_image=config.CLUB_HIT_IMAGE)

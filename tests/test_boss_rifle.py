@@ -1,0 +1,106 @@
+import unittest
+from unittest.mock import Mock
+
+import config
+from assets import Assets
+from enemy import Enemy
+from projectiles import BossRifleProjectile, PlayerRifleBullet
+from tests.helpers import advance, tap
+from tests.test_final_boss import arena
+
+
+class BossRifleTests(unittest.TestCase):
+    def loot_rifle(self, *, rounds=20, knife=True):
+        world, boss = arena()
+        boss.ammo = rounds
+        boss.has_knife = knife
+        boss.take_damage(boss.hp)
+        advance(world, 1)
+        items = world.stage.drop_items
+        self.assertCountEqual([item.kind for item in items], ["boss_rifle", "combat_knife"] if knife else ["boss_rifle"])
+        rifle = next(item for item in items if item.kind == "boss_rifle")
+        self.assertEqual((rifle.image_name, rifle.rifle_ammo), (config.BOSS_RIFLE_ITEM_IMAGE, rounds))
+        if knife:
+            self.assertNotEqual(items[0].x, items[1].x)
+        player = world.player
+        player.x, player.ground_y = rifle.x, rifle.ground_y
+        tap(world.controls, "weapon_interact")
+        world.step(config.FIXED_DT)
+        self.assertEqual((player.sprite_image, player.firearm_ammo), (config.PLAYER_BOSS_RIFLE_IMAGE, rounds))
+        return world
+
+    def test_fire_uses_ar_rounds_at_tenth_second_intervals_and_stops_after_twenty(self):
+        world = self.loot_rifle()
+        player = world.player
+        target = Enemy(player.x + 245, -1, ground_y=player.ground_y)
+        world.enemies.append(target)
+        world.controls.press("combat_a")
+        shot_ticks = []
+        for tick in range(260):
+            before = player.firearm_ammo
+            world.step(config.FIXED_DT)
+            if before != player.firearm_ammo:
+                shot_ticks.append(tick)
+                shot = world.projectiles[-1]
+                self.assertIsInstance(shot, PlayerRifleBullet)
+                self.assertEqual((shot.damage, shot.image_name), (40, config.RIFLE_BULLET_IMAGE))
+        self.assertEqual(shot_ticks, list(range(0, 240, 12)))
+        self.assertEqual((player.firearm_ammo, target.hp), (0, 0))
+        world.controls.release("combat_a")
+        tap(world.controls, "combat_r")
+        world.step(config.FIXED_DT)
+        self.assertEqual(player.sprite_row, 10)
+        advance(world, 1)
+        self.assertEqual(player.firearm_ammo, 20)
+
+    def test_throw_releases_once_on_cell_five_and_recovered_gun_keeps_its_magazine(self):
+        for side in (-1, 1):
+            with self.subTest(side=side):
+                world = self.loot_rifle(rounds=7, knife=False)
+                player = world.player
+                player.x = player.previous_x = 1280
+                player.facing = side
+                world.controls.press("combat_a")
+                world.step(config.FIXED_DT)
+                self.assertEqual(player.firearm_ammo, 6)
+                world.controls.release("combat_a")
+                target = Enemy(player.x + side * 240, -side, ground_y=player.ground_y)
+                world.enemies = [target]
+                world.projectiles.clear()
+                tap(world.controls, "combat_s")
+                for _ in range(29):
+                    world.step(config.FIXED_DT)
+                self.assertEqual((player.sprite_row, player.animation.frame, player.weapon), (9, 3, "boss_rifle"))
+                self.assertFalse(world.projectiles)
+                world.step(config.FIXED_DT)
+                rifle, = world.projectiles
+                self.assertIsInstance(rifle, BossRifleProjectile)
+                self.assertEqual((player.animation.frame, player.weapon, rifle.facing, rifle.damage), (4, None, side, 20))
+                self.assertEqual(rifle.image_name, config.BOSS_RIFLE_THROW_IMAGE)
+                x, height = rifle.x, rifle.height
+                tap(world.controls, "combat_s")
+                advance(world, 0.5)
+                self.assertAlmostEqual(rifle.x - x, side * rifle.speed * 0.5)
+                self.assertEqual((rifle.height, target.hp), (height, target.max_hp - 20))
+                advance(world, 0.45)
+                self.assertLess(rifle.height, height)
+                advance(world, 1)
+                item, = world.stage.drop_items
+                self.assertEqual((item.grounded, item.image_name, item.rifle_ammo), (True, config.BOSS_RIFLE_ITEM_IMAGE, 6))
+                player.x, player.ground_y = item.x, item.ground_y
+                tap(world.controls, "weapon_interact")
+                world.step(config.FIXED_DT)
+                self.assertEqual((player.weapon, player.firearm_ammo), ("boss_rifle", 6))
+                self.assertFalse(world.stage.drop_items or world.projectiles)
+
+    def test_throw_sheet_cycles_all_eight_rotated_poses_in_each_direction(self):
+        texture = Mock(w=2048, h=256)
+        assets = Assets.__new__(Assets)
+        assets.images = {config.BOSS_RIFLE_THROW_IMAGE: texture}
+        for side in (-1, 1):
+            rifle = BossRifleProjectile(500, 100, 85, side)
+            for i in range(9):
+                rifle.elapsed = i / (8 * config.THROWN_WEAPON_TURNS_PER_SECOND)
+                assets.draw_projectile(rifle, 0, 0)
+                args = texture.clip_composite_draw.call_args.args
+                self.assertEqual(args[:6], ((i % 8) * 256, 0, 256, 256, 0, "h" if side < 0 else ""))

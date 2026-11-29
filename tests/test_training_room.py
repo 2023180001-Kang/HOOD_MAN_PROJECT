@@ -161,7 +161,7 @@ class TrainingRoomTests(unittest.TestCase):
     def test_table_items_are_visible_at_table_height_and_reachable_from_the_floor(self):
         items = list(self.world.stage.drop_items)
         self.assertCountEqual([i.kind for i in items],
-                              list(config.WEAPON_NAMES))
+                              [kind for kind, _ in config.TRAINING_TABLE_ITEMS])
         for item in items:
             self.assertTrue(item.grounded)
             self.assertLess(376, item.surface_y)

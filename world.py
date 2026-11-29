@@ -13,7 +13,7 @@ from final_boss import FinalBoss, update_knife_recovery
 from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_enemy_spacing
 from physics import clamp
 from player import Player
-from projectiles import EnemyAxeProjectile, PlayerProjectile, ThrownWeaponProjectile
+from projectiles import BossRifleProjectile, EnemyAxeProjectile, PlayerProjectile, ThrownWeaponProjectile
 from stage import Stage, enemy_type_for_stage
 from sword_enemy import SwordEnemy
 from sniper import Sniper
@@ -220,7 +220,7 @@ class World:
     def drop_weapon(self, kind):
         player = self.player
         pistol_ammo = player.pistol_ammo if kind == "pistol" else None
-        rifle_ammo = player.rifle_ammo if kind == "ar_rifle" else None
+        rifle_ammo = player.rifle_ammo if kind in config.PLAYER_RIFLES else None
         if self.training and self.stage.can_return_to_table(player, kind):
             return self.stage.place_on_table(kind, pistol_ammo=pistol_ammo, rifle_ammo=rifle_ammo)
         area = (self.stage.drop_spawn_area if player.floor == 0 else self.stage.area_for(player))
@@ -247,18 +247,18 @@ class World:
         self.stage.drop_items.append(item)
         return item
 
-    def drop_enemy_weapon(self, enemy):
-        kind = enemy.death_drop_kind
-        if kind is None:
-            return
+    def drop_enemy_weapons(self, enemy):
+        kinds = enemy.death_drop_kinds
         area = self.stage.area_for(enemy)
-        x, ground_y = area.project(enemy.x, enemy.ground_y, config.DROP_ITEM_HALF_WIDTH)
-        self.stage.drop_items.append(DropItem(
-            kind, x, ground_y, enemy.facing, floor=enemy.floor,
-            jump_height=max(0.0, enemy.y + config.WEAPON_DROP_HAND_HEIGHT - ground_y),
-            pistol_ammo=enemy.ammo if kind == "pistol" else None,
-            rifle_ammo=enemy.ammo if kind == "ar_rifle" else None,
-        ))
+        for index, kind in enumerate(kinds):
+            offset = (index - (len(kinds) - 1) / 2) * config.WEAPON_PICKUP_RANGE
+            x, ground_y = area.project(enemy.x + offset, enemy.ground_y, config.DROP_ITEM_HALF_WIDTH)
+            self.stage.drop_items.append(DropItem(
+                kind, x, ground_y, enemy.facing, floor=enemy.floor,
+                jump_height=max(0.0, enemy.y + config.WEAPON_DROP_HAND_HEIGHT - ground_y),
+                pistol_ammo=enemy.ammo if kind == "pistol" else None,
+                rifle_ammo=enemy.ammo if kind in config.PLAYER_RIFLES else None,
+            ))
 
     def interact_weapon(self):
         player = self.player
@@ -438,7 +438,7 @@ class World:
             self.stage.constrain_actor(enemy)
             if not enemy.alive and not enemy.defeat_counted:
                 enemy.defeat_counted = True
-                self.drop_enemy_weapon(enemy)
+                self.drop_enemy_weapons(enemy)
                 if self.stage.reinforcement_schedule and not enemy.encounter_member:
                     continue
                 self.stage.defeated_count += 1
@@ -499,6 +499,8 @@ class World:
                                 elapsed=bullet.elapsed, floor=bullet.floor, was_thrown=True)
                 if isinstance(bullet, EnemyAxeProjectile):
                     item.axe_owner = bullet.shooter
+                if isinstance(bullet, BossRifleProjectile):
+                    item.rifle_ammo = bullet.rifle_ammo
                 if bullet.height > bullet.half_height:
                     # At the map edge or the end of a parried axe's flight, drop in place.
                     item.jump_height = bullet.height - item.display_height / 2

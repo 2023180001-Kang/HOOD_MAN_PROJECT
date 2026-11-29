@@ -61,7 +61,7 @@ class TrainingPlayer(TrainingAttacks, Player):
         if self.weapon in config.FIREARM_MAGAZINE_SIZES:
             choices[self.weapon] = f"A {config.WEAPON_NAMES[self.weapon]} 사격"
         for key, move in moves_for_weapon(self.weapon).items():
-            if key == "combat_s" and self.weapon in config.FIREARM_MAGAZINE_SIZES:
+            if key == "combat_s" and self.weapon in ("pistol", "ar_rifle"):
                 continue  # S toggles facing with a firearm equipped.
             choices[move] = f"{move.key.upper()} {move.name}"
         dive = moves_for_weapon(self.weapon, double_jump=True)["combat_d"]

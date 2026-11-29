@@ -336,6 +336,17 @@ class SteelPipeProjectile(ThrownWeaponProjectile, PlayerProjectile):
     half_height = config.DROP_ITEM_BODY_HEIGHTS[weapon_kind] * config.DROP_ITEM_SCALE / 2
 
 
+@dataclass
+class BossRifleProjectile(ThrownWeaponProjectile, PlayerProjectile):
+    weapon_kind = "boss_rifle"
+    image_name = config.BOSS_RIFLE_THROW_IMAGE
+    damage = config.BOSS_RIFLE_THROW_DAMAGE
+    release_offset = (70, 111)
+    half_width = 54 * config.SPRITE_SCALE
+    half_height = config.STATIC_DROP_SPRITES[weapon_kind].display_size(grounded=True)[1] / 2
+    rifle_ammo: int = field(default=0, kw_only=True)
+
+
 class SteelClubProjectile(ThrownWeaponProjectile, PlayerProjectile):
     weapon_kind = "steel_club"
     image_name = config.STEEL_CLUB_PROJECTILE_IMAGE

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock, patch
 
 import config
 from ar_soldier import ARSoldier
@@ -6,6 +7,7 @@ from enemy import Enemy
 from researcher import Researcher
 from tests.helpers import enter_kick_wait
 from tests.test_combat import attacking_enemy
+from tests.test_menu_return import scene
 from world import World
 
 
@@ -42,6 +44,34 @@ def fire_at_player(world, shooter):
 
 
 class CrowdEscapeTests(unittest.TestCase):
+    def test_escape_prompt_stays_visible_with_help_hidden_until_escape_activates(self):
+        game = scene()
+        world = game.world
+        world.controls.press("toggle_details")
+        game.update(0)
+        self.assertFalse(game.ui.details_visible)
+        assets = Mock()
+        assets.images = {config.HP_IMAGE: Mock(w=700, h=80)}
+
+        def labels():
+            assets.font.draw.reset_mock()
+            with patch("pico2d.draw_rectangle"):
+                game.ui.draw(assets, world)
+            return [call.args[2] for call in assets.font.draw.call_args_list]
+
+        prompt = "좌우 방향키 번갈아 연타"
+        melee_group(world, 3)
+        self.assertNotIn(prompt, labels())
+        melee_group(world, 1)
+        self.assertIn(prompt, labels())
+        world.enemies.clear()
+        tick(world, 60)
+        self.assertIn(prompt, labels())
+        tap_keys(world, *LEFT_FIRST)
+        active_labels = labels()
+        self.assertNotIn(prompt, active_labels)
+        self.assertIn("탈출 무적", active_labels)
+
     def test_four_melee_hits_and_alternating_keys_release_hit_and_allow_movement(self):
         for sequence in (LEFT_FIRST, RIGHT_FIRST):
             with self.subTest(sequence=sequence):

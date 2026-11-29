@@ -397,7 +397,7 @@ class UI:
             if world.player.alive and not world.player.invincible:
                 if world.player.crowd_escape.active:
                     assets.font.draw(250, y - 22, "탈출 무적", (126, 238, 164))
-                elif self.details_visible and world.player.crowd_escape.ready:
+                elif world.player.crowd_escape.ready:
                     assets.font.draw(250, y - 22, "좌우 방향키 번갈아 연타", (255, 224, 110))
             if not self.details_visible:
                 if world.player.alive:

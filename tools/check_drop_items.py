@@ -131,7 +131,7 @@ def check_all_stages(game):
         stage.arrows_visible = True
         counts.append(len(stage.drop_items))
         assert counts[-1] == 15
-        assert {item.kind for item in stage.drop_items} == {"combat_knife", "steel_pipe"}
+        assert {item.kind for item in stage.drop_items} == set(stage.initial_drop_kinds)
         areas = stage.floor_areas
         # Frame the complete foreground too; expanded floors can reach y=-44.
         # Inspect the real camera-transformed pixels, not an assumed camera_y=0.
@@ -140,7 +140,7 @@ def check_all_stages(game):
         for floor_index, area in enumerate(areas):
             items = [item for item in stage.drop_items if item.floor == floor_index]
             assert len(items) == (8 - floor_index if len(areas) == 2 else 15)
-            assert {item.kind for item in items} == set(config.DROP_ITEM_IMAGES)
+            assert {item.kind for item in items} == set(stage.initial_drop_kinds)
         for side in (-1, 1):
             game.handle_events()
             world.player.x = 80 if side < 0 else config.WORLD_WIDTH - 80
@@ -184,7 +184,7 @@ def check_all_stages(game):
 def check_floor_pickup(game, floor=0, index=0):
     prefix = {0: f"drop_floor_{floor}", 1: f"second_alley_floor_{floor}"}.get(
         index, f"drop_stage_{index + 1}_floor_{floor}")
-    for kind in config.DROP_ITEM_IMAGES:
+    for kind in game.world.stages[index].initial_drop_kinds:
         game.world = World(item_rng=random.Random(20261119))
         world = game.world
         world.select_stage(index)
@@ -217,7 +217,7 @@ def check_floor_pickup(game, floor=0, index=0):
         world.select_stage(index)
         assert world.stage.drop_items is items and len(items) == 14
         assert [item.elapsed for item in items] == clocks
-    print(f"PASS: stage {index + 1}, generated floor-{floor} knife/pipe show G, equip through real SDL G, "
+    print(f"PASS: stage {index + 1}, generated floor-{floor} weapons show G, equip through real SDL G, "
           "discard/fall/re-equip on that floor, and stay depleted/paused across stage visits.")
 
 

@@ -80,7 +80,8 @@ class Stage:
         drop_bounds = config.STAGE_DROP_ITEM_SPAWN_BOUNDS.get(self.image_name)
         self.drop_spawn_area = (WalkableArea.rectangle(*drop_bounds) if drop_bounds is not None
                                 else self.walkable)
-        self.drop_items = (spawn_drop_items(self.walkable, rng=item_rng, upper_walkable=self.upper_walkable)
+        self.drop_items = (spawn_drop_items(self.walkable, kinds=self.initial_drop_kinds, rng=item_rng,
+                                           upper_walkable=self.upper_walkable)
                            if drop_items is None else drop_items)
         spawn_bounds = config.STAGE_ENEMY_SPAWN_BOUNDS.get(self.image_name)
         self.spawn_area = (WalkableArea.rectangle(*spawn_bounds) if spawn_bounds is not None
@@ -90,6 +91,12 @@ class Stage:
                                     enemy_type=enemy_type_for_stage(index), extra_sources=self.open_door_spawns,
                                     starting_hp=enemy_starting_hp, starting_damage=enemy_starting_damage)
         self.traffic = None  # Road traffic is retired; no stage creates cars.
+
+    @property
+    def initial_drop_kinds(self):
+        if self.image_name in config.BOSS_STAGE_IMAGES:
+            return ("steel_pipe",)
+        return tuple(config.DROP_ITEM_IMAGES)
 
     @property
     def spawn_enemy_stage_index(self):

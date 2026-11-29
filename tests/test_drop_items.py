@@ -52,14 +52,15 @@ class DropItemTests(unittest.TestCase):
                         length *= (right - left) / image.width
                 self.assertAlmostEqual(length, held_length * config.SPRITE_SCALE, delta=1)
 
-    def test_every_stage_has_fifteen_randomly_placed_items_including_both_kinds(self):
+    def test_every_stage_has_fifteen_random_items_with_only_pipes_on_boss_maps(self):
         counts, layouts = set(), set()
         for seed in range(32):
             world = World(item_rng=random.Random(seed))
             for stage in world.stages:
                 self.assertEqual(len(stage.drop_items), 15)
-                self.assertEqual({item.kind for item in stage.drop_items},
-                                 {"combat_knife", "steel_pipe"})
+                expected = ({"steel_pipe"} if stage.image_name in config.BOSS_STAGE_IMAGES
+                            else {"combat_knife", "steel_pipe"})
+                self.assertEqual({item.kind for item in stage.drop_items}, expected)
                 counts.add(len(stage.drop_items))
                 layouts.add(tuple(layout(stage)))
         self.assertEqual(counts, {15})

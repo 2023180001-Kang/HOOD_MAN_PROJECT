@@ -367,7 +367,8 @@ class PistolDropPickupTests(unittest.TestCase):
             world = World(item_rng=random.Random(seed))
             for stage in world.stages:
                 self.assertEqual(len(stage.drop_items), 15)
-                self.assertEqual({item.kind for item in stage.drop_items}, {"combat_knife", "steel_pipe"})
+                self.assertEqual({item.kind for item in stage.drop_items}, set(stage.initial_drop_kinds))
+                self.assertNotIn("pistol", stage.initial_drop_kinds)
 
 
 if __name__ == "__main__":

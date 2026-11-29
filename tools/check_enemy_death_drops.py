@@ -109,7 +109,7 @@ def check_existing_weapons_and_restart(game):
     assert len(world.enemies) == config.STAGE_ENCOUNTER_SIZE and world.player.weapon is None
     for stage in world.stages:
         assert len(stage.drop_items) == 15
-        assert {item.kind for item in stage.drop_items} == set(config.DROP_ITEM_IMAGES)
+        assert {item.kind for item in stage.drop_items} == set(stage.initial_drop_kinds)
     assert all(game.assets.images[name] is image for name, image in textures.items())
     capture(game, "no_enemy_drop_restart")
     print("PASS: empty G remains a no-op; knife/pipe pickup, swap, discard/fall still work; "

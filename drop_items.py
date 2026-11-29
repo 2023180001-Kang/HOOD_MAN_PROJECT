@@ -68,11 +68,11 @@ class DropItem:
                 self.vy = 0.0
 
 
-def spawn_drop_items(walkable, *, rng=None, upper_walkable=None):
+def spawn_drop_items(walkable, *, kinds=None, rng=None, upper_walkable=None):
     """Share the stage's initial item total across its available floors."""
     rng = random.Random() if rng is None else rng
     count = rng.randint(*config.DROP_ITEM_COUNT_RANGE)
-    kinds = list(config.DROP_ITEM_IMAGES)
+    kinds = list(config.DROP_ITEM_IMAGES if kinds is None else kinds)
     areas = (walkable,) if upper_walkable is None else (walkable, upper_walkable)
     per_floor, remainder = divmod(count, len(areas))
     # Reserve both exits before N reveals them, including the arrow's full sway.

@@ -117,7 +117,7 @@ class EnemyDeathDropTests(unittest.TestCase):
                 self.assertEqual([drop.kind for drop in world.stage.drop_items[len(items):]],
                                  [kind] * 3 if kind else [])
                 self.assertEqual(len(items), 15)
-                self.assertEqual({item.kind for item in items}, set(config.DROP_ITEM_IMAGES))
+                self.assertEqual({item.kind for item in items}, set(world.stage.initial_drop_kinds))
 
     def test_legacy_car_death_drops_the_club(self):
         world, enemy = drop_world()
@@ -213,7 +213,7 @@ class EnemyDeathDropTests(unittest.TestCase):
         for stage in world.stages:
             self.assertEqual(len(stage.drop_items), 15)
             self.assertEqual({item.kind for item in stage.drop_items},
-                             set(config.DROP_ITEM_IMAGES))
+                             set(stage.initial_drop_kinds))
         self.assertEqual(world.enemies, [])
 
     def test_enemy_death_does_not_consume_spawn_or_initial_item_randomness(self):

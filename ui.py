@@ -13,6 +13,7 @@ from training_room import OPPONENTS
 PLAYER_BOUNDS_COLOR = (80, 220, 255)
 ENEMY_BOUNDS_COLOR = (255, 185, 70)
 STAIR_BOUNDS_COLOR = (180, 255, 150)
+SHIELD_GUARD_HELP = f"S 완전 방어 {config.SHIELD_GUARD_DURATION:g}초 · 대기 {config.SHIELD_GUARD_COOLDOWN:g}초"
 # Button actions and screen-space bounds.
 ENEMY_HP_BUTTONS = ((-10, (1064, 394, 1138, 427)), (10, (1148, 394, 1230, 427)),
                     ("restore", (986, 352, 1140, 385)), ("apply", (1148, 352, 1230, 385)))
@@ -118,10 +119,13 @@ class UI:
         size, gap = 48, 8
         tiles = [(key, player.strong_cooldowns[key], duration)
                  for key, duration in config.STRONG_ATTACK_COOLDOWNS.items()]
-        parrying = player.state == "SWORD_PARRY"
+        defending = player.state in ("SWORD_PARRY", "GUARD")
         if player.weapon == "sword":
-            duration = config.SWORD_PARRY_DURATION if parrying else config.SWORD_PARRY_COOLDOWN
+            duration = config.SWORD_PARRY_DURATION if defending else config.SWORD_PARRY_COOLDOWN
             tiles.append(("s", player.sword_parry_timer, duration))
+        elif player.weapon == "shield_item":
+            duration = config.SHIELD_GUARD_DURATION if defending else config.SHIELD_GUARD_COOLDOWN
+            tiles.append(("s", player.shield_guard_timer, duration))
         right = config.SCREEN_WIDTH - config.UI_MARGIN
         top = config.SCREEN_HEIGHT - config.UI_MARGIN
         left = right - len(tiles) * size - (len(tiles) - 1) * gap
@@ -129,7 +133,7 @@ class UI:
         for key, remaining, duration in tiles:
             border = (229, 174, 96) if remaining else (146, 206, 218)
             fill = (117, 77, 40)
-            if key == "s" and parrying:
+            if key == "s" and defending:
                 border, fill = (133, 231, 203), (42, 107, 91)
             pico2d.draw_rectangle(left, bottom, left + size - 1, top - 1, *border, filled=True)
             pico2d.draw_rectangle(left + 2, bottom + 2, left + size - 3, top - 3,
@@ -159,7 +163,7 @@ class UI:
         elif player.weapon in config.FIREARM_MAGAZINE_SIZES:
             labels[:2] = firearm_controls(player)
         elif player.weapon == "shield_item":
-            labels.insert(1, "S 유지  방어 (피해 절반)")
+            labels.insert(1, SHIELD_GUARD_HELP)
         elif player.weapon == "sword":
             labels.insert(1, f"S 튕기기 · 최대 {config.SWORD_PARRY_DURATION:g}초 / 대기 {config.SWORD_PARRY_COOLDOWN:g}초")
         for index, label in enumerate(labels):
@@ -255,7 +259,7 @@ class UI:
             labels["combat_a"] = f"{fire}  {damage} / 발"
             labels["combat_s"] = turn
         elif player.weapon == "shield_item":
-            labels["combat_s"] = "S 유지  방어 (피해 절반)"
+            labels["combat_s"] = SHIELD_GUARD_HELP
         elif player.weapon == "sword":
             labels["combat_s"] = "S 유지  총알·투척 도끼 튕기기"
         for i, key in enumerate(("combat_a", "combat_s", "combat_d", "combat_f")):
@@ -449,7 +453,7 @@ class UI:
                 elif world.player.weapon == "axe":
                     help_text = "A 도끼 휘두르기 · S 도끼 던지기 · G 회수 · 이단 점프 중 D 조준 → D 내려찍기"
                 elif world.player.weapon == "shield_item":
-                    help_text = "A 방패 밀치기 · S 유지 방어 · D 관통 투척 · G 줍기 / 내려놓기"
+                    help_text = "A 방패 밀치기 · S 완전 방어 · D 방패 던지기 · 이단 점프 중 D 조준 → D 내려찍기"
                 elif world.player.weapon == "sword":
                     if world.player.state == "SWORD_PARRY":
                         help_text = "S 유지로 총알·투척 도끼 튕기기 · 방향키 걷기 · Shift + 방향키 달리기 · 근접 공격에는 피격"

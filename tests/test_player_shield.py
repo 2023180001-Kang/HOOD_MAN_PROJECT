@@ -8,8 +8,8 @@ from researcher import Researcher
 from tests.helpers import advance, tap
 from tests.test_bag_drag import slot_center
 from tests.test_combat import attacking_enemy
-from tests.test_crowd_escape import fire_at_player, melee_group, tap_keys, tick
-from tests.test_weapon_combat import equipped_world, target
+from tests.test_crowd_escape import fire_at_player, melee_group, tick
+from tests.test_weapon_combat import double_jump, equipped_world, target
 from world import World
 
 
@@ -42,76 +42,112 @@ class PlayerShieldTests(unittest.TestCase):
             tick(world)
             self.assertEqual((world.player.sprite_image, world.player.sprite_row), (config.PLAYER_SHIELD_IMAGE, 5))
             advance(world, 0.7)
-            self.assertEqual(enemy.max_hp - enemy.hp, 20)
+            self.assertEqual(enemy.max_hp - enemy.hp, 40)
             self.assertEqual(world.player.state, "IDLE")
 
-    def test_held_guard_halves_simultaneous_melee_and_both_kinds_of_enemy_fire(self):
+    def test_tapped_guard_blocks_melee_bullets_and_vehicle_damage(self):
         world = equipped_world("shield_item")
         player = world.player
         player.invincible = False
         world.controls.press("combat_s")
+        world.controls.release("combat_s")
         tick(world)
         self.assertEqual((player.state, player.sprite_row), ("GUARD", 6))
         melee_group(world, 2)
-        self.assertEqual(player.hp, config.MAX_HP - 20)
+        self.assertEqual(player.hp, config.MAX_HP)
         rounds = [fire_at_player(world, Researcher(player.x - 230, 1)),
                   fire_at_player(world, ARSoldier(player.x + 230, -1))]
         advance(world, 0.45)
-        self.assertEqual([bullet.impact_damage for bullet in rounds], [20, 25])
-        self.assertEqual(player.hp, config.MAX_HP - 65)
-        self.assertTrue(player.crowd_escape.ready)
+        self.assertTrue(all(bullet.impact_target is player for bullet in rounds))
+        self.assertEqual([bullet.impact_damage for bullet in rounds], [0, 0])
+        self.assertFalse(player.hit_by_car(-1))
+        self.assertEqual(player.hp, config.MAX_HP)
+        self.assertFalse(player.crowd_escape.last_hits)
         world.enemies.clear()
         advance(world, 1)
         self.assertEqual((player.sprite_row, player.animation.frame), (6, config.SHIELD_GUARD_HOLD_FRAME))
         self.assertIsNone(player.attack_box)
-        world.controls.release("combat_s")
-        tick(world)
-        self.assertEqual((player.state, player.sprite_row), ("IDLE", 1))
-        self.assertTrue(attacking_enemy(player.x - 80).try_hit(player))
-        self.assertEqual((player.last_hit_damage, player.sprite_row), (20, 8))
 
-    def test_guard_respects_escape_invincibility_lethal_hits_and_equipment(self):
+    def test_guard_lasts_five_seconds_then_requires_fifteen_seconds_and_a_new_press(self):
         world = equipped_world("shield_item")
         player = world.player
-        world.controls.press("combat_s")
-        tick(world)
-        self.assertFalse(player.take_damage(100))
         player.invincible = False
-        melee_group(world)
-        tap_keys(world, "left", "right", "left")
-        world.controls.press("right")
-        tick(world)
-        self.assertTrue(player.crowd_escape.active)
-        self.assertEqual(player.state, "WALK")
-        self.assertFalse(player.take_damage(100))
-        world.enemies.clear()
-        world.controls.release("right")
-        advance(world, 1.1)
+        world.controls.press("combat_s")
+        tick(world, 599)
         self.assertEqual(player.state, "GUARD")
+        self.assertFalse(player.take_damage(100))
+        tick(world)
+        self.assertEqual(player.state, "IDLE")
+        self.assertAlmostEqual(player.shield_guard_timer, 15)
+        self.assertTrue(attacking_enemy(player.x - 80).try_hit(player))
+        self.assertEqual((player.last_hit_damage, player.sprite_row), (20, 9))
+        tick(world, 1799)
+        tap(world.controls, "combat_s")
+        tick(world)
+        self.assertEqual((player.state, player.shield_guard_timer), ("IDLE", 0))
+        tick(world)
+        self.assertEqual(player.state, "IDLE")
+        tap(world.controls, "combat_s")
+        tick(world)
+        self.assertEqual(player.state, "GUARD")
+
+    def test_removing_the_shield_ends_protection_and_keeps_the_cooldown(self):
+        world = equipped_world("shield_item")
+        player = world.player
+        player.invincible = False
+        tap(world.controls, "combat_s")
+        tick(world)
         player.equip_weapon("axe")
         self.assertEqual(player.state, "IDLE")
-        self.assertTrue(player.take_damage(20))
-        self.assertEqual(player.last_hit_damage, 20)
         player.equip_weapon("shield_item")
-        advance(world, 1)
+        tap(world.controls, "combat_s")
+        tick(world)
+        self.assertAlmostEqual(player.shield_guard_timer, 15 - config.FIXED_DT)
         player.hp = 2
         self.assertTrue(player.take_damage(5))
-        self.assertEqual((player.hp, player.last_hit_damage, player.state, player.sprite_row), (0, 2, "DYING", 9))
+        self.assertEqual((player.hp, player.last_hit_damage, player.state, player.sprite_row), (0, 2, "DYING", 10))
 
-    def test_d_releases_one_shield_on_sixth_cell_then_g_recovers_drops_and_recovers(self):
+    def test_double_jump_d_aims_then_a_second_d_dives_with_shield_afterimages_and_deals_sixty(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                world = equipped_world("shield_item")
+                player = world.player
+                double_jump(world)
+                tap(world.controls, "combat_d")
+                advance(world, 0.6)
+                self.assertEqual((player.sprite_row, player.weapon_leap_phase, world.time_scale), (7, "AIM", 0.2))
+                self.assertFalse(world.afterimages or world.projectiles)
+                enemy = target(world, side=facing)
+                enemy.x = player.x + facing * 155
+                world.controls.press("right" if facing > 0 else "left")
+                tap(world.controls, "combat_d")
+                tick(world)
+                self.assertEqual(player.weapon_leap_phase, "DIVE")
+                echo = world.afterimages[0]
+                self.assertEqual((echo.image_name, echo.row, echo.facing), (config.PLAYER_SHIELD_IMAGE, 7, facing))
+                self.assertGreater((player.x - echo.x) * facing, 0)
+                while player.weapon_leap_phase == "DIVE" and world.elapsed < 2:
+                    self.assertEqual(enemy.hp, enemy.max_hp)
+                    tick(world)
+                self.assertEqual(player.weapon_leap_phase, "LANDING")
+                advance(world, 0.6)
+                self.assertEqual((enemy.max_hp - enemy.hp, player.weapon), (60, "shield_item"))
+                self.assertFalse(world.projectiles or world.stage.drop_items)
+
+    def test_d_releases_one_shield_on_fifth_cell_then_g_recovers_drops_and_recovers(self):
         for facing in (-1, 1):
             world = equipped_world("shield_item")
             player = world.player
             player.facing = facing
             world.controls.press("combat_d")
-            tick(world, 37)
-            self.assertEqual((player.sprite_row, player.animation.frame, player.weapon), (7, 4, "shield_item"))
+            tick(world, 29)
+            self.assertEqual((player.sprite_row, player.animation.frame, player.weapon), (8, 3, "shield_item"))
             self.assertFalse(world.projectiles)
             tick(world)
             shield, = world.projectiles
             self.assertIsInstance(shield, ShieldProjectile)
-            self.assertEqual((player.sprite_row, player.animation.frame, player.weapon), (7, 5, None))
-            self.assertEqual((shield.facing, shield.image_name), (facing, config.SHIELD_PROJECTILE_IMAGE))
+            self.assertEqual((player.sprite_row, player.animation.frame, player.weapon), (8, 4, None))
+            self.assertEqual((shield.facing, shield.image_name, shield.damage), (facing, config.SHIELD_PROJECTILE_IMAGE, 70))
             tap(world.controls, "combat_d")
             advance(world, 0.1)
             self.assertEqual(world.projectiles, [shield])
@@ -133,14 +169,14 @@ class PlayerShieldTests(unittest.TestCase):
             advance(world, 1)
             tap(world.controls, "weapon_interact")
             tick(world)
-            self.assertEqual((player.weapon, player.state), ("shield_item", "GUARD"))
+            self.assertEqual((player.weapon, player.state), ("shield_item", "IDLE"))
             self.assertFalse(world.stage.drop_items)
 
     def test_interrupted_windup_keeps_shield_without_emitting_it(self):
         world = equipped_world("shield_item")
         world.player.invincible = False
         world.controls.press("combat_d")
-        tick(world, 37)
+        tick(world, 29)
         world.player.take_damage(20)
         advance(world, 1)
         self.assertEqual(world.player.weapon, "shield_item")

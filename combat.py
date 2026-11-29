@@ -131,15 +131,18 @@ SWORD_SLASH = Move("a", "검 베기", 5, 70, 140.0, 146.0, 16.0, image_name=conf
                    active_frames=(3, 4, 5), hit_image=config.CLUB_HIT_IMAGE)
 SWORD_DIVE = replace(SWORD_SLASH, key="d", name="검 급강하 베기", jump_attack=True, strike_during_dive=True)
 WEAPON_LOADOUTS["sword"] = {"combat_a": SWORD_SLASH, "combat_d": MOVES["combat_d"], "combat_f": MOVES["combat_f"]}
-SHIELD_BASH = replace(STEEL_CLUB_SWING, name="방패 밀치기", damage=20, reach=110.0,
+SHIELD_BASH = replace(STEEL_CLUB_SWING, name="방패 밀치기", damage=40, reach=110.0,
                       image_name=config.PLAYER_SHIELD_IMAGE, active_frames=(3, 4, 5))
-SHIELD_THROW = replace(STEEL_CLUB_THROW, key="d", name="방패 던지기", row=7, damage=config.SHIELD_THROW_DAMAGE,
+SHIELD_DIVE = replace(SHIELD_BASH, key="d", name="방패 내려찍기", row=7, damage=60,
+                      active_frames=(5, 6), jump_attack=True)
+SHIELD_THROW = replace(STEEL_CLUB_THROW, key="d", name="방패 던지기", row=8, damage=config.SHIELD_THROW_DAMAGE,
                        image_name=config.PLAYER_SHIELD_IMAGE)
 WEAPON_LOADOUTS["shield_item"] = {"combat_a": SHIELD_BASH, "combat_d": SHIELD_THROW, "combat_f": MOVES["combat_f"]}
 DOUBLE_JUMP_LOADOUTS = {
     "steel_club": {**WEAPON_LOADOUTS["steel_club"], "combat_d": STEEL_CLUB_DIVE},
     "axe": {**WEAPON_LOADOUTS["axe"], "combat_d": AXE_DIVE},
     "sword": {**WEAPON_LOADOUTS["sword"], "combat_d": SWORD_DIVE},
+    "shield_item": {**WEAPON_LOADOUTS["shield_item"], "combat_d": SHIELD_DIVE},
 }
 
 

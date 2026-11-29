@@ -358,8 +358,7 @@ class ShieldProjectile(ThrownWeaponProjectile, PlayerProjectile):
     weapon_kind = "shield_item"
     image_name = config.SHIELD_PROJECTILE_IMAGE
     damage = config.SHIELD_THROW_DAMAGE
-    release_frame = 5  # First empty-handed cell in row seven.
-    release_offset = (90, 112)
+    release_offset = (70, 110)  # Outstretched hand in row eight, column five.
     half_width = 65 * config.SPRITE_SCALE
     half_height = config.THROWN_WEAPON_SPRITES[weapon_kind].rest_height / 2
 

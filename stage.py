@@ -270,7 +270,7 @@ class Stage:
             player.previous_jump_height = max(0.0, previous_feet - front)
             player.jump_count = player.air_kicks_used = 0
             player.upper_landing_requested = False
-            if player.state not in ("RELOAD", "SWORD_PARRY"):
+            if player.state not in ("RELOAD", "SWORD_PARRY", "GUARD"):
                 player.animation.set_state("IDLE")
 
     def update_navigation(self, dt, player, controls):

@@ -237,9 +237,11 @@ SWORD_PARRY_FPS = 24.0
 SWORD_PARRY_DURATION = 5.0
 SWORD_PARRY_COOLDOWN = 10.0
 SWORD_PARRY_MOVING_ROWS = {"WALK": 9, "RUN": 10}
-PLAYER_SHIELD_IMAGE = "HoodMan_Shield_2048x2304.png"
+PLAYER_SHIELD_IMAGE = "HoodMan_Shield_8x10_256.png"
 SHIELD_PROJECTILE_IMAGE = "HoodMan_Shield_Projectile_256x256.png"
-SHIELD_THROW_DAMAGE = 50
+SHIELD_THROW_DAMAGE = 70
+SHIELD_GUARD_DURATION = 5.0
+SHIELD_GUARD_COOLDOWN = 15.0
 SHIELD_GUARD_HOLD_FRAME = 3  # Fourth cell of row six: shield fully braced.
 PLAYER_AXE_IMAGE = "HoodMan_Axe_2048x2048.png"
 AXE_PROJECTILE_IMAGE = "HoodMan_Axe_Projectile_256.png"
@@ -742,8 +744,8 @@ PLAYER_BOSS_RIFLE_ANIMATIONS = {
 EQUIPPED_ANIMATIONS = {"steel_club": ARMED_PLAYER_POSES, "axe": ARMED_PLAYER_POSES,
                        "sword": {**ARMED_PLAYER_POSES, "SWORD_PARRY": (6, SWORD_PARRY_FPS, True)},
                        "shield_item": {**PLAYER_ANIMATIONS, "GUARD": (6, 12.0, False),
-                                       "HIT": (8, 12.0, False), "DYING": (9, 10.0, False),
-                                       "DEAD": (9, 10.0, False)},
+                                       "HIT": (9, 12.0, False), "DYING": (10, 10.0, False),
+                                       "DEAD": (10, 10.0, False)},
                        "pistol": PLAYER_PISTOL_ANIMATIONS, "ar_rifle": PLAYER_RIFLE_ANIMATIONS,
                        "boss_rifle": PLAYER_BOSS_RIFLE_ANIMATIONS}
 ENEMY_ANIMATIONS = {

@@ -542,7 +542,7 @@ class World:
         car = self.stage.traffic.update(dt)
         if car is None:
             return
-        hit_player = car.hits(self.player)
+        hit_player = car.hits(self.player) and self.player.hit_by_car(car.facing)
         hit_enemies = [enemy for enemy in self.enemies if car.hits(enemy)]
         for enemy in hit_enemies:
             previous_hp = enemy.hp
@@ -552,7 +552,6 @@ class World:
             self.effects.append(HitEffect(enemy.x, enemy.y + config.ENEMY_HEIGHT * 0.5, car.facing,
                                          image_name=config.CLUB_HIT_IMAGE))
         if hit_player:
-            self.player.hit_by_car(car.facing)
             self.effects.append(HitEffect(self.player.x, self.player.y + config.PLAYER_HEIGHT * 0.5,
                                           car.facing, image_name=config.CLUB_HIT_IMAGE))
         if hit_player or hit_enemies:

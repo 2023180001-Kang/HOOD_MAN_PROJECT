@@ -56,7 +56,7 @@ class ThrowPiercingTests(unittest.TestCase):
 
     def test_each_enemy_is_hit_once_in_order_through_straight_flight_and_fall(self):
         for weapon, damage in ((SteelClubProjectile, 50), (SteelPipeProjectile, 50), (AxeProjectile, 60),
-                               (ShieldProjectile, 50)):
+                               (ShieldProjectile, 70)):
             for facing in (-1, 1):
                 for dt, steps in ((2.0, 1), (config.FIXED_DT, 240)):
                     with self.subTest(weapon=weapon, facing=facing, dt=dt):

@@ -62,6 +62,7 @@ class Player:
         self.sword_parry_gait = "IDLE"
         # Counts down the active window in SWORD_PARRY, then the wait for a new press.
         self.sword_parry_timer = 0.0
+        self.shield_guard_timer = 0.0
         self.pistol_reload_interrupted = False
         self.active_move = None
         self.strong_cooldowns = dict.fromkeys(config.STRONG_ATTACK_COOLDOWNS, 0.0)
@@ -170,6 +171,8 @@ class Player:
     def cancel_combat(self):
         if self.state == "SWORD_PARRY":
             self.sword_parry_timer = config.SWORD_PARRY_COOLDOWN
+        elif self.state == "GUARD":
+            self.shield_guard_timer = config.SHIELD_GUARD_COOLDOWN
         self.pistol_shot_pending = False
         self.rifle_trigger = False
         self.active_move = None
@@ -502,13 +505,12 @@ class Player:
         self.hp -= self.last_hit_damage
 
     def take_damage(self, damage, *, attacker=None, stagger=True):
-        if not self.alive or self.invincible or self.crowd_escape.active:
+        if not self.alive or self.invincible or self.crowd_escape.active or self.state == "GUARD":
             return False
-        guarding = self.state == "GUARD"
-        self._apply_damage(damage * 0.5 if guarding else damage)
+        self._apply_damage(damage)
         if attacker is not None and self.hp and self.last_hit_damage > 0:
             self.crowd_escape.record_hit(attacker)
-        if self.alive and (guarding or not stagger):
+        if self.alive and not stagger:
             return True
         if self.weapon == "pistol" and self.state == "RELOAD" and self.hp:
             self.pistol_reload_interrupted = True
@@ -529,7 +531,7 @@ class Player:
         return True
 
     def hit_by_car(self, direction):
-        if not self.alive:
+        if not self.alive or self.state == "GUARD":
             return False
         self.cancel_combat()
         self.invincible = False
@@ -583,11 +585,16 @@ class Player:
         self.handle_input(controls)
         for key, remaining in self.strong_cooldowns.items():
             self.strong_cooldowns[key] = 0.0 if remaining <= dt + 1e-9 else remaining - dt
-        remaining = self.sword_parry_timer
-        if self.state == "SWORD_PARRY" and remaining <= dt + 1e-9:
+        self.sword_parry_timer = self.advance_defense_timer(
+            self.sword_parry_timer, "SWORD_PARRY", config.SWORD_PARRY_COOLDOWN, dt, controls)
+        self.shield_guard_timer = self.advance_defense_timer(
+            self.shield_guard_timer, "GUARD", config.SHIELD_GUARD_COOLDOWN, dt, controls)
+
+    def advance_defense_timer(self, remaining, state, cooldown, dt, controls):
+        if self.state == state and remaining <= dt + 1e-9:
             self.animation.set_state(self.movement_state(controls))
-            remaining += config.SWORD_PARRY_COOLDOWN
-        self.sword_parry_timer = 0.0 if remaining <= dt + 1e-9 else remaining - dt
+            remaining += cooldown
+        return 0.0 if remaining <= dt + 1e-9 else remaining - dt
 
     def handle_input(self, controls):
         """Resolve fresh actions before World samples the simulation time scale."""
@@ -600,7 +607,8 @@ class Player:
         escape = self.crowd_escape
         arrow_presses = controls.take_presses(config.CROWD_ESCAPE_KEYS)
         if self.alive and any(escape.press(key) for key in arrow_presses):
-            self.finish_move()
+            if self.state != "GUARD":
+                self.finish_move()
             if self.pistol_ammo:
                 self.pistol_reload_interrupted = False
         if self.weapon not in config.FIREARM_MAGAZINE_SIZES:
@@ -633,13 +641,14 @@ class Player:
             if controls.direction:
                 self.facing = controls.direction
             return
-        if self.weapon == "shield_item" and self.active_move is None:
-            if "combat_s" in controls.held and not escape.active:
-                self.vx = self.ground_vy = 0.0
-                self.animation.set_state("GUARD")
-                return
-            if self.state == "GUARD":
-                self.animation.set_state("IDLE" if self.grounded else "JUMP")
+        if self.state == "GUARD":
+            return
+        if (self.weapon == "shield_item" and combat_pressed == "combat_s"
+                and self.active_move is None and self.shield_guard_timer == 0):
+            self.vx = self.ground_vy = 0.0
+            self.animation.set_state("GUARD")
+            self.shield_guard_timer = config.SHIELD_GUARD_DURATION
+            return
         if self.weapon in config.FIREARM_MAGAZINE_SIZES and combat_pressed == "combat_r":
             combat_pressed = None
             can_reload = self.state in ("IDLE", "WALK", "RUN", "JUMP") or (

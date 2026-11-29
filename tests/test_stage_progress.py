@@ -62,14 +62,13 @@ class StageProgressTests(unittest.TestCase):
             for index in (first, first + 1):
                 world.select_stage(index)
                 advance(world, 1)
-                if index < 4:
-                    advance(world, 1.5)
+                advance(world, sum(world.stage.reinforcement_schedule))
                 for enemy in world.enemies[:-1]:
-                    enemy.take_damage(enemy.hp)
+                    enemy.take_damage(enemy.max_hp * 2)
                 world.step(config.FIXED_DT)
                 self.assertEqual(menu.region_status(first), "in_progress")
                 self.assertNotIn(index, world.cleared_stages)
-                world.enemies[-1].take_damage(world.enemies[-1].hp)
+                world.enemies[-1].take_damage(world.enemies[-1].max_hp * 2)
                 world.step(config.FIXED_DT)
                 self.assertIn(index, world.cleared_stages)
                 if index == first and first + 2 in config.STAGE_PROGRESS_PANELS:
@@ -157,9 +156,8 @@ class StageClearHealthTests(unittest.TestCase):
         if not world.stage.encounter_started:
             advance(world, config.STAGE_ENCOUNTER_DELAY)
         self.assertEqual(len(world.enemies), config.STAGE_ENCOUNTER_SIZE)
-        if world.stage_index < 4:
-            advance(world, 1.5)
-            self.assertEqual(len(world.enemies), 12)
+        advance(world, sum(world.stage.reinforcement_schedule))
+        self.assertEqual(len(world.enemies), world.stage.defeats_required)
         for enemy in world.enemies:
             enemy.take_damage(enemy.max_hp * 2)  # Also lethal to a guarding shield soldier.
         world.step(config.FIXED_DT)

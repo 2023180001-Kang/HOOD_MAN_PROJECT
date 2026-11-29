@@ -7,6 +7,7 @@ from combat import MOVES
 from enemy import Enemy
 from enemy02 import Enemy02
 from final_boss import FinalBoss
+from shield_soldier import ShieldSoldier
 from sniper import Sniper
 from projectiles import PlayerPistolBullet
 from spawn_manager import SpawnManager
@@ -53,20 +54,24 @@ class EnemyTests(unittest.TestCase):
             world.select_stage(index)
             advance(world, 1)
             self.assertEqual(world.enemies[:4], wave)
-            self.assertEqual(world.spawner.spawned_count, 8 if index < 4 else 4)
+            self.assertEqual(world.spawner.spawned_count, 8 if world.stage.reinforcement_schedule else 4)
         world.controls.press("restart")
         world.update(1 / 60)
         self.assertEqual((world.stage_index, world.player.hp, len(world.enemies)), (0, config.MAX_HP, 4))
         self.assertTrue(all(not stage.enemies and stage.spawner.spawned_count == 0
                             for stage in world.stages[1:]))
 
-    def test_alley_and_city_repeat_their_first_wave_after_one_second_then_half_a_second(self):
+    def test_alley_city_and_lab_repeat_their_first_wave_after_one_second_then_half_a_second(self):
         world = World(rng=random.Random(42))
-        for index in (0, 1, 2, 3):
+        expected_by_stage = {
+            **dict.fromkeys((0, 1), [Enemy] * 4),
+            **dict.fromkeys((2, 3), [Enemy02, Enemy02, SwordEnemy, SwordEnemy]),
+            **dict.fromkeys((8, 9), [ShieldSoldier] * 4),
+        }
+        for index, expected in expected_by_stage.items():
             with self.subTest(stage=index):
                 world.reset(stage_index=index)
                 world.player.invincible = True
-                expected = [Enemy] * 4 if index < 2 else [Enemy02, Enemy02, SwordEnemy, SwordEnemy]
                 self.assertCountEqual([type(enemy) for enemy in world.enemies], expected)
                 for delay, before in ((1.0, 4), (0.5, 8)):
                     advance(world, delay - config.FIXED_DT, fps=120)
@@ -236,7 +241,7 @@ class EnemyTests(unittest.TestCase):
         self.assertEqual(world.spawner.spawned_count, 12)
 
     def test_all_twelve_wave_enemies_are_required_for_the_forward_exit(self):
-        for index in range(4):
+        for index in (0, 1, 2, 3, 8, 9):
             with self.subTest(stage=index):
                 world = World(rng=random.Random(42))
                 world.reset(stage_index=index)
@@ -316,7 +321,7 @@ class EnemyTests(unittest.TestCase):
                 self.assertEqual(stage.spawner.spawned_count, 0)
                 world.update(config.FIXED_DT)
             self.assertEqual((len(world.enemies), stage.arrow_sides), (4, ()))
-            if index < 4:
+            if stage.reinforcement_schedule:
                 advance(world, 1.5)
                 self.assertEqual(len(world.enemies), 12)
             for enemy in world.enemies:

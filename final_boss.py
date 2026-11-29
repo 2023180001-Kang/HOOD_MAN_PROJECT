@@ -186,6 +186,7 @@ class FinalBoss(Enemy02):
             x, lane, height, facing = self.shot_origin
             bullet = RifleBullet(x + facing * RifleBullet.half_width, lane, height, facing, self.floor, shooter=self)
             bullet.damage = self.bullet_damage
+            bullet.range_limited = False  # Use the shared gravity arc after the rifle's straight range.
             shots_fired = config.AR_SOLDIER_MAGAZINE_SIZE - self.ammo
             self.animation.elapsed = (4 + shots_fired % 4 + 1e-9) / self.animations["FIRE"][1]
             self.ammo -= 1

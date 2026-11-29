@@ -99,6 +99,31 @@ class FinalBossTests(unittest.TestCase):
             advance(world, 0.3)
             self.assertEqual((boss.animation.row, player.hp), (4, config.MAX_HP - 40))
 
+    def test_missed_rifle_round_falls_after_its_straight_range_and_disappears_on_landing(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                world, boss = arena()
+                boss.x = 256 if facing == 1 else config.WORLD_WIDTH - 256
+                world.player.x = world.player.previous_x = boss.x + facing * 300
+                world.step(config.FIXED_DT)
+                world.player.ground_y += 80  # Dodge the locked firing lane.
+                advance(world, boss.aim_duration)
+                bullet, = world.projectiles
+                start_x, start_height = bullet.x, bullet.height
+
+                advance(world, bullet.straight_duration)
+                self.assertIn(bullet, world.projectiles)
+                self.assertAlmostEqual((bullet.x - start_x) * facing, config.RIFLE_BULLET_RANGE)
+                self.assertAlmostEqual(bullet.height, start_height)
+                advance(world, 0.2)
+                self.assertIn(bullet, world.projectiles)
+                self.assertGreater((bullet.x - start_x) * facing, config.RIFLE_BULLET_RANGE)
+                self.assertLess(bullet.height, start_height)
+                advance(world, 0.3)
+                self.assertEqual(bullet.height, bullet.half_height)
+                self.assertNotIn(bullet, world.projectiles)
+                self.assertFalse(world.stage.drop_items)
+
     def test_hit_stun_resumes_the_single_reload_without_extra_ammo(self):
         world, boss = arena()
         advance(world, 3.5)

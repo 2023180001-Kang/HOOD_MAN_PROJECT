@@ -162,6 +162,7 @@ class MainMenuTests(unittest.TestCase):
                      config.FACTORY_EXTERIOR_INTRO.background, config.FACTORY_EXTERIOR_INTRO.title,
                      config.FACTORY_INTERIOR_INTRO.background, config.FACTORY_INTERIOR_INTRO.title,
                      config.LAB_INTRO.background, config.LAB_INTRO.title,
+                     config.BOSS_INTRO.background, config.BOSS_INTRO.title,
                      *(label for _, label, _ in config.STAGE_PROGRESS_LEGEND),
                      *(image for _, image in config.MAIN_MENU_BUTTONS)):
             self.assertIn(name, assets.images)
@@ -350,6 +351,9 @@ class MainMenuFlowTests(unittest.TestCase):
         for source, side in ((7, 1), (10, -1)):
             with self.subTest(source=source):
                 self.assert_entry_intro(source, "HoodMan_Human_Experiment_Lab_1280x720.png", "how.png", 377, side)
+
+    def test_boss_entry_draws_why_then_full_black_before_switching_maps(self):
+        self.assert_entry_intro(9, "Bosroom_background.png", "why.png", 376)
 
     def assert_entry_intro(self, source, background_name, title_name, center_y, side=1):
         game = self.game

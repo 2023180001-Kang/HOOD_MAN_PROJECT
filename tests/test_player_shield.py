@@ -1,4 +1,5 @@
 import unittest
+from itertools import combinations
 
 import config
 from ar_soldier import ARSoldier
@@ -136,6 +137,65 @@ class PlayerShieldTests(unittest.TestCase):
                     self.assertGreater((start_x - player.x) * facing, 0)
                     self.assertEqual((player.state, player.sprite_row, player.facing), ("GUARD", 6, facing))
                     self.assertEqual((player.hp, player.last_hit_damage), (player.max_hp, 0))
+
+    def test_simultaneous_melee_and_projectile_blocks_remain_separate_above_the_recoiling_shield(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                world = equipped_world("shield_item")
+                player = world.player
+                player.invincible = False
+                player.facing = facing
+                tap(world.controls, "combat_s")
+                tick(world, 36)
+                for weapon, side in ((RifleBullet, 1), (RifleBullet, -1), (EnemyKnifeProjectile, -1)):
+                    world.projectiles.append(weapon(player.x, player.ground_y, 75, side))
+                melee_group(world, 4)
+                hits = list(world.effects)
+                self.assertEqual(len(hits), 7)
+                self.assertEqual(player.hp, player.max_hp)
+                scale = config.SPRITE_SCALE
+                rim_y = player.y + 191 * scale  # Braced shield, row six, column four.
+                lowest_flash = min(hit.y - hit.size / 2 for hit in hits)
+                self.assertAlmostEqual(lowest_flash - rim_y, 2)
+                for hit in hits:
+                    self.assertTrue(hit.on_shield)
+                    dx = (hit.x - player.x) * facing
+                    self.assertLessEqual(abs(dx - 35 * scale) + hit.size / 2, 36 * scale + 1e-8)
+                    self.assertGreaterEqual(hit.y - hit.size / 2, rim_y)
+                    self.assertLessEqual(hit.y + hit.size / 2, lowest_flash + 36 * scale + 1e-8)
+                for a, b in combinations(hits, 2):
+                    self.assertGreaterEqual(max(abs(a.x - b.x), abs(a.y - b.y)) + 1e-8, (a.size + b.size) / 2)
+                original_x = player.x
+                offsets = [(hit.x - player.x, hit.y - player.y) for hit in hits]
+                tick(world, 6)
+                self.assertGreater((original_x - player.x) * facing, 0)
+                for hit, (dx, dy) in zip(hits, offsets):
+                    self.assertAlmostEqual(hit.x - player.x, dx)
+                    self.assertAlmostEqual(hit.y - player.y, dy)
+                world.enemies.clear()
+                tap(world.controls, "combat_s")
+                tick(world)
+                self.assertTrue(all(not hit.on_shield for hit in hits))
+                advance(world, 0.5)
+                self.assertFalse(world.effects)
+
+    def test_block_flash_tracks_the_raising_shield_while_airborne(self):
+        world = equipped_world("shield_item")
+        player = world.player
+        tap(world.controls, "jump")
+        tick(world, 4)
+        tap(world.controls, "combat_s")
+        world.projectiles.append(RifleBullet(player.x, player.ground_y, player.jump_height + 75, -1))
+        seen = set()
+        for _ in range(36):
+            tick(world)
+            hit, = world.effects
+            frame = player.animation.frame
+            seen.add(frame)
+            forward, above_feet = config.SHIELD_GUARD_TOP_CENTERS[frame]
+            self.assertAlmostEqual(hit.x, player.x + forward * config.SPRITE_SCALE)
+            self.assertAlmostEqual(hit.y - hit.size / 2, player.y + above_feet * config.SPRITE_SCALE + 2)
+        self.assertEqual(seen, {0, 1, 2, 3})
 
     def test_second_press_ends_guard_immediately_and_grants_one_second_to_act(self):
         for same_tick in (False, True):

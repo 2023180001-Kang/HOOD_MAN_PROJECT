@@ -8,7 +8,7 @@ from camera import Camera
 from collision import resolve_bodies, same_floor, transit_target, world_rect
 from controls import Controls
 from drop_items import DropItem
-from effects import DamageNumber, HitEffect, SpriteAfterimage
+from effects import DamageNumber, HitEffect, SpriteAfterimage, position_shield_impacts
 from final_boss import FinalBoss, update_knife_recovery
 from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_enemy_spacing
 from physics import clamp
@@ -427,7 +427,8 @@ class World:
                     self.effects.append(HitEffect.at_contact(enemy_box, self.player.body,
                                                              enemy.facing,
                                                              depth=self.player.ground_y - config.GROUND_Y,
-                                                             image_name=config.CLUB_HIT_IMAGE))
+                                                             image_name=config.CLUB_HIT_IMAGE,
+                                                             on_shield=self.player.state == "GUARD"))
                     if self.player.last_hit_damage:
                         self.camera.shake(strength=config.PLAYER_HIT_SHAKE_STRENGTH)
                     if not self.player.alive:
@@ -511,10 +512,13 @@ class World:
                     item.vy = bullet.vy
                 self.stage.drop_items.append(item)
         self.projectiles[:] = [bullet for bullet in self.projectiles if not bullet.finished]
+        # Lay out melee and projectile flashes together once every hit for this tick is known.
+        position_shield_impacts(self.effects, self.player)
 
     def projectile_impact(self, bullet, x, y):
+        blocked = bullet.impact_target is self.player and self.player.state == "GUARD"
         self.effects.append(HitEffect(x, y, bullet.facing,
-                                      image_name=config.CLUB_HIT_IMAGE))
+                                      image_name=config.CLUB_HIT_IMAGE, on_shield=blocked))
         if bullet.impact_target is not self.player:
             enemy = bullet.impact_target
             self.damage_numbers.append(DamageNumber.above_body(
@@ -624,6 +628,8 @@ class World:
         side = 1 if destination > self.stage_index else -1
         self._dive_afterimage_remaining = 0.0
         self.stage.release_actor(self.player)
+        for effect in self.effects:
+            effect.on_shield = False
         self.controls.take_presses(("sniper_spawn", "boss_spawn"))
         self.controls.held.difference_update(("sniper_spawn", "boss_spawn"))
         self.stage_index = destination

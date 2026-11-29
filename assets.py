@@ -243,7 +243,7 @@ class Assets:
         height = image.h // config.HIT_EFFECT_ROWS
         column = effect.frame % config.HIT_EFFECT_COLUMNS
         row = effect.frame // config.HIT_EFFECT_COLUMNS
-        scale = config.HIT_EFFECT_SIZE / width
+        scale = effect.size / width
         image.clip_composite_draw(
             column * width, image.h - (row + 1) * height, width, height,
             0, "h" if effect.facing < 0 else "",

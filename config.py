@@ -248,6 +248,9 @@ SHIELD_GUARD_COOLDOWN = 15.0
 SHIELD_GUARD_EXIT_IMMUNITY = 1.0
 SHIELD_BLOCK_PUSH_SPEED = 240.0
 SHIELD_GUARD_HOLD_FRAME = 3  # Fourth cell of row six: shield fully braced.
+# Top rim of the shield relative to the actor's feet in each guard pose (source pixels).
+SHIELD_GUARD_TOP_CENTERS = ((62, 149), (50, 162), (40, 185), (35, 191))
+SHIELD_IMPACT_AREA_SIZE = (72, 36)  # Source pixels, directly above the rim.
 PLAYER_AXE_IMAGE = "HoodMan_Axe_2048x2048.png"
 AXE_PROJECTILE_IMAGE = "HoodMan_Axe_Projectile_256.png"
 STEEL_CLUB_PROJECTILE_IMAGE = "HoodMan_SteelClub_Projectile_256.png"

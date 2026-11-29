@@ -299,7 +299,8 @@ class EnemyTests(unittest.TestCase):
         world.player.x = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN
         world.controls.press("right")
         world.step(config.FIXED_DT)
-        world.update(config.STAGE_LOADING_DURATION)
+        world.update(config.STAGE_INTRO_DURATION)
+        world.update(0)
         self.assertEqual((world.stage_index, len(world.enemies), world.stage.arrow_sides), (6, 0, ()))
         advance(world, 1 - config.FIXED_DT, fps=120)
         self.assertEqual(world.enemies, [])

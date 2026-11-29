@@ -126,7 +126,7 @@ class FactoryStageTests(unittest.TestCase):
                 player.animation.elapsed = 0.2
                 self.assertTrue(world.try_stage_transition())
                 self.assertEqual(world.pending_stage_index, source + side)
-                has_intro = source + side in (3, 4, 5)
+                has_intro = source + side in (3, 4, 5, 6, 7)
                 duration = 4.5 if has_intro else 2.0
                 world.update(duration - 0.001)
                 self.assertTrue(world.stage_loading)
@@ -166,7 +166,7 @@ class FactoryStageTests(unittest.TestCase):
                     self.assertEqual(stage.damage_numbers[0].elapsed, 0)
                 self.assertFalse(world.controls.pressed)
                 world.update(0.1)
-                if first == 3:
+                if world.pending_region_intro is not None:
                     self.assertIs(world.stage, source)
                     world.update(0)
                 self.assertIs(world.stage, target)
@@ -221,12 +221,12 @@ class FactoryStageTests(unittest.TestCase):
                 for fps in (30, 60, 120, 144):
                     world = at_factory_boundary(first=first)
                     world.try_stage_transition()
-                    duration = 4.5 if first == 3 else 2.0
+                    duration = 4.5 if first in (3, 5) else 2.0
                     for _ in range(round(duration * fps) - 1):
                         world.update(1 / fps)
                     self.assertTrue(world.stage_loading)
                     world.update(1 / fps)
-                    if first == 3:
+                    if first in (3, 5):
                         self.assertEqual(world.stage_loading_remaining, 0)
                         world.update(1 / fps)
                     self.assertFalse(world.stage_loading)

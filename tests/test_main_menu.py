@@ -160,6 +160,7 @@ class MainMenuTests(unittest.TestCase):
                      config.FIRST_STAGE_INTRO.background, config.FIRST_STAGE_INTRO.title,
                      config.DARK_CITY_INTRO.background, config.DARK_CITY_INTRO.title,
                      config.FACTORY_EXTERIOR_INTRO.background, config.FACTORY_EXTERIOR_INTRO.title,
+                     config.FACTORY_INTERIOR_INTRO.background, config.FACTORY_INTERIOR_INTRO.title,
                      *(label for _, label, _ in config.STAGE_PROGRESS_LEGEND),
                      *(image for _, image in config.MAIN_MENU_BUTTONS)):
             self.assertIn(name, assets.images)
@@ -339,14 +340,20 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assert_entry_intro(3, "Factory_Exterior_1280x720_pico2d.png",
                                 "DarkCity-Where_pico2d_aligned.png", 381)
 
-    def assert_entry_intro(self, source, background_name, title_name, center_y):
+    def test_factory_interior_entry_draws_what_from_both_neighboring_regions(self):
+        for source, side in ((5, 1), (8, -1)):
+            with self.subTest(source=source):
+                self.assert_entry_intro(source, "HoodMan_Factory_Interior_1280x720.png", "what.png", 378, side)
+
+    def assert_entry_intro(self, source, background_name, title_name, center_y, side=1):
         game = self.game
         world = game.world
         world.select_stage(source)
+        elapsed_before_entry = world.elapsed
         world.stage.defeated_count = world.stage.defeats_required
         world.stage.arrows_visible = True
-        world.player.x = world.stage.width - config.STAGE_EXIT_MARGIN
-        world.player.vx = config.RUN_SPEED
+        world.player.x = world.stage.width - config.STAGE_EXIT_MARGIN if side > 0 else config.STAGE_EXIT_MARGIN
+        world.player.vx = side * config.RUN_SPEED
         self.assertTrue(world.try_stage_transition())
         background, title = Mock(), Mock(w=1536, h=1024)
         game.assets = SimpleNamespace(images={background_name: background, title_name: title})
@@ -365,11 +372,11 @@ class MainMenuFlowTests(unittest.TestCase):
             game.update(1)
             game.draw(present=False)
             overlay.assert_called_with(255)
-        self.assertEqual((world.stage_index, world.elapsed), (source, 0))
+        self.assertEqual((world.stage_index, world.elapsed), (source, elapsed_before_entry))
         game.update(config.FIXED_DT)
-        self.assertEqual((world.stage_index, world.elapsed), (source + 1, 0))
+        self.assertEqual((world.stage_index, world.elapsed), (source + side, elapsed_before_entry))
         game.update(config.FIXED_DT)
-        self.assertGreater(world.elapsed, 0)
+        self.assertGreater(world.elapsed, elapsed_before_entry)
 
     def test_closed_game_does_not_display_or_wait_in_menu(self):
         self.game.running = False

@@ -99,11 +99,12 @@ class StageIntroArt(NamedTuple):
 
 
 FIRST_STAGE_INTRO = StageIntroArt("FirstStage-WHO-BackGround.png", "FirstStage-WHO.png")
-# The WHEN and WHERE lettering sits below the midpoint of each 384x512 source cell.
+# Vertical offsets center the lettering within the 384x512 source cells.
 DARK_CITY_INTRO = StageIntroArt("DarkCity_BackGround.png", "WHEN_pico2d_aligned_8frames.png", 17)
 FACTORY_EXTERIOR_INTRO = StageIntroArt(
     "Factory_Exterior_1280x720_pico2d.png", "DarkCity-Where_pico2d_aligned.png", 21,
 )
+FACTORY_INTERIOR_INTRO = StageIntroArt("HoodMan_Factory_Interior_1280x720.png", "what.png", 18)
 STAGE_INTRO_HOLD = 2.5
 STAGE_INTRO_FADE = 2.0
 STAGE_INTRO_DURATION = STAGE_INTRO_HOLD + STAGE_INTRO_FADE
@@ -604,6 +605,7 @@ REGION_ENTRY_INTROS = {
     **dict.fromkeys(CITY_STAGE_IMAGES, DARK_CITY_INTRO),
     FACTORY_EXTERIOR_IMAGE: FACTORY_EXTERIOR_INTRO,
     FACTORY_OUTSIDE_IMAGE: FACTORY_EXTERIOR_INTRO,
+    **dict.fromkeys(FACTORY_INSIDE_IMAGES, FACTORY_INTERIOR_INTRO),
 }
 STAGE_LOADING_IMAGE = "HOOD_MAN_STAGE_LOADING_1280x720.png"
 STAGE_LOADING_DURATION = 2.0

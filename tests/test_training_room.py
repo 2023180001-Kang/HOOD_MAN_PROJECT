@@ -314,20 +314,19 @@ class TrainingRoomTests(unittest.TestCase):
         self.press("training_target")
         enemy = self.world.stage.target
         player = self.world.player
-        with patch.object(enemy.rng, "random", return_value=0):
-            advance(self.world, 0.55)
-            self.assertEqual(player.hp, 460)
-            player.x = enemy.x - 350
-            advance(self.world, 1.2)
-            self.assertFalse(enemy.armed)
-            assets = Mock()
-            with patch("pico2d.draw_rectangle"):
-                self.game.ui.draw(assets, self.world)
-            labels = [call.args[2] for call in assets.font.draw.call_args_list]
-            self.assertIn("공격력   주먹 15 / 발차기 20", labels)
-            advance(self.world, 0.4)
-            self.assertEqual(player.hp, 410)
-            advance(self.world, 4)
+        advance(self.world, 0.55)
+        self.assertEqual(player.hp, 460)
+        player.x = enemy.x - 350
+        advance(self.world, 1.2)
+        self.assertFalse(enemy.armed)
+        assets = Mock()
+        with patch("pico2d.draw_rectangle"):
+            self.game.ui.draw(assets, self.world)
+        labels = [call.args[2] for call in assets.font.draw.call_args_list]
+        self.assertIn("공격력   주먹 15 / 발차기 20", labels)
+        advance(self.world, 0.4)
+        self.assertEqual(player.hp, 410)
+        advance(self.world, 4)
         self.assertTrue(enemy.armed)
         self.assertEqual(enemy.sprite_image, config.AXE_ENEMY_IMAGE)
         self.assertFalse(any(item.axe_owner is enemy for item in self.world.stage.drop_items))

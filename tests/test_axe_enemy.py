@@ -52,8 +52,7 @@ class AxeEnemyTests(unittest.TestCase):
         self.advance_until(world, lambda: player.hp < hp)
         self.assertEqual((enemy.attack_kind, player.hp), ("swing", hp - 40))
         player.x = enemy.x + enemy.facing * 440
-        with patch.object(enemy.rng, "random", return_value=0):
-            self.advance_until(world, lambda: bool(world.projectiles))
+        self.advance_until(world, lambda: bool(world.projectiles))
         shot, = world.projectiles
         self.assertIsInstance(shot, EnemyAxeProjectile)
         self.assertIs(shot.shooter, enemy)
@@ -62,33 +61,49 @@ class AxeEnemyTests(unittest.TestCase):
         self.assertIsNone(enemy.take_projectile())
         return shot
 
-    def test_throw_requires_prior_swing_range_and_a_successful_random_roll(self):
+    def test_throw_requires_a_prior_swing_and_retreat_into_range(self):
         world, enemy = encounter()
         player = world.player
         enemy.cooldown = 0
         player.x = enemy.x - 400
-        with patch.object(enemy.rng, "random", side_effect=[0.9, 0.1]) as roll:
-            self.assertFalse(enemy.try_start_throw(0, player))
-            enemy.start_attack()
-            enemy.update(4.1 / enemy.attack_fps, player)
-            enemy.update(4.1 / enemy.attack_fps, player)
-            enemy.cooldown = 0
-            for dx, depth in ((100, 0), (800, 0), (400, 50)):
-                player.x, player.ground_y = enemy.x - dx, enemy.ground_y + depth
-                self.assertFalse(enemy.try_start_throw(0, player))
-            roll.assert_not_called()
-            player.ground_y = enemy.ground_y
-            self.assertFalse(enemy.try_start_throw(0, player))
-            self.assertFalse(enemy.try_start_throw(0.1, player))
-            self.assertTrue(enemy.try_start_throw(config.AXE_ENEMY_THROW_RETRY, player))
-            self.assertEqual(roll.call_count, 2)
-            self.assertEqual((enemy.animation.row, enemy.facing), (7, -1))
-            enemy.animation.elapsed = config.AXE_ENEMY_THROW_WARNING - config.FIXED_DT
-            self.assertIsNone(enemy.take_projectile())
-            enemy.take_damage(10)
-            self.assertFalse(list(enemy.throw_warning_points(world.stage.width)))
-            self.assertIsNone(enemy.take_projectile())
-            self.assertTrue(enemy.armed)
+        self.assertFalse(enemy.try_start_throw(player))
+        player.x = enemy.x - 80
+        player.invincible = False
+        self.advance_until(world, lambda: player.hp == player.max_hp - 3 * config.AXE_ENEMY_DAMAGE)
+        self.assertEqual(enemy.attack_kind, "swing")
+        self.assertTrue(enemy.armed)
+        self.advance_until(world, lambda: enemy.state == "IDLE")
+        for dx, depth in ((179.99, 0), (720.01, 0), (400, 33)):
+            player.x, player.ground_y = enemy.x - dx, enemy.ground_y + depth
+            self.assertFalse(enemy.try_start_throw(player))
+        player.x, player.ground_y = enemy.x - 180, enemy.ground_y
+        world.step(config.FIXED_DT)
+        self.assertTrue(enemy.preparing_throw)
+        self.assertEqual((enemy.animation.row, enemy.facing), (7, -1))
+        enemy.animation.elapsed = config.AXE_ENEMY_THROW_WARNING - config.FIXED_DT
+        self.assertIsNone(enemy.take_projectile())
+        enemy.take_damage(10)
+        self.assertFalse(list(enemy.throw_warning_points(world.stage.width)))
+        self.assertIsNone(enemy.take_projectile())
+        self.assertTrue(enemy.armed)
+
+    def test_closing_in_before_release_cancels_the_warning_and_resumes_swings(self):
+        for side in (-1, 1):
+            with self.subTest(side=side):
+                world, enemy = encounter(side)
+                enemy.cooldown = 0
+                self.advance_until(world, lambda: enemy.has_swung)
+                world.player.x = enemy.x + side * 400
+                self.advance_until(world, lambda: enemy.preparing_throw)
+                advance(world, config.AXE_ENEMY_THROW_WARNING - config.FIXED_DT, fps=120)
+                world.player.x = enemy.x + side * 80
+                world.player.invincible = False
+                world.step(config.FIXED_DT)
+                self.assertFalse(enemy.preparing_throw)
+                self.assertFalse(world.projectiles)
+                self.advance_until(world, lambda: world.player.hp < world.player.max_hp)
+                self.assertEqual((enemy.armed, enemy.attack_kind, world.player.last_hit_damage),
+                                 (True, "swing", config.AXE_ENEMY_DAMAGE))
 
     def test_throw_warns_for_one_second_then_follows_the_dots_in_either_direction(self):
         for facing, speed in ((-1, 0.9), (1, 1.3)):
@@ -99,8 +114,7 @@ class AxeEnemyTests(unittest.TestCase):
                 player = world.player
                 player.x = enemy.x + facing * 400
                 enemy.has_swung = True
-                with patch.object(enemy.rng, "random", return_value=0):
-                    world.step(config.FIXED_DT)
+                world.step(config.FIXED_DT)
                 points = list(enemy.throw_warning_points(world.stage.width))
                 self.assertTrue(points)
                 self.assertLess(points[-1][1], points[0][1])

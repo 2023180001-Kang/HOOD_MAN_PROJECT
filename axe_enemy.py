@@ -25,7 +25,6 @@ class AxeEnemy(Enemy):
         self.recovery_target = None
         self.has_swung = False
         self.attack_kind = "swing"
-        self.throw_retry = 0.0
 
     @property
     def death_drop_kind(self):
@@ -57,25 +56,24 @@ class AxeEnemy(Enemy):
     def start_attack(self):
         self._start_move("swing" if self.armed else self.rng.choice(("punch", "kick")))
 
-    def try_start_throw(self, dt, player):
-        self.throw_retry = max(0.0, self.throw_retry - dt)
+    def try_start_throw(self, player):
         dx = player.x - self.x
         if (not self.armed or not self.has_swung or self.knockback_started
-                or self.cooldown > dt or self.throw_retry
                 or self.navigation_target is not None or self.falling_from_upper
                 or not player.alive or not same_floor(self, player)
                 or not config.AXE_ENEMY_THROW_MIN_DISTANCE <= abs(dx) <= EnemyAxeProjectile.straight_range
                 or abs(player.ground_y - self.ground_y) > config.ATTACK_DEPTH_TOLERANCE):
-            return False
-        self.throw_retry = config.AXE_ENEMY_THROW_RETRY
-        if self.rng.random() >= config.AXE_ENEMY_THROW_CHANCE:
             return False
         self.facing = 1 if dx > 0 else -1
         self._start_move("throw")
         return True
 
     def _update_ai(self, dt, player):
-        if self.state in ("IDLE", "WALK", "RUN") and self.try_start_throw(dt, player):
+        if (self.preparing_throw and same_floor(self, player)
+                and abs(player.x - self.x) < config.AXE_ENEMY_THROW_MIN_DISTANCE
+                and abs(player.ground_y - self.ground_y) <= config.ATTACK_DEPTH_TOLERANCE):
+            self.stop()
+        if self.state in ("IDLE", "WALK", "RUN") and self.try_start_throw(player):
             return
         super()._update_ai(dt, player)
         if (self.state == "ATTACK" and self.attack_kind == "swing"

@@ -145,7 +145,7 @@ class PlayerSwordTests(unittest.TestCase):
                 world.step(config.FIXED_DT)
                 self.assertEqual((player.sprite_row, player.vx), (3 if running else 2, facing * speed))
 
-    def test_parry_expires_at_five_seconds_and_needs_a_fresh_press_after_twenty_more(self):
+    def test_parry_expires_at_five_seconds_and_needs_a_fresh_press_after_ten_more(self):
         world = equipped_world("sword")
         player = world.player
         player.invincible = False
@@ -160,13 +160,13 @@ class PlayerSwordTests(unittest.TestCase):
         self.assertTrue(first.deflected)
         world.step(dt)
         self.assertEqual(player.state, "IDLE")
-        self.assertAlmostEqual(player.sword_parry_timer, 20)
+        self.assertAlmostEqual(player.sword_parry_timer, 10)
         second = ResearcherBullet(player.x, player.ground_y, 80, -1)
         world.projectiles.append(second)
         world.update_projectiles(0)
         self.assertFalse(second.deflected)
         self.assertEqual(player.hp, player.max_hp - second.damage)
-        advance(world, 20 - dt, fps=120)
+        advance(world, 10 - dt, fps=120)
         tap(world.controls, "combat_s")
         world.step(dt)
         self.assertEqual((player.state, player.sword_parry_timer), ("IDLE", 0))
@@ -194,7 +194,7 @@ class PlayerSwordTests(unittest.TestCase):
                     world.controls.release("combat_s")
                 world.step(config.FIXED_DT)
                 self.assertNotEqual(player.state, "SWORD_PARRY")
-                self.assertAlmostEqual(player.sword_parry_timer, 20 - config.FIXED_DT)
+                self.assertAlmostEqual(player.sword_parry_timer, 10 - config.FIXED_DT)
                 player.equip_weapon("steel_pipe")
                 tap(world.controls, "combat_s")
                 advance(world, 1)
@@ -202,7 +202,7 @@ class PlayerSwordTests(unittest.TestCase):
                 tap(world.controls, "combat_s")
                 world.step(config.FIXED_DT)
                 self.assertNotEqual(player.state, "SWORD_PARRY")
-                self.assertAlmostEqual(player.sword_parry_timer, 19 - 2 * config.FIXED_DT)
+                self.assertAlmostEqual(player.sword_parry_timer, 9 - 2 * config.FIXED_DT)
 
     def test_held_parry_switches_rows_with_depth_movement_shift_and_stop(self):
         world = equipped_world("sword")

@@ -18,6 +18,7 @@ import config
 from axe_enemy import AxeEnemy
 from combat import STRONG_MOVES
 from game import Game
+from tests.helpers import ManualSpawnWorld
 from tools.check_damage_numbers import capture_number
 from tools.check_render import capture, render_image
 from tools.check_runtime import push_key, release, tick
@@ -30,7 +31,7 @@ EXTERIORS = tuple(config.STAGE_IMAGES.index(name) for name in config.AXE_ENEMY_S
 
 
 def encounter(game, side=1, *, hp=400, weapon=None, index=DOCK):
-    game.world = World(rng=random.Random(23), item_rng=random.Random(5))
+    game.world = ManualSpawnWorld(rng=random.Random(23), item_rng=random.Random(5))
     world = game.world
     world.select_stage(index)
     world.player.facing = side
@@ -203,20 +204,19 @@ def check_throw_and_pickup(game):
     player.invincible = False
     tick(game, 30)
     assert player.hp == 460
-    with patch.object(enemy.rng, "random", return_value=0):
-        push_key(pico2d.SDLK_LSHIFT)
-        push_key(pico2d.SDLK_RIGHT)
-        for _ in range(150):
-            tick(game)
-            if enemy.attack_kind == "throw":
-                break
-        assert enemy.attack_kind == "throw", (player.state, player.x, enemy.x)
-        release(game, pico2d.SDLK_RIGHT)
-        release(game, pico2d.SDLK_LSHIFT)
-        for _ in range(60):
-            tick(game)
-            if world.projectiles:
-                break
+    push_key(pico2d.SDLK_LSHIFT)
+    push_key(pico2d.SDLK_RIGHT)
+    for _ in range(150):
+        tick(game)
+        if enemy.attack_kind == "throw":
+            break
+    assert enemy.attack_kind == "throw", (player.state, player.x, enemy.x)
+    release(game, pico2d.SDLK_RIGHT)
+    release(game, pico2d.SDLK_LSHIFT)
+    for _ in range(60):
+        tick(game)
+        if world.projectiles:
+            break
     shot, = world.projectiles
     assert enemy.animation.row == 7 and enemy.animation.frame == 4 and not enemy.armed
     capture(game, "axe_enemy_release")

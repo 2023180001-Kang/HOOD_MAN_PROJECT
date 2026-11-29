@@ -169,7 +169,7 @@ class TrainingAxe(TrainingTarget, AxeEnemy):
         else:
             if self.state in ("WALK", "RUN"):
                 self.stop()
-            if self.state == "IDLE" and self.try_start_throw(dt, player):
+            if self.state == "IDLE" and self.try_start_throw(player):
                 return
             super()._update_ai(dt, player)
 

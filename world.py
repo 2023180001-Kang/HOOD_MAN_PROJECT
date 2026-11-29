@@ -320,8 +320,7 @@ class World:
             self.elapsed += dt
             return
         previous_jump_count = self.player.jump_count
-        self.player.crowd_escape.advance(dt)
-        self.player.handle_input(self.controls)
+        self.player.update_actions(dt, self.controls)
         if previous_jump_count == 1 and self.player.jump_count == 2:
             self.stage.prepare_player_double_jump(self.player)
         # Stage entry uses real play time even while combat is in slow motion.

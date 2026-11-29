@@ -155,6 +155,10 @@ class StrongAttackTests(unittest.TestCase):
             for key in ("combat_s", "combat_a", action):
                 tap(world.controls, key)
             world.step(config.FIXED_DT)
+            self.assertIs(world.player.active_move, MOVES["combat_a"])
+            advance(world, config.STRONG_ATTACK_COOLDOWNS[move.key])
+            tap(world.controls, action)
+            world.step(config.FIXED_DT)
             self.assertIs(world.player.active_move, move)
             advance(world, 1)
             world.controls.press(action)
@@ -165,6 +169,34 @@ class StrongAttackTests(unittest.TestCase):
             else:
                 self.assertIsNone(world.player.active_move)
             self.assertFalse(world.controls.pressed)
+
+    def test_cooldowns_expire_on_the_exact_play_tick_and_require_a_fresh_press(self):
+        dt = config.FIXED_DT
+        for key, duration in (("q", 5), ("w", 10), ("e", 5)):
+            with self.subTest(key=key):
+                world = World()
+                player = world.player
+                action = f"combat_{key}"
+                tap(world.controls, action)
+                world.step(dt)
+                if key == "w":
+                    advance(world, 0.5)
+                    self.assertEqual(player.air_kick_phase, "WAIT")
+                    self.assertAlmostEqual(player.strong_cooldowns[key], duration - dt - 0.5)
+                    tap(world.controls, action)
+                    world.step(dt)
+                    self.assertAlmostEqual(player.strong_cooldowns[key], duration - 2 * dt - 0.5)
+                for _ in range(round(player.strong_cooldowns[key] / dt) - 1):
+                    world.step(dt)
+                self.assertAlmostEqual(player.strong_cooldowns[key], dt)
+                tap(world.controls, action)
+                world.step(dt)
+                self.assertEqual(player.strong_cooldowns[key], 0)
+                world.step(dt)
+                self.assertIsNone(player.active_move)
+                tap(world.controls, action)
+                world.step(dt)
+                self.assertIs(player.active_move, STRONG_MOVES[action])
 
     def test_lethal_hits_finish_the_selected_reaction_then_play_normal_death_and_fade(self):
         for action in STRONG_MOVES:

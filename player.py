@@ -60,6 +60,7 @@ class Player:
         self.sword_parry_gait = "IDLE"
         self.pistol_reload_interrupted = False
         self.active_move = None
+        self.strong_cooldowns = dict.fromkeys(config.STRONG_ATTACK_COOLDOWNS, 0.0)
         self.weapon_leap_phase = None
         self.weapon_leap_direction = (1.0, 0.0)
         self.weapon_leap_velocity = (0.0, 0.0)
@@ -313,6 +314,8 @@ class Player:
             self.animation.set_state(self.firearm_gait)
 
     def start_move(self, move, direction):
+        if self.strong_cooldowns.get(move.key, 0.0) > 0:
+            return
         if move.jump_attack and (self.grounded or self.jump_count != 2):
             return
         if move is STRONG_MOVES["combat_w"]:
@@ -323,6 +326,8 @@ class Player:
         velocity = self.vx, self.ground_vy
         self.cancel_combat()
         self.active_move = move
+        if move.key in self.strong_cooldowns:
+            self.strong_cooldowns[move.key] = config.STRONG_ATTACK_COOLDOWNS[move.key]
         self.vx = 0.0
         self.ground_vy = 0.0
         if direction:
@@ -534,10 +539,16 @@ class Player:
         self.previous_ground_y = self.ground_y
         self.previous_jump_height = self.jump_height
         if process_input:
-            self.crowd_escape.advance(dt)
-            self.handle_input(controls)
+            self.update_actions(dt, controls)
         self._update(dt, controls)
         self.walkable.constrain(self, config.PLAYER_HALF_WIDTH)
+
+    def update_actions(self, dt, controls):
+        """Use active play time for input windows, including during slow motion."""
+        self.crowd_escape.advance(dt)
+        self.handle_input(controls)
+        for key, remaining in self.strong_cooldowns.items():
+            self.strong_cooldowns[key] = 0.0 if remaining <= dt + 1e-9 else remaining - dt
 
     def handle_input(self, controls):
         """Resolve fresh actions before World samples the simulation time scale."""

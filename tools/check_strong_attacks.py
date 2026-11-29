@@ -16,6 +16,7 @@ from combat import MOVES, STRONG_MOVES
 from enemy import Enemy
 from enemy02 import Enemy02
 from game import Game
+from tests.helpers import ManualSpawnWorld
 from tools.check_render import capture, render_image
 from tools.check_runtime import push_key, tick
 from tools.check_weapon_combat import release
@@ -24,7 +25,7 @@ from world import World
 
 
 def scene(game, enemy_type=Enemy, side=1, weapon=None):
-    game.world = World(item_rng=random.Random(5))
+    game.world = ManualSpawnWorld(item_rng=random.Random(5))
     world = game.world
     if enemy_type is Enemy02:
         world.select_stage(3)
@@ -219,6 +220,8 @@ def check_switches_death_and_restart(game):
     for enemy_type in (Enemy, Enemy02):
         world, enemy = scene(game, enemy_type)
         for expected_hp in range(175, -1, -25):
+            while world.player.strong_cooldowns["e"] > 0:
+                tick(game)
             enemy.x = world.player.x + 80
             enemy.cooldown = 100
             tap(game, pico2d.SDLK_e)

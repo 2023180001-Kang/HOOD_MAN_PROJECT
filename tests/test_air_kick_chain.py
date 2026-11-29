@@ -178,7 +178,7 @@ class AirKickChainTests(unittest.TestCase):
                 kick(world, left)
                 self.assertEqual((left.hp, right.hp), (155, 155))
 
-    def test_cancelling_and_restarting_w_cannot_bypass_two_kicks_per_airtime(self):
+    def test_cooldown_survives_a_completed_or_cancelled_chain_and_landing(self):
         for cancel in (False, True):
             world, _ = encounter()
             world.enemies.clear()
@@ -187,18 +187,22 @@ class AirKickChainTests(unittest.TestCase):
             if cancel:
                 tap(world.controls, "combat_a")
                 world.step(config.FIXED_DT)
-            kick(world)
+                tap(world.controls, "combat_w")
+                world.step(config.FIXED_DT)
+                self.assertEqual(world.player.state, "ATTACK_A")
+            else:
+                kick(world)
             while world.player.air_kick_phase == "RECOVERY":
                 world.step(config.FIXED_DT)
             self.assertFalse(world.player.grounded)
-            self.assertEqual(world.player.air_kicks_used, 2)
-            tap(world.controls, "combat_w")
-            world.step(config.FIXED_DT)
-            self.assertIsNone(world.player.active_move)
-            self.assertEqual(world.player.state, "JUMP")
+            self.assertEqual(world.player.air_kicks_used, 1 if cancel else 2)
             advance(world, 1)
             self.assertTrue(world.player.grounded)
             self.assertEqual(world.player.air_kicks_used, 0)
+            tap(world.controls, "combat_w")
+            world.step(config.FIXED_DT)
+            self.assertIsNone(world.player.active_move)
+            advance(world, 10)
             tap(world.controls, "combat_w")
             world.step(config.FIXED_DT)
             self.assertEqual(world.player.air_kick_phase, "KICK")
@@ -210,6 +214,7 @@ class AirKickChainTests(unittest.TestCase):
         kick(world)
         advance(world, 0.2)
         self.assertEqual(world.player.air_kicks_used, 2)
+        advance(world, 10)
         tap(world.controls, "jump")
         world.step(config.FIXED_DT)
         self.assertEqual(world.player.air_kicks_used, 0)

@@ -103,6 +103,31 @@ class UI:
                 pico2d.draw_line(ax + dx * start - camera_x, ay + dy * start - camera_y,
                                  ax + dx * end - camera_x, ay + dy * end - camera_y, *color)
 
+    @staticmethod
+    def draw_skill_cooldowns(font, player):
+        import pico2d
+
+        size, gap = 48, 8
+        durations = config.STRONG_ATTACK_COOLDOWNS
+        right = config.SCREEN_WIDTH - config.UI_MARGIN
+        top = config.SCREEN_HEIGHT - config.UI_MARGIN
+        left = right - len(durations) * size - (len(durations) - 1) * gap
+        bottom = top - size
+        for key, duration in durations.items():
+            remaining = player.strong_cooldowns[key]
+            border = (229, 174, 96) if remaining else (146, 206, 218)
+            pico2d.draw_rectangle(left, bottom, left + size - 1, top - 1, *border, filled=True)
+            pico2d.draw_rectangle(left + 2, bottom + 2, left + size - 3, top - 3,
+                                  21, 32, 43, filled=True)
+            label = key.upper()
+            if remaining:
+                height = ceil((size - 4) * remaining / duration)
+                pico2d.draw_rectangle(left + 2, bottom + 2, left + size - 3, bottom + 1 + height,
+                                      117, 77, 40, filled=True)
+                label = str(ceil(remaining - 1e-9))
+            font.draw(left + size / 2 - 5 * len(label), bottom + size / 2, label, (246, 247, 240))
+            left += size + gap
+
     def draw_attack_help(self, assets, player):
         import pico2d
 
@@ -338,6 +363,8 @@ class UI:
                 elif self.details_visible and world.player.crowd_escape.ready:
                     assets.font.draw(250, y - 22, "좌우 방향키 번갈아 연타", (255, 224, 110))
             if not self.details_visible:
+                if world.player.alive:
+                    self.draw_skill_cooldowns(assets.font, world.player)
                 return
             # Help is screen-fixed UI, independent of the world camera.
             self.draw_attack_help(assets, world.player)

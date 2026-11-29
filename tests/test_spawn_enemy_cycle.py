@@ -332,7 +332,7 @@ class SpawnEnemyCycleTests(unittest.TestCase):
             with patch("pico2d.draw_rectangle"):
                 ui.draw(assets, world)
             self.assertEqual([call.args[2] for call in assets.font.draw.call_args_list],
-                             ["500 / 500", label])
+                             ["500 / 500", label, "Q", "W", "E"])
 
 
 if __name__ == "__main__":

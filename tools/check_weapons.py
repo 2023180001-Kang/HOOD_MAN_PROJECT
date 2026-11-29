@@ -173,7 +173,7 @@ def check_air_drop_and_lifetime(game):
         tap(game, pico2d.SDLK_u)
         with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
             capture(game, f"weapon_{kind}_prompt_with_help_hidden")
-        assert [call.args[2] for call in text.call_args_list] == ["G", "G", "500 / 500", "P 무적 OFF"]
+        assert [call.args[2] for call in text.call_args_list] == ["G", "G", "500 / 500", "P 무적 OFF", "Q", "W", "E"]
         original_x = world.player.x
         world.player.x = item.x + config.WEAPON_PICKUP_RANGE + 1
         with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:

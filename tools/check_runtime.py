@@ -758,7 +758,7 @@ def check_hud_toggle(game):
     with (patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text,
           patch.object(game.assets.damage_font, "draw", wraps=game.assets.damage_font.draw) as damage):
         hidden = capture(game, "hud_details_hidden")
-    assert [call.args[2] for call in text.call_args_list] == ["500 / 500", "P 무적 ON"]
+    assert [call.args[2] for call in text.call_args_list] == ["500 / 500", "P 무적 ON", "Q", "W", "E"]
     assert [call.args[2] for call in damage.call_args_list] == ["-10", "-10"]
     with patch.object(game.ui, "draw_enemy_health"):
         without_enemy_health = render_image(game)
@@ -770,7 +770,7 @@ def check_hud_toggle(game):
         scene_with_enemy_health = render_image(game)
     overlay = ImageChops.difference(hidden.convert("RGB"), scene_with_enemy_health.convert("RGB"))
     assert overlay.getbbox() is not None
-    assert overlay.crop((688, 0, config.SCREEN_WIDTH, config.SCREEN_HEIGHT)).getbbox() is None
+    assert overlay.crop((688, 0, config.SCREEN_WIDTH, config.SCREEN_HEIGHT)).getbbox() == (412, 20, 572, 68)
     assert overlay.crop((0, 130, config.SCREEN_WIDTH, config.SCREEN_HEIGHT)).getbbox() is None
     u(repeat=True)
     u()  # Another KEYDOWN without KEYUP must not toggle again.
@@ -786,12 +786,13 @@ def check_hud_toggle(game):
     world.player.hp = 250
     with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
         half_hp = capture(game, "hud_hidden_hp_250")
-    assert [call.args[2] for call in text.call_args_list] == ["250 / 500", "P 무적 ON"]
+    assert [call.args[2] for call in text.call_args_list] == ["250 / 500", "P 무적 ON", "Q", "W", "E"]
     blue = sum(half_hp.getpixel((x, 68))[2] > half_hp.getpixel((x, 68))[0] + 30
                for x in range(125, 518))
     assert abs(blue - 392.25 / 2) <= 2
     world.select_stage(1)
     assert not game.ui.details_visible
+    world.stage.defeated_count = world.stage.defeats_required
     world.stage.arrows_visible = True
     world.player.x, world.player.vx = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN, config.RUN_SPEED
     assert world.try_stage_transition() and world.stage_loading
@@ -810,7 +811,7 @@ def check_hud_toggle(game):
     release(game, pico2d.SDLK_p)
     with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
         capture(game, "hud_hidden_city")
-    assert [call.args[2] for call in text.call_args_list] == ["250 / 500", "P 무적 OFF"]
+    assert [call.args[2] for call in text.call_args_list] == ["250 / 500", "P 무적 OFF", "Q", "W", "E"]
     world.player.take_damage(500)
     tick(game, 72)  # Let both death buttons appear on the presentation clock.
     with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
@@ -850,6 +851,38 @@ def check_hud_toggle(game):
     print("PASS: SDL U toggles supplemental HUD off/on once per fresh press; "
           "player HP, P mode, enemy HP bars and damage stay visible, exact pixels restore; "
           "stage/loading/death/F5 preserve the setting, focus loss/menu input stay clean.")
+
+
+def check_skill_cooldown_hud(game):
+    game.world = World()
+    game.world.player.invincible = True
+    game.world.enemies.clear()
+    game.world.stage.reinforcement_delays.clear()
+    push_key(pico2d.SDLK_u)
+    tick(game)
+    release(game, pico2d.SDLK_u)
+    assert not game.ui.details_visible
+    for key in (pico2d.SDLK_q, pico2d.SDLK_e, pico2d.SDLK_w):
+        push_key(key)
+        tick(game)
+        release(game, key)
+
+    # Sample a vertical column inside each tile, clear of its text and border.
+    for frames, labels, heights in ((0, ["5", "10", "5"], [44, 44, 44]),
+                                    (150, ["3", "8", "3"], [22, 33, 22]),
+                                    (150, ["Q", "5", "E"], [0, 22, 0]),
+                                    (300, ["Q", "W", "E"], [0, 0, 0])):
+        tick(game, frames)
+        with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
+            frame = render_image(game).convert("RGB")
+        assert [call.args[2] for call in text.call_args_list][-3:] == labels
+        filled = [sum(frame.getpixel((x, y)) == (117, 77, 40) for y in range(22, 66))
+                  for x in (1104, 1160, 1216)]
+        assert filled == heights, (filled, heights)
+    push_key(pico2d.SDLK_u)
+    tick(game)
+    release(game, pico2d.SDLK_u)
+    print("PASS: Q/W/E tiles drain independently and restore each letter after 5/10/5 seconds.")
 
 
 def check_focus_loss(game):
@@ -934,6 +967,7 @@ def main():
         check_hp_pixels(game)
         check_hp_damage_trail(game)
         check_hud_toggle(game)
+        check_skill_cooldown_hud(game)
         check_enemy_run_chase(game)
         check_natural_game(game)
         benchmark(game)

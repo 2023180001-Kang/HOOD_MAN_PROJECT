@@ -124,7 +124,8 @@ class VerticalCameraTests(ArchivedTwoFloorTests):
         self.assertEqual(args[7], roof + fill / 2)
         self.assertEqual(args[9], fill)
 
-    def test_fixed_hud_does_not_move_with_vertical_tracking(self):
+    @patch("pico2d.draw_rectangle")
+    def test_fixed_hud_does_not_move_with_vertical_tracking(self, rectangles):
         world = World()
         ui = UI()
         ui.details_visible = False
@@ -132,12 +133,15 @@ class VerticalCameraTests(ArchivedTwoFloorTests):
         assets = SimpleNamespace(images={config.HP_IMAGE: hp}, font=Mock())
         ui.draw(assets, world)
         baseline = hp.draw_to_origin.call_args
+        keys = rectangles.call_args_list[:]
+        rectangles.reset_mock()
         place(world, world.player, 1, 1280, 502)
         world.player.jump_height = 350
         world.update_camera(0)
         self.assertGreater(world.camera.y, 0)
         ui.draw(assets, world)
         self.assertEqual(hp.draw_to_origin.call_args, baseline)
+        self.assertEqual(rectangles.call_args_list, keys)
 
     def test_camera_height_envelope_covers_all_player_sprite_sheets(self):
         with (config.ROOT / "assets" / "frames.json").open(encoding="utf-8") as file:

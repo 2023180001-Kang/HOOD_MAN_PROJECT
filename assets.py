@@ -6,9 +6,10 @@ from math import atan2, cos, radians, sin, tau
 from pathlib import Path
 
 import pico2d
+from pico2d import pico2d as backend
 
 import config
-from projectiles import SniperBullet, ThrownWeaponProjectile
+from projectiles import PlayerPistolBullet, ResearcherBullet, SniperBullet, ThrownWeaponProjectile
 
 
 class Assets:
@@ -58,6 +59,17 @@ class Assets:
         self.font = pico2d.load_font(str(font_path), 17) if font_path.is_file() else None
         self.damage_font = (pico2d.load_font(str(font_path), config.DAMAGE_NUMBER_FONT_SIZE)
                             if font_path.is_file() else None)
+        self.pistol_shot = (pico2d.load_wav(str(config.ROOT / config.PISTOL_SHOT_SOUND))
+                            if backend.audio_on else None)
+
+    def play_shot_sound(self, projectile):
+        # Rifles and thrown weapons also inherit ResearcherBullet's flight physics.
+        if self.pistol_shot is None or type(projectile) not in (PlayerPistolBullet, ResearcherBullet):
+            return
+        channel = backend.Mix_GroupAvailable(-1)
+        if channel < 0:
+            channel = backend.Mix_GroupOldest(-1)
+        backend.Mix_PlayChannel(channel, self.pistol_shot.wav, 0)
 
     def draw_sprite(self, name, row, frame, x, feet_y, facing=1, opacity=1.0, *, scale=None):
         tile = self.frames[name][row - 1][frame]
@@ -83,6 +95,7 @@ class Assets:
     def release(self):
         # Destroy textures before pico2d destroys the renderer.
         self.images.clear()
+        self.pistol_shot = None
         for font in (self.font, self.damage_font):
             if font is not None:
                 pico2d.TTF_CloseFont(font.font)

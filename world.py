@@ -28,8 +28,9 @@ SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_C
 
 
 class World:
-    def __init__(self, *, rng=None, traffic_rng=None, item_rng=None):
+    def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None):
         self.controls = Controls()
+        self.on_projectile_fired = on_projectile_fired
         self.spawn_rng = rng
         self.traffic_rng = traffic_rng
         self.item_rng = item_rng
@@ -469,6 +470,12 @@ class World:
             shot.update(dt, targets, return_targets=self.enemies, on_impact=self.projectile_impact,
                         stop_at=stops.get(id(shot), float("inf")))
 
+    def spawn_projectile(self, bullet):
+        bullet.world_width = self.stage.width
+        self.projectiles.append(bullet)
+        if self.on_projectile_fired is not None:
+            self.on_projectile_fired(bullet)
+
     def update_projectiles(self, dt):
         # Existing rounds survive their shooter's death. New shots are emitted
         # only after the player's strikes have had a chance to interrupt them.
@@ -478,15 +485,13 @@ class World:
             if bullet is not None:
                 if self.player.weapon == "boss_rifle" and isinstance(bullet, PlayerRifleBullet):
                     self.camera.kick_back(bullet.facing)
-                bullet.world_width = self.stage.width
-                self.projectiles.append(bullet)
+                self.spawn_projectile(bullet)
                 bullet.update(0, self.enemies, on_impact=self.projectile_impact)
             for enemy in self.enemies:
                 bullet = enemy.take_projectile()
                 if bullet is None:
                     continue
-                bullet.world_width = self.stage.width
-                self.projectiles.append(bullet)
+                self.spawn_projectile(bullet)
                 if isinstance(bullet, EnemyAxeProjectile):
                     self.advance_projectiles([axe for axe in self.projectiles
                                               if isinstance(axe, EnemyAxeProjectile)], 0)

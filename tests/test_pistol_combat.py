@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pico2d
 from sdl2 import (
@@ -9,6 +9,7 @@ from sdl2 import (
 
 import config
 from ar_soldier import ARSoldier
+from assets import Assets
 from axe_enemy import AxeEnemy
 from combat import MOVES
 from enemy import Enemy
@@ -16,7 +17,8 @@ from enemy02 import Enemy02
 from game import Game
 from main_menu import MainMenu
 from player import Player
-from projectiles import PlayerPistolBullet, ResearcherBullet, RifleBullet
+from projectiles import (EnemyKnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
+                         ResearcherBullet, RifleBullet, SniperBullet)
 from researcher import Researcher
 from shield_soldier import ShieldSoldier
 from tests.helpers import advance, tap
@@ -38,6 +40,35 @@ def press_fire(world):
 
 
 class PistolShootingTests(unittest.TestCase):
+    def test_player_and_enemy_pistols_sound_once_each_on_release(self):
+        assets = Assets.__new__(Assets)
+        assets.pistol_shot = Mock()
+        world = World(on_projectile_fired=assets.play_shot_sound)
+        player = world.player
+        player.equip_weapon("pistol")
+        enemy = Researcher(player.x + 300, -1, ground_y=player.ground_y)
+        world.enemies.append(enemy)
+        enemy.start_attack()
+        enemy.aim_remaining = config.PLAYER_PISTOL_SHOOT_FRAME / player.animation.definitions["SHOOT"][1]
+        with patch("assets.backend.Mix_GroupAvailable", side_effect=[2, -1]), \
+                patch("assets.backend.Mix_GroupOldest", return_value=5), \
+                patch("assets.backend.Mix_PlayChannel") as play:
+            press_fire(world)
+            advance(world, enemy.aim_remaining - config.FIXED_DT, fps=120)
+            play.assert_not_called()
+            world.update(config.FIXED_DT)
+            self.assertEqual([type(shot) for shot in world.projectiles], [PlayerPistolBullet, ResearcherBullet])
+            self.assertEqual(play.call_args_list, [call(2, assets.pistol_shot.wav, 0),
+                                                   call(5, assets.pistol_shot.wav, 0)])
+            enemy.take_damage(enemy.max_hp)
+            player.pistol_ammo = 0
+            advance(world, 0.5)
+            press_fire(world)
+            advance(world, 0.2)
+            for other in (RifleBullet, PlayerRifleBullet, SniperBullet, EnemyKnifeProjectile):
+                world.spawn_projectile(other(player.x, player.ground_y, 80, 1))
+            self.assertEqual(play.call_count, 2)
+
     def test_r_tops_up_on_the_ground_and_in_midair(self):
         for jumping in (False, True):
             with self.subTest(jumping=jumping):

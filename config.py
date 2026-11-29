@@ -296,6 +296,7 @@ PLAYER_EQUIPPED_SHEETS = {"pistol": PLAYER_PISTOL_IMAGE, "ar_rifle": PLAYER_RIFL
                           "boss_rifle": PLAYER_BOSS_RIFLE_IMAGE,
                           "steel_club": PLAYER_STEEL_CLUB_IMAGE, "axe": PLAYER_AXE_IMAGE,
                           "shield_item": PLAYER_SHIELD_IMAGE, "sword": PLAYER_SWORD_IMAGE}
+PISTOL_SHOT_SOUND = "hoodman_single_gunshot.wav"
 PLAYER_PISTOL_DAMAGE = 70
 PLAYER_PISTOL_MAGAZINE_SIZE = 7
 PLAYER_RIFLE_DAMAGE = 20

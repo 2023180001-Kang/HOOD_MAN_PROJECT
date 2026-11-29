@@ -15,6 +15,7 @@ class FinalBoss(Enemy02):
     max_hp = 400
     image_name = config.FINAL_BOSS_IMAGE
     boundary_padding = 96
+    peer_spacing_depth = config.AR_SOLDIER_SPACING_DEPTH
     formation_ground_min = None
     animations = {
         **config.ENEMY_ANIMATIONS,

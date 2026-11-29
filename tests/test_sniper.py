@@ -5,6 +5,7 @@ import pico2d
 
 import config
 from ar_soldier import ARSoldier
+from final_boss import FinalBoss
 from projectiles import SniperBullet
 from sniper import Sniper
 from sword_enemy import SwordEnemy
@@ -33,12 +34,12 @@ class SniperTests(unittest.TestCase):
         advance(world, 0.5)
         self.assertEqual([type(e) for e in world.enemies], [ARSoldier])
         advance(world, 0.5)
-        self.assertCountEqual([type(e) for e in world.enemies[1:]], [ARSoldier, Sniper] * 2)
+        self.assertCountEqual([type(e) for e in world.enemies[1:]], [FinalBoss, Sniper] * 2)
         tap(world.controls, "spawn_3")
         world.step(config.FIXED_DT)
         self.assertEqual([type(e) for e in world.enemies[-3:]], [Sniper, ARSoldier, Sniper])
         world.retry_current_map()
-        self.assertCountEqual([type(e) for e in world.enemies], [ARSoldier, Sniper] * 2)
+        self.assertCountEqual([type(e) for e in world.enemies], [FinalBoss, Sniper] * 2)
         tap(world.controls, "spawn_2")
         world.step(config.FIXED_DT)
         self.assertEqual([type(e) for e in world.enemies[4:]], [ARSoldier, Sniper])
@@ -67,7 +68,7 @@ class SniperTests(unittest.TestCase):
         advance(world, 1)
         key(pico2d.SDLK_v)
         key(pico2d.SDLK_1)
-        self.assertEqual([type(e) for e in world.enemies], [ARSoldier] * 5)
+        self.assertEqual([type(e) for e in world.enemies], [FinalBoss] * 4 + [ARSoldier])
         world.select_stage(len(world.stages) - 1)
         advance(world, 1)
         key(pico2d.SDLK_v)

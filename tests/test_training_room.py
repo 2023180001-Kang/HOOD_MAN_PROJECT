@@ -12,6 +12,7 @@ from sword_enemy import SwordEnemy
 from tests.helpers import advance, tap
 from tests.test_main_menu import mouse_event, process_menu_events
 from tests.test_menu_return import click_event, key_event, scene
+from training_room import OPPONENTS
 
 
 class TrainingRoomTests(unittest.TestCase):
@@ -404,13 +405,13 @@ class TrainingRoomTests(unittest.TestCase):
         plus = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 410)
         apply = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 368)
         expected = {}
-        for number in range(1, 8):
+        for number in range(1, len(OPPONENTS) + 1):
             self.press(f"spawn_{number}")
             self.press("training_target")
             target = self.world.stage.target
             base = target.max_hp
             target.take_damage(number)
-            self.press(f"spawn_{number % 7 + 1}")  # Only the next summon changes.
+            self.press(f"spawn_{number % len(OPPONENTS) + 1}")  # Only the next summon changes.
             process_menu_events(self.game, *([plus] * number), apply, plus, menu_screen=False)
             expected[target.opponent.enemy_type] = (base + 9 * number, base + 10 * number)
 
@@ -425,7 +426,7 @@ class TrainingRoomTests(unittest.TestCase):
             for enemy in self.world.enemies:
                 self.assertEqual((enemy.hp, enemy.max_hp), expected[type(enemy)])
 
-        self.press("cycle_spawn_enemy")  # Summon the first map's thug on the AR map.
+        self.press("cycle_spawn_enemy")  # Summon the first map's thug on the first boss map.
         self.press("spawn_1")
         thug = self.world.enemies[-1]
         self.assertEqual((thug.hp, thug.max_hp), expected[Enemy])

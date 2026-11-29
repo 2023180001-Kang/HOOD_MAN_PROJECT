@@ -6,7 +6,7 @@ from collision import bodies_overlap, resolve_bodies
 from combat import MOVES
 from enemy import Enemy
 from enemy02 import Enemy02
-from ar_soldier import ARSoldier
+from final_boss import FinalBoss
 from sniper import Sniper
 from projectiles import PlayerPistolBullet
 from spawn_manager import SpawnManager
@@ -44,8 +44,10 @@ class EnemyTests(unittest.TestCase):
             expected = [world.spawner.enemy_type] * 4
             if index in (2, 3):
                 expected = [Enemy02, Enemy02, SwordEnemy, SwordEnemy]
+            elif index == 10:
+                expected = [FinalBoss] * 4
             elif index == 11:
-                expected = [ARSoldier, ARSoldier, Sniper, Sniper]
+                expected = [FinalBoss, FinalBoss, Sniper, Sniper]
             self.assertCountEqual([type(enemy) for enemy in wave], expected)
             advance(world, 0.2)
             world.select_stage(index)

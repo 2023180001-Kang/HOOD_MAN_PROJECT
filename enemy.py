@@ -16,6 +16,7 @@ class Enemy:
     stair_following = True
     uses_melee_slots = True
     uses_ranged_spacing = False
+    peer_spacing_depth = 0
     max_hp = config.ENEMY_MAX_HP
     boundary_padding = config.ENEMY_BOUNDARY_PADDING
     image_name = config.ENEMY_IMAGE

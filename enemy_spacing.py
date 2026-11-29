@@ -131,9 +131,10 @@ def _nearest_ranged_position(enemy, obstacles, origin, *, firing_at=None):
 
 
 def place_ranged_spawns(player, existing, spawned, *, include_snipers=False):
-    """Separate new riflemen and, in the final boss room, snipers on arrival."""
+    """Reserve firing positions for ranged enemies as they spawn."""
     def spaces_on_entry(enemy):
-        return enemy.uses_ranged_spacing or (include_snipers and isinstance(enemy, Sniper))
+        return (enemy.uses_ranged_spacing or (enemy.encounter_member and enemy.peer_spacing_depth > 0)
+                or (include_snipers and isinstance(enemy, Sniper)))
 
     placed = [e for e in existing if spaces_on_entry(e) and e.alive
               and e.staircase is None and not e.falling_from_upper]

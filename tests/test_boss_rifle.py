@@ -53,6 +53,45 @@ class BossRifleTests(unittest.TestCase):
         advance(world, 1)
         self.assertEqual(player.firearm_ammo, 20)
 
+    def test_camera_kicks_opposite_each_round_and_recovers_before_the_next(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                world = self.loot_rifle(rounds=2)
+                player, camera = world.player, world.camera
+                player.facing = facing
+                center, height = camera.x, camera.y
+                world.controls.press("combat_a")
+                for rounds_left in (1, 0):
+                    world.step(config.FIXED_DT)
+                    self.assertEqual(player.firearm_ammo, rounds_left)
+                    distance = (center - camera.render_x) * facing
+                    self.assertGreater(distance, 0)
+                    self.assertEqual((camera.x, camera.render_y), (center, height))
+                    for _ in range(11):
+                        world.step(config.FIXED_DT)
+                        current = (center - camera.render_x) * facing
+                        self.assertTrue(0 <= current <= distance)
+                        distance = current
+                    self.assertEqual(camera.render_x, center)
+                world.step(config.FIXED_DT)  # A is still held with an empty magazine.
+                self.assertEqual(camera.render_x, center)
+                player.equip_weapon("ar_rifle")
+                player.firearm_ammo = 1
+                world.step(config.FIXED_DT)
+                self.assertEqual((player.firearm_ammo, camera.render_x), (0, center))
+
+    def test_point_blank_hit_does_not_replace_the_firing_recoil(self):
+        world = self.loot_rifle()
+        player, camera = world.player, world.camera
+        player.facing = 1
+        enemy = Enemy(player.x + 84, -1, ground_y=player.ground_y)
+        world.enemies.append(enemy)
+        tap(world.controls, "combat_a")
+        world.step(config.FIXED_DT)
+        self.assertEqual(enemy.max_hp - enemy.hp, 40)
+        self.assertGreater(camera.shake_remaining, 0)
+        self.assertLess(camera.render_x, camera.x)
+
     def test_throw_releases_once_on_cell_five_and_recovered_gun_keeps_its_magazine(self):
         for side in (-1, 1):
             with self.subTest(side=side):
@@ -75,6 +114,7 @@ class BossRifleTests(unittest.TestCase):
                 world.step(config.FIXED_DT)
                 rifle, = world.projectiles
                 self.assertIsInstance(rifle, BossRifleProjectile)
+                self.assertEqual(world.camera.recoil_x, 0)
                 self.assertEqual((player.animation.frame, player.weapon, rifle.facing, rifle.damage), (4, None, side, 20))
                 self.assertEqual(rifle.image_name, config.BOSS_RIFLE_THROW_IMAGE)
                 x, height = rifle.x, rifle.height

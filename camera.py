@@ -3,7 +3,7 @@
 from math import cos, sin
 
 import config
-from physics import clamp
+from physics import approach, clamp
 
 
 class Camera:
@@ -16,6 +16,7 @@ class Camera:
         self.shake_strength = config.SHAKE_STRENGTH
         self.offset_x = 0.0
         self.offset_y = 0.0
+        self.recoil_x = 0.0
         self.update(0, player_x)
 
     def shake(self, strength=None):
@@ -23,6 +24,9 @@ class Camera:
         self.shake_remaining = config.SHAKE_DURATION
         self.offset_x = self.shake_strength
         self.offset_y = self.shake_strength / 2
+
+    def kick_back(self, shot_facing):
+        self.recoil_x = -shot_facing * config.BOSS_RIFLE_RECOIL_DISTANCE
 
     def update(self, dt, player_x, *, player_y=None, vertical_bounds=None):
         self.x = clamp(player_x - config.SCREEN_WIDTH / 2, 0, self.max_x)
@@ -42,10 +46,12 @@ class Camera:
             self.offset_y = sin(phase * 1.3) * strength / 2
         else:
             self.offset_x = self.offset_y = 0.0
+        recovery_speed = config.BOSS_RIFLE_RECOIL_DISTANCE / config.BOSS_RIFLE_RECOIL_DURATION
+        self.recoil_x = approach(self.recoil_x, 0.0, recovery_speed * dt)
 
     @property
     def render_x(self):
-        return clamp(self.x + self.offset_x, 0, self.max_x)
+        return clamp(self.x + self.offset_x + self.recoil_x, 0, self.max_x)
 
     @property
     def render_y(self):

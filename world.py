@@ -13,7 +13,8 @@ from final_boss import FinalBoss, update_knife_recovery
 from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_enemy_spacing
 from physics import clamp
 from player import Player
-from projectiles import BossRifleProjectile, EnemyAxeProjectile, PlayerProjectile, ThrownWeaponProjectile
+from projectiles import (BossRifleProjectile, EnemyAxeProjectile, PlayerProjectile,
+                         PlayerRifleBullet, ThrownWeaponProjectile)
 from stage import Stage, enemy_type_for_stage
 from sword_enemy import SwordEnemy
 from sniper import Sniper
@@ -475,6 +476,8 @@ class World:
         if self.player.alive:
             bullet = self.player.take_projectile()
             if bullet is not None:
+                if self.player.weapon == "boss_rifle" and isinstance(bullet, PlayerRifleBullet):
+                    self.camera.kick_back(bullet.facing)
                 bullet.world_width = self.stage.width
                 self.projectiles.append(bullet)
                 bullet.update(0, self.enemies, on_impact=self.projectile_impact)

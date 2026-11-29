@@ -9,7 +9,9 @@ import pico2d
 from pico2d import pico2d as backend
 
 import config
+from player import Player
 from projectiles import PlayerPistolBullet, ResearcherBullet, SniperBullet, ThrownWeaponProjectile
+from researcher import Researcher
 
 
 class Assets:
@@ -61,15 +63,27 @@ class Assets:
                             if font_path.is_file() else None)
         self.pistol_shot = (pico2d.load_wav(str(config.ROOT / config.PISTOL_SHOT_SOUND))
                             if backend.audio_on else None)
+        self.pistol_reload = (pico2d.load_wav(str(config.ROOT / config.PISTOL_RELOAD_SOUND))
+                              if backend.audio_on else None)
 
     def play_shot_sound(self, projectile):
         # Rifles and thrown weapons also inherit ResearcherBullet's flight physics.
-        if self.pistol_shot is None or type(projectile) not in (PlayerPistolBullet, ResearcherBullet):
+        if type(projectile) in (PlayerPistolBullet, ResearcherBullet):
+            self._play_sound(self.pistol_shot)
+
+    def play_reload_sound(self, actor):
+        if ((isinstance(actor, Player) and actor.weapon == "pistol") or
+                (isinstance(actor, Researcher) and actor.projectile_type is ResearcherBullet)):
+            self._play_sound(self.pistol_reload)
+
+    @staticmethod
+    def _play_sound(sound):
+        if sound is None:
             return
         channel = backend.Mix_GroupAvailable(-1)
         if channel < 0:
             channel = backend.Mix_GroupOldest(-1)
-        backend.Mix_PlayChannel(channel, self.pistol_shot.wav, 0)
+        backend.Mix_PlayChannel(channel, sound.wav, 0)
 
     def draw_sprite(self, name, row, frame, x, feet_y, facing=1, opacity=1.0, *, scale=None):
         tile = self.frames[name][row - 1][frame]
@@ -95,7 +109,7 @@ class Assets:
     def release(self):
         # Destroy textures before pico2d destroys the renderer.
         self.images.clear()
-        self.pistol_shot = None
+        self.pistol_shot = self.pistol_reload = None
         for font in (self.font, self.damage_font):
             if font is not None:
                 pico2d.TTF_CloseFont(font.font)

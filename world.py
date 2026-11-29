@@ -28,9 +28,11 @@ SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_C
 
 
 class World:
-    def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None):
+    def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None,
+                 on_reload_started=None):
         self.controls = Controls()
         self.on_projectile_fired = on_projectile_fired
+        self.on_reload_started = on_reload_started
         self.spawn_rng = rng
         self.traffic_rng = traffic_rng
         self.item_rng = item_rng
@@ -333,6 +335,7 @@ class World:
         if self.stage_loading:
             self.elapsed += dt
             return
+        previous_player_state = self.player.state
         previous_jump_count = self.player.jump_count
         self.player.update_actions(dt, self.controls)
         if previous_jump_count == 1 and self.player.jump_count == 2:
@@ -380,6 +383,7 @@ class World:
             self.player.update(dt, self.controls, self.stage.area_for(self.player), process_input=False)
             self.stage.try_player_stair_catch(self.player)
             self.stage.resolve_player_platforms(self.player, self.controls)
+        self.notify_reload_start(self.player, previous_player_state)
         self.handle_death()
         for item in self.stage.drop_items[:]:
             owner = item.axe_owner
@@ -393,8 +397,10 @@ class World:
         prepare_enemy_spacing(self.player, self.enemies, self.stage.area_for(self.player))
         for enemy in self.enemies:
             if enemy not in stair_moved:
+                previous_state = enemy.state
                 enemy.update(dt, self.player, self.stage.area_for(enemy))
                 self.stage.resolve_enemy_drop(enemy, self.player)
+                self.notify_reload_start(enemy, previous_state)
         self.enemies[:] = [enemy for enemy in self.enemies if not enemy.faded_out]
         if self.player.alive:
             area = self.stage.area_for(self.player)
@@ -469,6 +475,10 @@ class World:
             targets = self.enemies if isinstance(shot, PlayerProjectile) else self.player
             shot.update(dt, targets, return_targets=self.enemies, on_impact=self.projectile_impact,
                         stop_at=stops.get(id(shot), float("inf")))
+
+    def notify_reload_start(self, actor, previous_state):
+        if self.on_reload_started is not None and actor.state == "RELOAD" and previous_state != "RELOAD":
+            self.on_reload_started(actor)
 
     def spawn_projectile(self, bullet):
         bullet.world_width = self.stage.width

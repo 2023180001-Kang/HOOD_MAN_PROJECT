@@ -69,6 +69,41 @@ class PistolShootingTests(unittest.TestCase):
                 world.spawn_projectile(other(player.x, player.ground_y, 80, 1))
             self.assertEqual(play.call_count, 2)
 
+    def test_reload_sound_plays_once_per_pistol_even_when_player_and_enemy_reload_together(self):
+        assets = Assets.__new__(Assets)
+        assets.pistol_reload = Mock()
+        world = World(on_reload_started=assets.play_reload_sound)
+        player = world.player
+        player.equip_weapon("pistol")
+        with patch("assets.backend.Mix_GroupAvailable", side_effect=[2, 3]), \
+                patch("assets.backend.Mix_PlayChannel") as play:
+            tap(world.controls, "combat_r")
+            world.step(config.FIXED_DT)
+            play.assert_not_called()
+            player.pistol_ammo = 4
+            enemy = Researcher(player.x + 300, ground_y=player.ground_y)
+            enemy.ammo = 0
+            world.enemies.append(enemy)
+            tap(world.controls, "combat_r")
+            world.step(config.FIXED_DT)
+            self.assertEqual((player.state, enemy.state), ("RELOAD", "RELOAD"))
+            self.assertEqual(play.call_args_list, [call(2, assets.pistol_reload.wav, 0),
+                                                   call(3, assets.pistol_reload.wav, 0)])
+            for key in ("right", "left_shift", "combat_r"):
+                tap(world.controls, key)
+                advance(world, 0.1)
+            advance(world, 0.7)
+            self.assertEqual((player.pistol_ammo, enemy.ammo), (7, 7))
+            player.equip_weapon("boss_rifle")
+            player.rifle_ammo = 1
+            rifleman = ARSoldier(player.x - 300, ground_y=player.ground_y)
+            rifleman.ammo = 0
+            world.enemies.append(rifleman)
+            tap(world.controls, "combat_r")
+            world.step(config.FIXED_DT)
+            self.assertEqual((player.state, rifleman.state), ("RELOAD", "RELOAD"))
+            self.assertEqual(play.call_count, 2)
+
     def test_r_tops_up_on_the_ground_and_in_midair(self):
         for jumping in (False, True):
             with self.subTest(jumping=jumping):
@@ -148,6 +183,7 @@ class PistolShootingTests(unittest.TestCase):
 
     def test_seven_a_presses_then_row_six_reloads_for_one_full_second(self):
         world = armed_world()
+        world.on_reload_started = Mock()
         player = world.player
         for shot in range(7):
             press_fire(world)
@@ -167,6 +203,7 @@ class PistolShootingTests(unittest.TestCase):
         press_fire(world)
         advance(world, 0.15)
         self.assertEqual(player.pistol_ammo, 6)
+        world.on_reload_started.assert_called_once_with(player)
 
     def test_holding_a_does_not_repeat_after_shooting_or_reloading(self):
         world = armed_world()
@@ -217,10 +254,12 @@ class PistolShootingTests(unittest.TestCase):
 
     def test_reload_interruption_keeps_zero_and_restarts_after_hit_recovery(self):
         world = armed_world()
+        world.on_reload_started = Mock()
         player = world.player
         player.pistol_ammo = 0
         advance(world, 0.5)
         self.assertEqual(player.state, "RELOAD")
+        world.on_reload_started.assert_called_once_with(player)
         player.take_damage(20)
         advance(world, 0.7)
         self.assertEqual((player.state, player.pistol_ammo), ("RELOAD", 0))
@@ -229,6 +268,7 @@ class PistolShootingTests(unittest.TestCase):
         self.assertEqual(player.pistol_ammo, 0)
         advance(world, 0.2)
         self.assertEqual((player.state, player.pistol_ammo), ("IDLE", 7))
+        self.assertEqual(world.on_reload_started.call_args_list, [call(player), call(player)])
 
     def test_jump_tapped_during_reload_hit_escapes_once_after_recovery(self):
         world = armed_world()

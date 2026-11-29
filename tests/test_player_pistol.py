@@ -2,7 +2,7 @@ import hashlib
 import json
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from PIL import Image
 import pico2d
@@ -54,18 +54,23 @@ class PistolEquipmentTests(unittest.TestCase):
                                                    right - left, bottom - top])
                     self.assertEqual(tile["offset_x"], (left + right) / 2 - 128)
 
-    def test_pistol_texture_and_shot_sound_are_shared_and_loaded_once(self):
+    def test_pistol_texture_and_sounds_are_shared_and_loaded_once(self):
+        shot, reload_sound = Mock(), Mock()
         with patch("assets.pico2d.load_image", side_effect=lambda path: Mock()) as load, \
                 patch("assets.pico2d.load_font", return_value=None), \
-                patch("assets.backend.audio_on", True), patch("assets.pico2d.load_wav") as load_wav:
+                patch("assets.backend.audio_on", True), \
+                patch("assets.pico2d.load_wav", side_effect=[shot, reload_sound]) as load_wav:
             assets = Assets()
         self.assertIn(config.PLAYER_PISTOL_IMAGE, assets.images)
         self.assertEqual([call.args[0] for call in load.call_args_list].count(
             str(config.ROOT / config.PLAYER_PISTOL_IMAGE)), 1)
-        load_wav.assert_called_once_with(str(config.ROOT / config.PISTOL_SHOT_SOUND))
-        self.assertIs(assets.pistol_shot, load_wav.return_value)
+        self.assertEqual(load_wav.call_args_list, [call(str(config.ROOT / config.PISTOL_SHOT_SOUND)),
+                                                   call(str(config.ROOT / config.PISTOL_RELOAD_SOUND))])
+        self.assertIs(assets.pistol_shot, shot)
+        self.assertIs(assets.pistol_reload, reload_sound)
         assets.release()
         self.assertIsNone(assets.pistol_shot)
+        self.assertIsNone(assets.pistol_reload)
 
     def test_pistol_pose_rows_and_return_to_base_equipment(self):
         player = Player()

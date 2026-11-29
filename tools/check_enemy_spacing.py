@@ -90,7 +90,7 @@ def check_case(game, counts, label, *, wall=False):
     tick(game)
     push_key(pico2d.SDLK_p, down=False)
     game.handle_events()
-    expected = 500 - len(game.world.enemies) * config.ENEMY_DAMAGE
+    expected = config.MAX_HP - len(game.world.enemies) * config.ENEMY_DAMAGE
     assert game.world.player.hp == expected
     assert all(enemy.has_hit for enemy in game.world.enemies)
     tick(game, 6)
@@ -112,7 +112,7 @@ def check_case(game, counts, label, *, wall=False):
         push_key(pico2d.SDLK_a, down=False)
         game.handle_events()
     print(f"PASS: {label}: all {len(game.world.enemies)} independently attack; "
-          f"distinct projected positions/HP-bar pixels; simultaneous HP 500->{expected}, "
+          f"distinct projected positions/HP-bar pixels; simultaneous HP {config.MAX_HP}->{expected}, "
           "no repeated swing damage or attack teleports.")
 
 
@@ -155,7 +155,7 @@ def main():
         check_existing_overlap(game)
         push_key(pico2d.SDLK_F5)
         tick(game)
-        assert not game.world.enemies and game.world.player.hp == 500
+        assert not game.world.enemies and game.world.player.hp == config.MAX_HP
         push_key(pico2d.SDLK_F5, down=False)
         game.handle_events()
         game.world.player.invincible = True

@@ -126,7 +126,7 @@ class WeaponCombatTests(unittest.TestCase):
                                                      config.WEAPON_DIVE_SHAKE_STRENGTH
                                                      if move.jump_attack else config.SHAKE_STRENGTH)
                             self.assertEqual((hits, enemy.hp, world.player.hp),
-                                             (1, 200 - move.damage, 500))
+                                             (1, 200 - move.damage, config.MAX_HP))
 
     def test_pipe_swing_and_jump_strike_wait_for_the_source_impact_pose(self):
         for kind, key, before in (("steel_pipe", "a", 0.18),

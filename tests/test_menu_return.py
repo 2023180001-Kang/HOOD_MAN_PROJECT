@@ -205,7 +205,7 @@ class MenuReturnLoopTests(unittest.TestCase):
         self.assertEqual(update.call_count, 1)
         self.assertLess(update.call_args.args[0], 0.01)
         self.assertIsNot(world.player, old_player)
-        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, 500, "IDLE"))
+        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, config.MAX_HP, "IDLE"))
         self.assertEqual(world.elapsed, 0)
         self.assertFalse(world.controls.held)
         self.assertFalse(world.controls.pressed)

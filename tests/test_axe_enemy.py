@@ -143,7 +143,7 @@ class AxeEnemyTests(unittest.TestCase):
                 self.advance_until(world, lambda: shot.elapsed >= 0.75)
                 self.assertEqual(shot.height, start_height)
                 self.assertAlmostEqual(shot.x, start_x + shot.facing * shot.speed * shot.elapsed)
-                self.assertEqual(world.player.hp, 410)
+                self.assertEqual(world.player.hp, config.MAX_HP - 90)
                 self.assertEqual(enemy.sprite_image, config.AXE_ENEMY_UNARMED_IMAGE)
                 self.advance_until(world, lambda: shot.elapsed > shot.straight_duration + 0.05)
                 self.assertLess(shot.height, start_height)
@@ -152,7 +152,7 @@ class AxeEnemyTests(unittest.TestCase):
                 self.assertEqual((item.kind, item.grounded, item.floor), ("axe", True, enemy.floor))
                 self.assertIs(item.axe_owner, enemy)
                 self.assertFalse(world.projectiles)
-                self.assertEqual(world.player.hp, 410)
+                self.assertEqual(world.player.hp, config.MAX_HP - 90)
                 self.advance_until(world, lambda: enemy.armed)
                 self.assertFalse(world.stage.drop_items)
                 self.assertFalse(enemy.has_swung)
@@ -366,7 +366,7 @@ class AxeEnemyTests(unittest.TestCase):
         self.assertFalse(item.grounded)
         self.advance_until(world, lambda: enemy.armed)
         self.assertFalse(world.stage.drop_items)
-        self.assertEqual(world.player.hp, 410)
+        self.assertEqual(world.player.hp, config.MAX_HP - 90)
 
     def test_both_factory_exteriors_summon_axe_enemies_with_their_own_max_hp(self):
         world = World(rng=random.Random(42))
@@ -439,11 +439,11 @@ class AxeEnemyTests(unittest.TestCase):
             for frame in range(8):
                 enemy.animation.elapsed = (frame + 0.05) / enemy.attack_fps
                 self.assertEqual(enemy.try_hit(player), frame == 4)
-                self.assertEqual(player.hp, 500 if frame < 4 else 460)
+                self.assertEqual(player.hp, config.MAX_HP if frame < 4 else config.MAX_HP - 40)
             enemy.start_attack()
             enemy.animation.elapsed = 4.05 / enemy.attack_fps
             self.assertTrue(enemy.try_hit(player))
-            self.assertEqual(player.hp, 420)
+            self.assertEqual(player.hp, config.MAX_HP - 80)
 
     def test_axe_swing_preserves_range_direction_depth_height_and_invincibility(self):
         for situation in ("far", "behind", "deep", "above", "invincible", "depth_edge"):
@@ -464,7 +464,7 @@ class AxeEnemyTests(unittest.TestCase):
             else:
                 player.ground_y += 32
             self.assertEqual(enemy.try_hit(player), situation == "depth_edge")
-            self.assertEqual(player.hp, 460 if situation == "depth_edge" else 500)
+            self.assertEqual(player.hp, config.MAX_HP - 40 if situation == "depth_edge" else config.MAX_HP)
             self.assertEqual(enemy.has_hit, situation in ("invincible", "depth_edge"))
 
     def test_simultaneous_axe_attacks_apply_independent_damage_and_existing_effects(self):
@@ -477,13 +477,13 @@ class AxeEnemyTests(unittest.TestCase):
             enemy.start_attack()
             enemy.animation.elapsed = 4.05 / enemy.attack_fps
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 420)
+        self.assertEqual(world.player.hp, config.MAX_HP - 80)
         self.assertTrue(first.has_hit and second.has_hit)
         self.assertEqual([effect.image_name for effect in world.effects],
                          [config.CLUB_HIT_IMAGE] * 2)
         self.assertGreater(world.camera.shake_remaining, 0)
         advance(world, 0.1)
-        self.assertEqual(world.player.hp, 420)
+        self.assertEqual(world.player.hp, config.MAX_HP - 80)
 
     def test_basic_and_weapon_hits_show_actual_damage_numbers_and_matching_effects(self):
         for weapon in (None, *config.WEAPON_POSE_IMAGES):
@@ -569,7 +569,7 @@ class AxeEnemyTests(unittest.TestCase):
         world, enemy = encounter()
         facing = enemy.facing
         world.player.invincible = False
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.handle_death()
         self.assertEqual((enemy.state, enemy.animation.row), ("KNOCKBACK", 5))
         for _ in range(180):

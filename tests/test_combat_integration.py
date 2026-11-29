@@ -47,7 +47,7 @@ class CombatIntegrationTests(unittest.TestCase):
                 for key in keys:
                     world.controls.press(key)
                 advance(world, 0.5, fps)
-            self.assertLess(world.player.hp, 500)
+            self.assertLess(world.player.hp, config.MAX_HP)
             self.assertTrue(any(enemy.hp < 200 for enemy in world.enemies))
             outcomes.append((world.player.hp, world.player.state,
                              [(enemy.hp, enemy.state, enemy.x) for enemy in world.enemies],
@@ -79,7 +79,7 @@ class CombatIntegrationTests(unittest.TestCase):
                 self.assertTrue(all(enemy.faded_out for enemy in removed))
                 removed_count += len(removed)
             self.assertGreaterEqual(world.player.hp, 0)
-            self.assertLessEqual(world.player.hp, 500)
+            self.assertLessEqual(world.player.hp, config.MAX_HP)
             self.assertGreaterEqual(world.player.x, config.PLAYER_HALF_WIDTH)
             self.assertLessEqual(world.player.x, config.WORLD_WIDTH - config.PLAYER_HALF_WIDTH)
             self.assertGreaterEqual(world.player.y, config.GROUND_Y)

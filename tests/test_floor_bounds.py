@@ -74,7 +74,7 @@ class FloorBoundsTests(unittest.TestCase):
                     game.world.pending_stage_index = 1
                     game.world.stage_loading_remaining = 2
                 else:
-                    game.world.player.take_damage(500)
+                    game.world.player.take_damage(config.MAX_HP)
                 for visible in (True, False):
                     tap(game.world.controls, "toggle_floor_bounds")
                     game.update(0)

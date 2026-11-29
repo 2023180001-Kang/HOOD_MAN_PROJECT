@@ -95,7 +95,7 @@ class EnemyPursuitTests(unittest.TestCase):
                 states.append(enemy.state)
             self.assertFalse(bodies_overlap(world.player, enemy))
         self.assertEqual(states[:3], ["RUN", "WALK", "ATTACK"])
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
 
     def test_death_cancels_run_mode_with_only_near_enemy_knockback(self):
         world = World()
@@ -106,7 +106,7 @@ class EnemyPursuitTests(unittest.TestCase):
         self.assertTrue(near.running and far.running)
         world.player.x = near.x + 80
         far_position, far_facing = far.x, far.facing
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.handle_death()
         self.assertTrue(near.knockback_started)
         self.assertFalse(far.knockback_started)

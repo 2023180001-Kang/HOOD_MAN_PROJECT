@@ -28,7 +28,7 @@ class WeaponPickupTests(unittest.TestCase):
             self.assertEqual(world.player.weapon, kind)
             self.assertEqual(world.stage.drop_items, [farther])
             self.assertEqual(world.player.sprite_image, config.WEAPON_POSE_IMAGES[kind])
-            self.assertEqual((world.player.sprite_row, world.player.hp, world.player.state), (1, 500, "IDLE"))
+            self.assertEqual((world.player.sprite_row, world.player.hp, world.player.state), (1, config.MAX_HP, "IDLE"))
 
     def test_proximity_includes_boundaries_but_rejects_other_depths_or_falling_items(self):
         world, item = encounter()
@@ -126,7 +126,7 @@ class WeaponPickupTests(unittest.TestCase):
             with self.subTest(blocked=blocked):
                 world, item = encounter()
                 if blocked == "death":
-                    world.player.take_damage(500)
+                    world.player.take_damage(config.MAX_HP)
                 else:
                     world.pending_stage_index = 1
                     world.stage_loading_remaining = 2
@@ -200,7 +200,7 @@ class WeaponPickupTests(unittest.TestCase):
                     player.facing = facing
                     world.enemies = [attacking_enemy(player.x - 80)]
                     world.step(config.FIXED_DT)
-                    self.assertEqual((player.hp, player.state), (480, "HIT"))
+                    self.assertEqual((player.hp, player.state), (config.MAX_HP - 20, "HIT"))
                     self.assertEqual((player.sprite_image, player.sprite_row), (image, config.WEAPON_POSE_ROWS[kind]["HIT"]))
                     advance(world, 0.1)
                     self.assertEqual(player.state, "HIT")
@@ -208,7 +208,7 @@ class WeaponPickupTests(unittest.TestCase):
                     advance(world, 0.15)
                     self.assertEqual((player.state, player.weapon, player.facing), ("IDLE", kind, facing))
                     self.assertEqual((player.sprite_image, player.sprite_row), (image, 1))
-                    self.assertEqual(player.hp, 480)
+                    self.assertEqual(player.hp, config.MAX_HP - 20)
 
     def test_staggered_equipped_hits_keep_damage_and_do_not_extend_hit_recovery(self):
         for kind in config.WEAPON_POSE_IMAGES:
@@ -221,7 +221,7 @@ class WeaponPickupTests(unittest.TestCase):
                 elapsed = player.animation.elapsed
                 world.enemies = [attacking_enemy(player.x + 80, -1)]
                 world.step(config.FIXED_DT)
-                self.assertEqual((player.hp, player.state), (460, "HIT"))
+                self.assertEqual((player.hp, player.state), (config.MAX_HP - 40, "HIT"))
                 self.assertAlmostEqual(player.animation.elapsed, elapsed + config.FIXED_DT)
                 advance(world, 0.15)
                 self.assertEqual((player.state, player.weapon), ("IDLE", kind))

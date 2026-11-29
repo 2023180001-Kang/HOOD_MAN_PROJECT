@@ -56,7 +56,7 @@ class EnemyTests(unittest.TestCase):
             self.assertEqual(world.spawner.spawned_count, 8 if index < 4 else 4)
         world.controls.press("restart")
         world.update(1 / 60)
-        self.assertEqual((world.stage_index, world.player.hp, len(world.enemies)), (0, 500, 4))
+        self.assertEqual((world.stage_index, world.player.hp, len(world.enemies)), (0, config.MAX_HP, 4))
         self.assertTrue(all(not stage.enemies and stage.spawner.spawned_count == 0
                             for stage in world.stages[1:]))
 
@@ -161,7 +161,7 @@ class EnemyTests(unittest.TestCase):
         world.controls.press("spawn_2")
         world.update(1 / 60)
         old_enemies = list(world.enemies)
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         for _ in range(2):
             tap(world.controls, "spawn_9")
             advance(world, 1)
@@ -171,7 +171,7 @@ class EnemyTests(unittest.TestCase):
         tap(world.controls, "spawn_9")
         world.controls.press("restart")
         world.update(1 / 60)
-        self.assertEqual((world.stage_index, world.player.hp), (0, 500))
+        self.assertEqual((world.stage_index, world.player.hp), (0, config.MAX_HP))
         for stage in world.stages[1:]:
             self.assertEqual(stage.enemies, [])
             self.assertEqual(stage.spawner.spawned_count, 0)

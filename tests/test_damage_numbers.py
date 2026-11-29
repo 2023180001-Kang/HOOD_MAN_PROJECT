@@ -53,7 +53,7 @@ class DamageNumberTests(unittest.TestCase):
         enemy.animation.set_state("ATTACK")
         enemy.animation.elapsed = 4 / config.ENEMY_ANIMATIONS["ATTACK"][1]
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
         self.assertEqual(world.damage_numbers, [])
 
     def test_multi_target_attack_keeps_independent_numbers_at_each_enemy(self):
@@ -76,7 +76,7 @@ class DamageNumberTests(unittest.TestCase):
         self.assertEqual([number.damage for number in world.damage_numbers], [10])
         advance(world, 0.3)
         self.assertEqual(len(world.damage_numbers), 1)
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         advance(world, 0.2)
         self.assertEqual(world.damage_numbers, [])
 

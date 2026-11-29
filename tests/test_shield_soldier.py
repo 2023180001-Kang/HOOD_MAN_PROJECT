@@ -229,7 +229,7 @@ class ShieldSoldierTests(unittest.TestCase):
                 for frame in range(8):
                     enemy.animation.elapsed = (frame + 0.05) / enemy.attack_fps
                     self.assertEqual(enemy.try_hit(player), frame == 3)
-                    self.assertEqual(player.hp, 500 if frame < 3 else 460)
+                    self.assertEqual(player.hp, config.MAX_HP if frame < 3 else config.MAX_HP - 40)
                     self.assertEqual(enemy.animation.row, 5)
 
     def test_guard_has_no_damage_and_swing_keeps_range_depth_height_floor_and_p_filters(self):
@@ -255,7 +255,7 @@ class ShieldSoldierTests(unittest.TestCase):
             else:
                 player.ground_y += 32
             self.assertEqual(enemy.try_hit(player), situation == "edge")
-            self.assertEqual(player.hp, 460 if situation == "edge" else 500)
+            self.assertEqual(player.hp, config.MAX_HP - 40 if situation == "edge" else config.MAX_HP)
             self.assertEqual(enemy.has_hit, situation in ("guard", "edge", "invincible"))
 
     def test_simultaneous_swings_apply_independent_forty_damage_and_effects(self):
@@ -267,7 +267,7 @@ class ShieldSoldierTests(unittest.TestCase):
             actor.start_attack()
             actor.animation.elapsed = 3.05 / actor.attack_fps
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 420)
+        self.assertEqual(world.player.hp, config.MAX_HP - 80)
         self.assertTrue(enemy.has_hit and second.has_hit)
         self.assertEqual([effect.image_name for effect in world.effects], [config.CLUB_HIT_IMAGE] * 2)
 
@@ -296,7 +296,7 @@ class ShieldSoldierTests(unittest.TestCase):
             world, enemy = encounter(guarded=True)
             enemy.x = world.player.x + gap
             world.player.invincible = False
-            world.player.take_damage(500)
+            world.player.take_damage(config.MAX_HP)
             world.handle_death()
             self.assertFalse(enemy.guarding)
             self.assertEqual(enemy.state, "KNOCKBACK" if gap == 80 else "IDLE")

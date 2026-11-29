@@ -203,7 +203,7 @@ def check_throw_and_pickup(game):
     enemy.cooldown = 0
     player.invincible = False
     tick(game, 30)
-    assert player.hp == 460
+    assert player.hp == config.MAX_HP - 40
     push_key(pico2d.SDLK_LSHIFT)
     push_key(pico2d.SDLK_RIGHT)
     for _ in range(150):
@@ -231,7 +231,7 @@ def check_throw_and_pickup(game):
         if world.stage.drop_items:
             break
     item, = world.stage.drop_items
-    assert item.grounded and player.hp == 410 and item.axe_owner is enemy
+    assert item.grounded and player.hp == config.MAX_HP - 90 and item.axe_owner is enemy
     player.x, player.ground_y = item.x, item.ground_y
     push_key(pico2d.SDLK_g)
     tick(game)
@@ -323,12 +323,12 @@ def check_axe_attack(game):
                 tick(game)
                 if enemy.has_hit:
                     break
-            assert world.player.hp == 460 and enemy.has_hit
+            assert world.player.hp == config.MAX_HP - 40 and enemy.has_hit
             assert len(world.effects) == 1 and world.effects[0].image_name == config.CLUB_HIT_IMAGE
             assert world.camera.shake_remaining > 0
             capture(game, f"axe_attack_{index}_{side}")
             tick(game, 6)
-            assert world.player.hp == 460
+            assert world.player.hp == config.MAX_HP - 40
     print("PASS: both maps/facings deal axe damage 40 once, with existing club impact and hit shake.")
 
 
@@ -366,7 +366,7 @@ def check_combat_and_restart(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     release(game, pico2d.SDLK_F5)
-    assert world.stage_index == 0 and world.player.hp == 500
+    assert world.stage_index == 0 and world.player.hp == config.MAX_HP
     assert all(not stage.enemies and not stage.effects and not stage.damage_numbers
                and stage.spawner.spawned_count == 0 for stage in world.stages)
     world.select_stage(DOCK)

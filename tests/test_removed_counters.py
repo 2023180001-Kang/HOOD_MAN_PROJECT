@@ -62,7 +62,7 @@ class RemovedCounterTests(unittest.TestCase):
             self.assertFalse(game.world.controls.held)
             self.assertFalse(game.world.controls.pressed)
         advance(game.world, 2)
-        self.assertEqual((game.world.player.hp, game.world.player.state), (500, "IDLE"))
+        self.assertEqual((game.world.player.hp, game.world.player.state), (config.MAX_HP, "IDLE"))
         self.assertFalse(game.world.enemies)
 
     def test_hjkl_do_not_block_enemy_attacks_or_grant_protection(self):
@@ -77,7 +77,7 @@ class RemovedCounterTests(unittest.TestCase):
                     world.enemies = [enemy]
                     send_keys(game, key)
                     world.step(config.FIXED_DT)
-                    self.assertEqual((world.player.hp, world.player.state), (500 - damage, "HIT"))
+                    self.assertEqual((world.player.hp, world.player.state), (config.MAX_HP - damage, "HIT"))
                     self.assertEqual(enemy.hp, enemy.max_hp)
                     self.assertEqual(len(world.effects), 1)
                     self.assertEqual(world.effects[0].image_name, config.CLUB_HIT_IMAGE)
@@ -119,12 +119,12 @@ class RemovedCounterTests(unittest.TestCase):
                 game.world.pending_stage_index = 1
                 game.world.stage_loading_remaining = 0.1
             elif mode == "dead":
-                game.world.player.take_damage(500)
+                game.world.player.take_damage(config.MAX_HP)
             send_keys(game)
             advance(game.world, 0.2)
             game.world.reset()
             advance(game.world, 1)
-            self.assertEqual((game.world.player.hp, game.world.player.state), (500, "IDLE"))
+            self.assertEqual((game.world.player.hp, game.world.player.state), (config.MAX_HP, "IDLE"))
             self.assertFalse(game.world.controls.held)
             self.assertFalse(game.world.controls.pressed)
             self.assertFalse(game.world.enemies)

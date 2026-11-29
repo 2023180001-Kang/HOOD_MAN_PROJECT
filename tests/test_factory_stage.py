@@ -190,7 +190,7 @@ class FactoryStageTests(unittest.TestCase):
             world.update(1)
             world.controls.press("restart")
             world.update(1 / 60)
-            self.assertEqual((world.stage_index, world.player.hp, len(world.stages)), (0, 500, 12))
+            self.assertEqual((world.stage_index, world.player.hp, len(world.stages)), (0, config.MAX_HP, 12))
             self.assertIsNone(world.pending_stage_index)
             self.assertTrue(all(not stage.enemies and not stage.arrows_visible
                                 for stage in world.stages))

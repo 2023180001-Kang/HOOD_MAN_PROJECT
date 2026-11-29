@@ -80,7 +80,7 @@ def check_player_attacks(game):
 
 def check_club_attacks(game):
     for side in (-1, 1):
-        for kind, hp in (("old_club", 480), ("clubs", 470), ("slam", 450)):
+        for kind, damage in (("old_club", 20), ("clubs", 30), ("slam", 50)):
             if kind == "old_club":
                 game.world = World()
                 world = game.world
@@ -96,7 +96,7 @@ def check_club_attacks(game):
                 if world.effects:
                     break
             tick(game, 3)
-            assert world.player.hp == hp and len(world.effects) == 1
+            assert world.player.hp == config.MAX_HP - damage and len(world.effects) == 1
             assert world.effects[0].facing == -side
             verify_hit_effect_pixels(game, f"club_hit_{kind}_{side}", config.CLUB_HIT_IMAGE)
             enemy.cooldown = 100

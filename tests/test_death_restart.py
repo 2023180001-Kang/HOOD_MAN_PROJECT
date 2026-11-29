@@ -7,10 +7,10 @@ from tests.helpers import ManualSpawnWorld as World
 
 
 class DeathRestartTests(unittest.TestCase):
-    def test_twenty_fifth_valid_hit_kills_and_last_death_frame_is_held(self):
+    def test_fortieth_twenty_damage_hit_kills_and_last_death_frame_is_held(self):
         world = World()
-        world.enemies.clear()  # Apply exactly the scripted 25 hits.
-        for _ in range(24):
+        world.enemies.clear()
+        for _ in range(39):
             self.assertTrue(world.player.take_damage(20))
             advance(world, 0.8)
         self.assertEqual(world.player.hp, 20)
@@ -35,7 +35,7 @@ class DeathRestartTests(unittest.TestCase):
         left = Enemy(config.START_X - 80, facing=1)
         right = Enemy(config.START_X + 80, facing=-1)
         world.enemies = [left, right]
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.update(1 / 60)
         self.assertLess(left.x, config.START_X - 80)
         self.assertGreater(right.x, config.START_X + 80)
@@ -51,7 +51,7 @@ class DeathRestartTests(unittest.TestCase):
     def test_same_x_knockback_uses_opposite_facing(self):
         world = World()
         world.enemies = [Enemy(config.START_X, 1)]
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.step(config.FIXED_DT)
         self.assertLess(world.enemies[0].vx, 0)
 
@@ -66,7 +66,7 @@ class DeathRestartTests(unittest.TestCase):
                 world.player.x = player_x
                 enemy = Enemy(enemy_x, facing)
                 world.enemies = [enemy]
-                world.player.take_damage(500)
+                world.player.take_damage(config.MAX_HP)
                 advance(world, 1)
                 self.assertTrue(enemy.knockback_started)
                 self.assertEqual(enemy.x, enemy_x)
@@ -84,7 +84,7 @@ class DeathRestartTests(unittest.TestCase):
         far.cooldown = 1
         world.enemies = [near, boundary, outside, far]
         far_positions = (outside.x, far.x)
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.handle_death()
         self.assertTrue(near.knockback_started)
         self.assertTrue(boundary.knockback_started)
@@ -104,7 +104,7 @@ class DeathRestartTests(unittest.TestCase):
         on_boundary = Enemy(config.START_X + 96)
         outside = Enemy(config.START_X + 96.01)
         world.enemies = [on_boundary, outside]
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.handle_death()  # 96^2 + 128^2 = 160^2.
         self.assertTrue(on_boundary.knockback_started)
         self.assertFalse(outside.knockback_started)
@@ -114,7 +114,7 @@ class DeathRestartTests(unittest.TestCase):
         world.player.y += config.KNOCKBACK_RADIUS + 20
         enemy = Enemy(world.player.x)
         world.enemies = [enemy]
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.handle_death()
         self.assertFalse(enemy.knockback_started)
         position = enemy.x
@@ -127,7 +127,7 @@ class DeathRestartTests(unittest.TestCase):
         world = World()
         world.enemies = [Enemy(config.START_X - 500), Enemy(config.START_X + 500, -1)]
         positions = [enemy.x for enemy in world.enemies]
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         advance(world, 1)
         self.assertTrue(world.death_handled)
         self.assertTrue(all(not enemy.knockback_started for enemy in world.enemies))
@@ -174,7 +174,7 @@ class DeathRestartTests(unittest.TestCase):
                 world.update(1 / 60)
                 self.assertIsNot(world.player, old_player)
                 self.assertEqual(world.player.state, "IDLE")
-                self.assertEqual(world.player.hp, 500)
+                self.assertEqual(world.player.hp, config.MAX_HP)
                 self.assertEqual(world.player.x, config.START_X)
                 self.assertEqual(world.player.y, config.GROUND_Y)
                 self.assertEqual((world.player.vx, world.player.vy), (0, 0))
@@ -204,7 +204,7 @@ class DeathRestartTests(unittest.TestCase):
             advance(world, 0.1)
             self.assertIs(world.player, player)
             self.assertGreater(world.elapsed, 0)
-            self.assertEqual(world.player.hp, 500)
+            self.assertEqual(world.player.hp, config.MAX_HP)
             self.assertEqual(world.enemies, [])
 
 

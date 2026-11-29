@@ -19,9 +19,9 @@ class CombatTests(unittest.TestCase):
         world = World()
         world.enemies = [Enemy(config.START_X - 80)]
         advance(world, 0.3)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         advance(world, 0.15)
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
         self.assertEqual(world.player.state, "HIT")
         self.assertEqual(world.player.animation.row, 6)
 
@@ -32,19 +32,19 @@ class CombatTests(unittest.TestCase):
         for _ in range(100):
             world.player.update(config.FIXED_DT, world.controls)
             self.assertFalse(enemy.try_hit(world.player))
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
 
     def test_two_simultaneous_enemy_attacks_each_apply_damage(self):
         world = World()
         world.enemies = [attacking_enemy(config.START_X - 80),
                          attacking_enemy(config.START_X + 80, -1)]
         world.update(1 / 60)
-        self.assertEqual(world.player.hp, 460)
+        self.assertEqual(world.player.hp, config.MAX_HP - 40)
         self.assertGreater(world.camera.shake_remaining, 0)
         self.assertTrue(all(enemy.has_hit for enemy in world.enemies))
         initial_shake = world.camera.shake_remaining
         world.update(1 / 60)
-        self.assertEqual(world.player.hp, 460)
+        self.assertEqual(world.player.hp, config.MAX_HP - 40)
         self.assertLess(world.camera.shake_remaining, initial_shake)
 
     def test_four_simultaneous_enemy_attacks_deal_eighty_without_repeats(self):
@@ -54,11 +54,11 @@ class CombatTests(unittest.TestCase):
                          attacking_enemy(config.START_X + 80, -1),
                          attacking_enemy(config.START_X + 80, -1)]
         world.update(1 / 60)
-        self.assertEqual(world.player.hp, 420)
+        self.assertEqual(world.player.hp, config.MAX_HP - 80)
         self.assertEqual(world.player.state, "HIT")
         self.assertTrue(all(enemy.has_hit for enemy in world.enemies))
         advance(world, 0.1)
-        self.assertEqual(world.player.hp, 420)
+        self.assertEqual(world.player.hp, config.MAX_HP - 80)
 
     def test_another_enemy_hits_during_hit_without_restarting_the_animation(self):
         world = World()
@@ -67,10 +67,10 @@ class CombatTests(unittest.TestCase):
         advance(world, 0.2)
         before = world.player.animation.elapsed
         self.assertEqual(world.player.state, "HIT")
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
         world.enemies.append(attacking_enemy(config.START_X + 80, -1))
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 460)
+        self.assertEqual(world.player.hp, config.MAX_HP - 40)
         self.assertAlmostEqual(world.player.animation.elapsed, before + config.FIXED_DT)
         self.assertGreater(world.camera.shake_remaining, 0)
         world.enemies.clear()
@@ -81,9 +81,9 @@ class CombatTests(unittest.TestCase):
         world = World()
         world.enemies = [Enemy(config.START_X - 80), Enemy(config.START_X + 80, -1)]
         advance(world, 0.5)
-        self.assertEqual(world.player.hp, 460)
+        self.assertEqual(world.player.hp, config.MAX_HP - 40)
         advance(world, 1)
-        self.assertEqual(world.player.hp, 420)
+        self.assertEqual(world.player.hp, config.MAX_HP - 80)
 
     def test_lethal_crowd_attack_stops_at_zero_and_preserves_death_state(self):
         world = World()
@@ -105,7 +105,7 @@ class CombatTests(unittest.TestCase):
             self.assertFalse(attacking_enemy(x, facing).try_hit(world.player))
         world.player.y = config.GROUND_Y + config.ENEMY_HEIGHT + 1
         self.assertFalse(attacking_enemy(config.START_X - 80).try_hit(world.player))
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
 
     def test_hit_blocks_input_keeps_gravity_and_finishes_in_idle(self):
         world = World()

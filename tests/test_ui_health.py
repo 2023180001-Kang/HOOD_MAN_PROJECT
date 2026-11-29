@@ -17,39 +17,39 @@ class HealthBarTests(unittest.TestCase):
 
     def test_damage_holds_then_drains_while_real_hp_stays_reduced(self):
         self.hit(20)
-        self.assertEqual(self.player.hp, 480)
-        self.assertEqual(self.ui.damage_hp, 500)
+        self.assertEqual(self.player.hp, config.MAX_HP - 20)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP)
         self.ui.update(config.HP_DAMAGE_HOLD, self.player)
-        self.assertEqual(self.ui.damage_hp, 500)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP)
         self.ui.update(config.HP_DAMAGE_DURATION / 2, self.player)
-        self.assertGreater(self.ui.damage_hp, 480)
-        self.assertLess(self.ui.damage_hp, 500)
-        self.assertEqual(self.player.hp, 480)
+        self.assertGreater(self.ui.damage_hp, config.MAX_HP - 20)
+        self.assertLess(self.ui.damage_hp, config.MAX_HP)
+        self.assertEqual(self.player.hp, config.MAX_HP - 20)
         self.ui.update(config.HP_DAMAGE_DURATION / 2, self.player)
-        self.assertEqual(self.ui.damage_hp, 480)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP - 20)
         self.ui.update(1, self.player)
-        self.assertEqual(self.ui.damage_hp, 480)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP - 20)
 
     def test_simultaneous_hits_show_the_total_lost_health(self):
         for _ in range(4):
             self.player.take_damage(20)
         self.ui.update(0, self.player)
-        self.assertEqual(self.player.hp, 420)
-        self.assertEqual(self.ui.damage_hp, 500)
+        self.assertEqual(self.player.hp, config.MAX_HP - 80)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP)
         self.ui.update(config.HP_DAMAGE_HOLD + config.HP_DAMAGE_DURATION, self.player)
-        self.assertEqual(self.ui.damage_hp, 420)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP - 80)
 
     def test_another_hit_extends_the_segment_without_moving_its_visible_end(self):
         self.hit(20)
         self.ui.update(config.HP_DAMAGE_HOLD + config.HP_DAMAGE_DURATION / 2, self.player)
         edge = self.ui.damage_hp
         self.hit(30)
-        self.assertEqual(self.player.hp, 450)
+        self.assertEqual(self.player.hp, config.MAX_HP - 50)
         self.assertEqual(self.ui.damage_hp, edge)
         self.ui.update(config.HP_DAMAGE_HOLD, self.player)
         self.assertEqual(self.ui.damage_hp, edge)
         self.ui.update(config.HP_DAMAGE_DURATION, self.player)
-        self.assertEqual(self.ui.damage_hp, 450)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP - 50)
 
     def test_ignored_damage_does_not_create_or_restart_a_trail(self):
         self.player.invincible = True
@@ -64,7 +64,7 @@ class HealthBarTests(unittest.TestCase):
         self.assertFalse(self.player.take_damage(20))
         self.ui.update(0.1, self.player)
         self.assertLess(self.ui.damage_hp, edge)
-        self.assertEqual(self.player.hp, 480)
+        self.assertEqual(self.player.hp, config.MAX_HP - 20)
 
     def test_lethal_damage_only_trails_remaining_hp_and_finishes_at_zero(self):
         self.player.hp = 10
@@ -79,9 +79,9 @@ class HealthBarTests(unittest.TestCase):
 
     def test_healing_and_new_players_clear_the_old_trail(self):
         self.hit(100)
-        self.player.hp = 450
+        self.player.hp = config.MAX_HP - 50
         self.ui.update(0, self.player)
-        self.assertEqual(self.ui.damage_hp, 450)
+        self.assertEqual(self.ui.damage_hp, config.MAX_HP - 50)
         self.hit(20)
         replacement = Player()
         replacement.hp = 200

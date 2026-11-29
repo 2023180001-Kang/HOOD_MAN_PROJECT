@@ -73,7 +73,7 @@ class JumpCameraTests(unittest.TestCase):
                     tap(world.controls, "jump")
                     for _ in range(180):
                         world.update(1 / 120)
-                        self.assertEqual(world.player.hp, 500)
+                        self.assertEqual(world.player.hp, config.MAX_HP)
                         for enemy in world.enemies:
                             self.assertFalse(bodies_overlap(world.player, enemy))
                         if world.player.grounded:

@@ -75,7 +75,7 @@ class ResearcherTests(unittest.TestCase):
                 self.assertEqual(enemy.state == "ATTACK", allowed)
                 self.assertIsNone(enemy.attack_box)  # Gunshots never deal melee damage.
                 self.assertFalse(enemy.try_hit(player))
-                self.assertEqual(player.hp, 500)
+                self.assertEqual(player.hp, config.MAX_HP)
 
     def test_attack_frame_three_emits_one_round_and_does_not_repeat_across_frames(self):
         for speed in (0.8, 1, 1.4):
@@ -151,15 +151,15 @@ class ResearcherTests(unittest.TestCase):
                 for weapon in (None, *config.WEAPON_POSE_IMAGES):
                     world, enemy = encounter(side, index=index)
                     world.player.equip_weapon(weapon)
-                    until(world, lambda: world.player.hp < 500)
-                    self.assertEqual((world.player.hp, world.player.state), (460, "IDLE"))
+                    until(world, lambda: world.player.hp < config.MAX_HP)
+                    self.assertEqual((world.player.hp, world.player.state), (config.MAX_HP - 40, "IDLE"))
                     self.assertEqual(enemy.ammo, 6)
                     self.assertEqual(len(world.effects), 1)
                     self.assertEqual(world.effects[0].image_name, config.CLUB_HIT_IMAGE)
                     self.assertFalse(world.damage_numbers)
                     self.assertGreater(world.camera.shake_remaining, 0)
                     advance(world, 0.1)
-                    self.assertEqual(world.player.hp, 460)
+                    self.assertEqual(world.player.hp, config.MAX_HP - 40)
 
     def test_researchers_take_player_damage_with_their_own_hit_art_numbers_and_effects(self):
         for weapon in (None, *config.WEAPON_POSE_IMAGES):
@@ -200,10 +200,10 @@ class ResearcherTests(unittest.TestCase):
             player = Player()
             bullet = bullet_at(player, x=player.x - facing * 300, facing=facing)
             self.assertTrue(bullet.update(0.7, player))
-            self.assertEqual(player.hp, 460)
+            self.assertEqual(player.hp, config.MAX_HP - 40)
             self.assertTrue(bullet.finished)
             self.assertFalse(bullet.update(0.01, player))
-            self.assertEqual(player.hp, 460)
+            self.assertEqual(player.hp, config.MAX_HP - 40)
 
     def test_bullets_check_depth_height_floor_and_do_not_damage_a_dead_player(self):
         for situation in ("depth_edge", "deep", "high_jump", "other_floor", "dead", "stair"):
@@ -211,15 +211,15 @@ class ResearcherTests(unittest.TestCase):
             if situation == "high_jump":
                 player.jump_height = player.previous_jump_height = 200
             elif situation == "dead":
-                player.take_damage(500)
+                player.take_damage(config.MAX_HP)
             elif situation == "stair":
                 player.staircase = object()
             bullet = bullet_at(player, depth=32 if situation == "depth_edge" else
                                32.01 if situation == "deep" else 0,
                                floor=1 if situation == "other_floor" else 0)
             self.assertEqual(bullet.update(0.2, player), situation == "depth_edge")
-            self.assertEqual(player.hp, 460 if situation == "depth_edge" else
-                             0 if situation == "dead" else 500)
+            self.assertEqual(player.hp, config.MAX_HP - 40 if situation == "depth_edge" else
+                             0 if situation == "dead" else config.MAX_HP)
 
     def test_swept_axes_must_intersect_at_one_common_instant(self):
         player = Player()
@@ -227,11 +227,11 @@ class ResearcherTests(unittest.TestCase):
         player.ground_y = 200
         bullet = ResearcherBullet(player.x - 200, 100, 83.25, 1)
         self.assertFalse(bullet.update(0.5, player))
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
         player.ground_y = 150
         bullet = ResearcherBullet(player.x - 70, 100, 83.25, 1)
         self.assertTrue(bullet.update(0.5, player))
-        self.assertEqual(player.hp, 460)
+        self.assertEqual(player.hp, config.MAX_HP - 40)
 
     def test_new_bullet_does_not_collide_with_the_players_pre_birth_position(self):
         player = Player()
@@ -239,14 +239,14 @@ class ResearcherTests(unittest.TestCase):
         bullet = bullet_at(player, x=player.previous_x)
         self.assertFalse(bullet.update(0, player))
         self.assertFalse(bullet.spent)
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
 
     def test_p_immunity_consumes_the_bullet_without_hit_effect_or_shake(self):
         world, _ = encounter(invincible=True)
         world.enemies.clear()
         world.projectiles.append(bullet_at(world.player))
         advance(world, 0.2)
-        self.assertEqual((world.player.hp, world.player.state), (500, "IDLE"))
+        self.assertEqual((world.player.hp, world.player.state), (config.MAX_HP, "IDLE"))
         self.assertFalse(world.projectiles)
         self.assertFalse(world.effects)
         self.assertEqual(world.camera.shake_remaining, 0)
@@ -258,12 +258,12 @@ class ResearcherTests(unittest.TestCase):
         for _ in range(2):
             world.projectiles.append(bullet_at(world.player, x=world.player.x - 40))
         world.step(config.FIXED_DT)
-        self.assertEqual((world.player.hp, world.player.state), (400, "HIT"))
+        self.assertEqual((world.player.hp, world.player.state), (config.MAX_HP - 100, "HIT"))
         advance(world, 0.1)
         elapsed = world.player.animation.elapsed
         world.projectiles.append(bullet_at(world.player, x=world.player.x - 35))
         world.step(config.FIXED_DT)
-        self.assertEqual((world.player.hp, world.player.state), (360, "HIT"))
+        self.assertEqual((world.player.hp, world.player.state), (config.MAX_HP - 140, "HIT"))
         self.assertGreater(world.player.animation.elapsed, elapsed)
         self.assertEqual(len(world.effects), 3)
 
@@ -275,15 +275,15 @@ class ResearcherTests(unittest.TestCase):
         world.player.start_move(move, 1)
         world.player.animation.elapsed = 3 / move.fps
         world.step(config.FIXED_DT)
-        self.assertEqual((world.player.hp, enemy.hp, enemy.state, enemy.ammo), (500, 185, "HIT", 7))
+        self.assertEqual((world.player.hp, enemy.hp, enemy.state, enemy.ammo), (config.MAX_HP, 185, "HIT", 7))
         self.assertFalse(world.projectiles)
 
     def test_an_already_fired_bullet_survives_its_shooters_death(self):
         world, enemy = encounter()
         until(world, lambda: bool(world.projectiles))
         enemy.take_damage(200)
-        until(world, lambda: world.player.hp < 500)
-        self.assertEqual((enemy.hp, world.player.hp), (0, 460))
+        until(world, lambda: world.player.hp < config.MAX_HP)
+        self.assertEqual((enemy.hp, world.player.hp), (0, config.MAX_HP - 40))
         self.assertEqual((enemy.sprite_image, enemy.animation.row), (config.RESEARCHER_IMAGE, 7))
         self.assertFalse(any(item.kind == "metal_club" for item in world.stage.drop_items))
 

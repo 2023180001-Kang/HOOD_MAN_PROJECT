@@ -160,7 +160,7 @@ class TrafficTests(unittest.TestCase):
         world.step(config.FIXED_DT)
         self.assertEqual((enemy.hp, enemy.state), (0, "CAR_HIT"))
         self.assertFalse(enemy.knockback_started)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
 
     def test_all_eight_death_frames_play_once_then_the_final_pose_is_held(self):
         world = city_world()
@@ -201,7 +201,7 @@ class TrafficTests(unittest.TestCase):
         self.assertAlmostEqual(enemy.opacity, 0.5)
         advance(world, 0.5)
         self.assertNotIn(enemy, world.enemies)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
 
     def test_fatal_slide_stays_inside_both_map_edges(self):
         for direction in (-1, 1):
@@ -253,7 +253,7 @@ class TrafficTests(unittest.TestCase):
         self.assertEqual(world.player.hp, 0)
         world.controls.press("restart")
         world.update(config.FIXED_DT)
-        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, 500, "IDLE"))
+        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, config.MAX_HP, "IDLE"))
         self.assertFalse(world.player.car_hit)
         self.assertEqual(world.player.sprite_image, config.PLAYER_IMAGE)
         self.assertIsNot(world.stages[2].traffic, traffic)

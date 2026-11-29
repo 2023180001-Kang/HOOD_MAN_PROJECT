@@ -80,7 +80,7 @@ def check_driving_frames(game):
         car = world.stage.traffic.car
         if car is not None:
             directions.add(car.facing)
-    assert directions == {-1, 1} and world.player.hp == 500
+    assert directions == {-1, 1} and world.player.hp == config.MAX_HP
     print("PASS: all eight 4x2 vehicle frames, both horizontal flips, wheel/road anchor, "
           "and seeded natural traffic in both directions; sidewalk remains safe.")
 
@@ -158,7 +158,7 @@ def check_road_input_jump_and_restart(game):
     world = city(game, ground_y=100)
     car_at(world, world.player.x, speed=1)
     tick(game)
-    assert world.player.hp == 500
+    assert world.player.hp == config.MAX_HP
     push_key(pico2d.SDLK_DOWN)
     for _ in range(30):
         tick(game)
@@ -171,7 +171,7 @@ def check_road_input_jump_and_restart(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     assert world is game.world and world.stage_index == 0
-    assert world.player.hp == 500 and world.player.sprite_image == config.PLAYER_IMAGE
+    assert world.player.hp == config.MAX_HP and world.player.sprite_image == config.PLAYER_IMAGE
     assert world.stages[2].traffic is None
     assert all(game.assets.images[name] is image for name, image in textures.items())
     release(game, pico2d.SDLK_F5)
@@ -182,10 +182,10 @@ def check_road_input_jump_and_restart(game):
     release(game, pico2d.SDLK_SPACE)
     push_key(pico2d.SDLK_SPACE)
     tick(game, 20)
-    assert world.player.hp == 500 and world.player.jump_height > config.CAR_HEIGHT
+    assert world.player.hp == config.MAX_HP and world.player.jump_height > config.CAR_HEIGHT
     capture(game, "traffic_double_jump_clearance")
     tick(game, 50)
-    assert world.player.hp == 500
+    assert world.player.hp == config.MAX_HP
     release(game, pico2d.SDLK_SPACE)
     print("PASS: real SDL down enters the fatal road lane, F5 resets traffic/death and reuses "
           "textures, double jump clears a passing car.")
@@ -200,7 +200,7 @@ def benchmark(game):
     start = perf_counter()
     frames = game.run(max_frames=180)
     seconds = perf_counter() - start
-    assert frames == 180 and world.player.hp == 500
+    assert frames == 180 and world.player.hp == config.MAX_HP
     capture(game, "traffic_benchmark")
     print(f"BENCHMARK: city traffic + 4 enemies + vehicle death/effects/UI: "
           f"{frames} frames / {seconds:.3f}s = {frames / seconds:.2f} FPS.")
@@ -225,7 +225,7 @@ def check_removed_traffic(game):
     world.select_stage(2)
     world.player.ground_y = config.CAR_GROUND_Y
     tick(game, 30 * 60)
-    assert world.player.hp == 500 and not world.player.car_hit
+    assert world.player.hp == config.MAX_HP and not world.player.car_hit
     assert world.stage.traffic is None and not world.effects
     for side in (-1, 1):
         world.player.x = 100 if side < 0 else config.WORLD_WIDTH - 100
@@ -239,7 +239,7 @@ def check_removed_traffic(game):
     tick(game)
     release(game, pico2d.SDLK_p, pico2d.SDLK_4)
     tick(game, 8 * 60)
-    assert world.player.hp == 500 and world.player.invincible
+    assert world.player.hp == config.MAX_HP and world.player.invincible
     assert len(world.enemies) == 4
     assert all(enemy.hp == 200 and not enemy.car_hit for enemy in world.enemies)
     assert len(world.stage.drop_items) == 15 and world.stage.traffic is None
@@ -252,14 +252,14 @@ def check_removed_traffic(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     release(game, pico2d.SDLK_F5)
-    assert world.stage_index == 0 and world.player.hp == 500
+    assert world.stage_index == 0 and world.player.hp == config.MAX_HP
     assert all(stage.traffic is None for stage in world.stages)
     assert all(game.assets.images[name] is image for name, image in textures.items())
     assert all(name not in game.assets.images for name in config.ARCHIVED_CAR_HIT_IMAGES)
     world.select_stage(2)
     world.player.ground_y = config.CAR_GROUND_Y
     tick(game, 5 * 60)
-    assert world.player.hp == 500 and world.stage.traffic is None
+    assert world.player.hp == config.MAX_HP and world.stage.traffic is None
     capture(game, "city_no_traffic_after_restart")
     print("PASS: archived car and both car-hit sheets are absent from runtime textures; city road stays safe "
           "for 30s, both views omit vehicles/warnings, four enemies and 15 drops remain, "

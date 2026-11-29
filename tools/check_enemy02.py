@@ -135,7 +135,7 @@ def check_tracking_leap(game):
                 origin, target = enemy.leap_origin, enemy.leap_target
                 assert target == (config.START_X, config.GROUND_Y)
                 peak = max(peak, enemy.jump_height)
-                assert enemy.attack_box is None and world.player.hp == 500
+                assert enemy.attack_box is None and world.player.hp == config.MAX_HP
                 if enemy.vy <= 0 and not apex_captured:
                     capture(game, f"enemy02_leap_{side}_apex")
                     apex_captured = True
@@ -151,10 +151,10 @@ def check_tracking_leap(game):
             tick(game)
             if enemy.has_hit:
                 break
-        assert world.player.hp == 450 and enemy.has_hit
+        assert world.player.hp == config.MAX_HP - 50 and enemy.has_hit
         capture(game, f"enemy02_leap_{side}_impact")
         tick(game, 6)
-        assert world.player.hp == 450
+        assert world.player.hp == config.MAX_HP - 50
     world, enemy = encounter(game, "slam", side=-1)
     while not enemy.leaping:
         tick(game)
@@ -163,11 +163,11 @@ def check_tracking_leap(game):
     push_key(pico2d.SDLK_LSHIFT)
     while enemy.leaping:
         tick(game)
-        assert enemy.leap_target == target and world.player.hp == 500
+        assert enemy.leap_target == target and world.player.hp == config.MAX_HP
     release(game, pico2d.SDLK_RIGHT)
     release(game, pico2d.SDLK_LSHIFT)
     tick(game, 20)
-    assert world.player.hp == 500
+    assert world.player.hp == config.MAX_HP
     capture(game, "enemy02_leap_dodged")
     print(f"PASS: normal SDL player double-jump peak {reference_peak:.3f}px; enemy leap peaks "
            f"{peaks[0]:.3f}/{peaks[1]:.3f}px; both directions target the player's takeoff "
@@ -191,14 +191,14 @@ def check_midair_collisions(game):
                     break
             assert enemy.air_contact_attack and enemy.has_hit
             assert enemy.jump_height > 0 and world.player.jump_height > 0
-            assert world.player.hp == 470
+            assert world.player.hp == config.MAX_HP - 30
             assert (enemy.attack_kind, enemy.animation.row) == ("clubs", 4)
             assert not bodies_overlap(world.player, enemy)
             assert len(world.effects) == 1
             capture(game, f"enemy02_air_contact_city_{index - 1}_{side}")
             release(game, pico2d.SDLK_SPACE)
             tick(game, 42)
-            assert world.player.hp == 470 and enemy.jump_height == 0
+            assert world.player.hp == config.MAX_HP - 30 and enemy.jump_height == 0
     for action in ("invincible", "player_jab"):
         world, enemy = encounter(game, "slam", side=-1)
         while not enemy.leaping:
@@ -216,7 +216,7 @@ def check_midair_collisions(game):
             player.start_move(MOVES["combat_a"], -1)
             player.animation.elapsed = 3 / MOVES["combat_a"].fps
         tick(game)
-        assert player.hp == 500
+        assert player.hp == config.MAX_HP
         if action == "invincible":
             assert enemy.has_hit and not world.effects
         else:
@@ -233,23 +233,23 @@ def check_damage(game):
         for kind, before_active, damage in (("clubs", 2, 30), ("slam", 4, 50)):
             world, enemy = encounter(game, kind, side)
             set_frame(world, enemy, before_active)
-            assert enemy.attack_box is None and world.player.hp == 500
+            assert enemy.attack_box is None and world.player.hp == config.MAX_HP
             for _ in range(20):
                 tick(game)
                 if enemy.has_hit:
                     break
-            assert world.player.hp == 500 - damage and enemy.has_hit
+            assert world.player.hp == config.MAX_HP - damage and enemy.has_hit
             assert len(world.effects) == 1 and not world.damage_numbers
             assert world.camera.shake_remaining > 0
             capture(game, f"enemy02_{kind}_{side}_impact")
             tick(game, 6)
-            assert world.player.hp == 500 - damage
+            assert world.player.hp == config.MAX_HP - damage
     world, enemy = encounter(game, "slam")
     set_frame(world, enemy, 5)
     push_key(pico2d.SDLK_p)
     tick(game)
     release(game, pico2d.SDLK_p)
-    assert enemy.has_hit and world.player.hp == 500 and not world.effects
+    assert enemy.has_hit and world.player.hp == config.MAX_HP and not world.effects
     print("PASS: both directions deal clubs=30 / landed slam=50 once per whole motion, "
           "with real hit effects/HP/shake; SDL P consumes a swing without damage/effects.")
 
@@ -277,7 +277,7 @@ def check_city_road(game):
     enemy.x = enemy.previous_x = world.player.x
     world.player.invincible = True
     tick(game, 60)
-    assert world.stage.traffic is None and (world.player.hp, enemy.hp) == (500, 200)
+    assert world.stage.traffic is None and (world.player.hp, enemy.hp) == (config.MAX_HP, 200)
     assert not world.player.car_hit and not enemy.car_hit
     assert enemy.sprite_image == config.ENEMY02_IMAGE
     capture(game, "enemy02_city_road_no_traffic")
@@ -300,7 +300,7 @@ def check_natural_encounter_and_restart(game):
         seen.update(enemy.attack_kind for enemy in world.enemies if enemy.state == "ATTACK")
     assert seen == {"clubs", "slam"}
     assert len(world.enemies) == world.spawner.spawned_count == 4
-    assert world.player.hp == 500 and world.spawner.rng.getstate() == spawn_state
+    assert world.player.hp == config.MAX_HP and world.spawner.rng.getstate() == spawn_state
     capture(game, "enemy02_city_combat")
     start = perf_counter()
     frames = game.run(max_frames=180)
@@ -312,7 +312,7 @@ def check_natural_encounter_and_restart(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     release(game, pico2d.SDLK_F5)
-    assert game.world.stage_index == 0 and game.world.player.hp == 500
+    assert game.world.stage_index == 0 and game.world.player.hp == config.MAX_HP
     assert all(not stage.enemies and stage.spawner.spawned_count == 0 for stage in game.world.stages)
     for index in (0, 3):
         game.world.select_stage(index)

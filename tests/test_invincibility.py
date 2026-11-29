@@ -24,7 +24,7 @@ class InvincibilityTests(unittest.TestCase):
         enemies = [striker(world, side) for side in (-1, -1, 1, 1)]
         world.step(config.FIXED_DT)
         self.assertTrue(world.player.invincible)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertEqual(world.player.state, "IDLE")
         self.assertTrue(all(enemy.has_hit for enemy in enemies))
         self.assertEqual(world.effects, [])
@@ -61,7 +61,7 @@ class InvincibilityTests(unittest.TestCase):
                 front, rear = striker(world), striker(world, -1)
                 world.step(config.FIXED_DT)
                 self.assertEqual(world.player.state, f"ATTACK_{key.upper()}")
-                self.assertEqual(world.player.hp, 500)
+                self.assertEqual(world.player.hp, config.MAX_HP)
                 self.assertEqual(world.player.vx, 0)
                 self.assertTrue(front.has_hit and rear.has_hit)
                 self.assertEqual(world.effects, [])
@@ -80,7 +80,7 @@ class InvincibilityTests(unittest.TestCase):
         striker(world, -1)
         world.step(config.FIXED_DT)
         self.assertTrue(world.player.invincible)
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
         self.assertEqual(world.player.state, "HIT")
         self.assertGreater(world.player.animation.elapsed, elapsed)
         self.assertEqual(len(world.effects), 1)
@@ -107,13 +107,13 @@ class InvincibilityTests(unittest.TestCase):
         advance(world, 0.1)
         self.assertEqual(world.stage_index, 0)
         self.assertFalse(world.player.invincible)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertNotIn("invincibility", world.controls.held)
         self.assertNotIn("invincibility", world.controls.pressed)
 
     def test_p_is_consumed_during_death_without_reviving_the_player(self):
         world = World()
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         for duration in (0, 1):
             advance(world, duration)
             tap(world.controls, "invincibility")

@@ -326,7 +326,7 @@ def check_depth_and_order(game):
     game.world.enemies = [near, far]
     ready(game.world.enemies)
     tick(game)
-    assert player.hp == 480 and near.has_hit and not far.has_hit
+    assert player.hp == config.MAX_HP - 20 and near.has_hit and not far.has_hit
     shot(game, "belt_depth_enemy_attack")
 
     game.world = World()
@@ -368,7 +368,7 @@ def check_crowds(game):
                         game.world.enemies[-1].take_damage(20)
                     tick(game)
                     inside(game.world)
-                assert player.hp == 500
+                assert player.hp == config.MAX_HP
                 if count == 10:
                     shot(game, f"belt_stage_{stage_index + 1}_corner_{sx}_{sy}_10")
             print(f"PASS: actual stage {stage_index + 1}, {count} enemies, all four corners: "
@@ -395,10 +395,10 @@ def check_crowds(game):
     tick(game)
     release((pico2d.SDLK_p,))
     game.handle_events()
-    assert game.world.player.hp == 100 and all(enemy.has_hit for enemy in game.world.enemies)
+    assert game.world.player.hp == config.MAX_HP - 400 and all(enemy.has_hit for enemy in game.world.enemies)
     shot(game, "belt_twenty_simultaneous_hits")
     print("PASS: all 20 natural arrivals consume valid swings; a separate synchronized "
-          "active-frame proof applies all 20 attacks together, HP 500->100.")
+          "active-frame proof applies all 20 attacks together, 400 damage total.")
 
 
 def check_travel(game):

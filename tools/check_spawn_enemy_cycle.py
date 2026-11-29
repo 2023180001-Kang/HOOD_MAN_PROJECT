@@ -195,11 +195,11 @@ def check_preservation_and_lifecycle(game):
     tap(game, pico2d.SDLK_m)
     assert world.stage.spawn_enemy_stage_index == 0
     world.player.invincible = False
-    world.player.take_damage(500)
+    world.player.take_damage(config.MAX_HP)
     tap(game, pico2d.SDLK_m)
     assert world.stage.spawn_enemy_stage_index == 0
     tap(game, pico2d.SDLK_F5)
-    assert world.stage_index == 0 and world.player.hp == 500
+    assert world.stage_index == 0 and world.player.hp == config.MAX_HP
     assert all(stage.spawn_cycle_index is None and stage.spawn_enemy_stage_index == stage.index
                and stage.spawner.enemy_type is TYPES[stage.index]
                and not stage.enemies and stage.spawner.spawned_count == 0 for stage in world.stages)
@@ -224,7 +224,7 @@ def check_mixed_combat(game):
         tick(game)
         assert all(world.stage.walkable.contains(enemy.x, enemy.ground_y, enemy.boundary_padding)
                    and enemy.hp == enemy.max_hp for enemy in world.enemies)
-    assert world.player.hp == 500 and world.spawner.rng.getstate() == spawn_rng
+    assert world.player.hp == config.MAX_HP and world.spawner.rng.getstate() == spawn_rng
     capture(game, "spawn_cycle_five_types_factory_combat")
     tap(game, pico2d.SDLK_u)
     assert not game.ui.details_visible

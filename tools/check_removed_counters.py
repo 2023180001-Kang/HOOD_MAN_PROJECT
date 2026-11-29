@@ -75,10 +75,10 @@ def check_no_melee_or_bullet_protection(game):
                 push_key(keycode)
                 for _ in range(30):
                     tick(game)
-                    if world.player.hp < 500:
+                    if world.player.hp < config.MAX_HP:
                         break
                 release(game, keycode)
-                assert world.player.hp == 500 - damage and world.player.state == "HIT"
+                assert world.player.hp == config.MAX_HP - damage and world.player.state == "HIT"
                 assert enemy.hp == enemy.max_hp and enemy.jump_height == 0
                 assert len(world.effects) == 1
                 assert world.effects[0].image_name == config.CLUB_HIT_IMAGE
@@ -93,10 +93,10 @@ def check_no_melee_or_bullet_protection(game):
             push_key(keycode)
             for _ in range(90):
                 tick(game)
-                if world.player.hp < 500:
+                if world.player.hp < config.MAX_HP:
                     break
             release(game, keycode)
-            assert (world.player.hp, world.player.state, enemy.hp, enemy.ammo) == (460, "IDLE", 200, 6)
+            assert (world.player.hp, world.player.state, enemy.hp, enemy.ammo) == (config.MAX_HP - 40, "IDLE", 200, 6)
             assert world.effects[-1].image_name == config.CLUB_HIT_IMAGE
             if key == "h":
                 capture(game, f"removed_counters_bullet_{index}")
@@ -134,7 +134,7 @@ def check_a_and_existing_actions(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     release(game, pico2d.SDLK_F5)
-    assert world.player.hp == 500 and world.player.active_move is None and world.time_scale == 1
+    assert world.player.hp == config.MAX_HP and world.player.active_move is None and world.time_scale == 1
     assert not world.controls.held and not world.controls.pressed
     print("PASS: A remains a normal 10-damage strike for all equipment, H/J/K/L cannot cancel "
           "W follow-up wait, and F5 resets without any grip/follow-up state.")

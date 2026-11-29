@@ -72,7 +72,7 @@ class Enemy02LeapTests(unittest.TestCase):
                 elif blocked == "dead":
                     enemy.take_damage(200)
                 else:
-                    player.take_damage(500)
+                    player.take_damage(config.MAX_HP)
                 self.assertFalse(enemy.start_leap(player))
                 self.assertIsNone(enemy.leap_phase)
 
@@ -136,11 +136,11 @@ class Enemy02LeapTests(unittest.TestCase):
                 enemy.update(config.FIXED_DT, player)
                 if enemy.try_hit(player):
                     break
-            self.assertEqual(player.hp, 450)
+            self.assertEqual(player.hp, config.MAX_HP - 50)
             for _ in range(10):
                 enemy.update(config.FIXED_DT, player)
                 self.assertFalse(enemy.try_hit(player))
-            self.assertEqual(player.hp, 450)
+            self.assertEqual(player.hp, config.MAX_HP - 50)
 
     def test_takeoff_targets_latest_player_position_but_air_does_not_home(self):
         player = Player()
@@ -161,7 +161,7 @@ class Enemy02LeapTests(unittest.TestCase):
         for _ in range(30):
             enemy.update(config.FIXED_DT, player)
             self.assertFalse(enemy.try_hit(player))
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
 
     def test_windup_reaim_uses_the_actual_player_position_and_caps_flight_distance(self):
         for target_x in (760, 900, 2400):
@@ -199,7 +199,7 @@ class Enemy02LeapTests(unittest.TestCase):
                 with self.subTest(stage=index, side=side):
                     world, enemy = midair_encounter(index, side)
                     world.step(config.FIXED_DT)
-                    self.assertEqual(world.player.hp, 470)
+                    self.assertEqual(world.player.hp, config.MAX_HP - 30)
                     self.assertEqual((enemy.attack_kind, enemy.animation.row), ("clubs", 4))
                     self.assertTrue(enemy.air_contact_attack and enemy.has_hit)
                     self.assertFalse(enemy.air_contact_pending)
@@ -209,26 +209,26 @@ class Enemy02LeapTests(unittest.TestCase):
                     self.assertEqual(len(world.effects), 1)
                     self.assertEqual(world.effects[0].image_name, config.CLUB_HIT_IMAGE)
                     advance(world, 0.7)
-                    self.assertEqual(world.player.hp, 470)  # No extra hit on landing.
+                    self.assertEqual(world.player.hp, config.MAX_HP - 30)  # No extra hit on landing.
                     self.assertEqual(enemy.jump_height, 0)
 
     def test_midair_normal_hit_respects_invincibility_and_player_attack_priority(self):
         world, enemy = midair_encounter()
         world.player.invincible = True
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertTrue(enemy.has_hit)
         self.assertFalse(world.effects)
         world.player.invincible = False
         advance(world, 0.5)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         for lethal in (False, True):
             world, enemy = midair_encounter()
             enemy.hp = 10 if lethal else 200
             world.player.start_move(MOVES["combat_a"], -1)
             world.player.animation.elapsed = 3 / MOVES["combat_a"].fps
             world.step(config.FIXED_DT)
-            self.assertEqual(world.player.hp, 500)
+            self.assertEqual(world.player.hp, config.MAX_HP)
             self.assertEqual(enemy.hp, 0 if lethal else 190)
             self.assertEqual(enemy.state, "DYING" if lethal else "HIT")
             self.assertFalse(enemy.air_contact_pending)
@@ -246,7 +246,7 @@ class Enemy02LeapTests(unittest.TestCase):
                 world.step(config.FIXED_DT)
                 self.assertTrue(enemy.leaping)
                 self.assertFalse(enemy.air_contact_attack)
-                self.assertEqual(world.player.hp, 500)
+                self.assertEqual(world.player.hp, config.MAX_HP)
 
     def test_swept_air_contact_catches_fast_crossing_without_false_axis_matches(self):
         player, enemy = flying_enemy()
@@ -260,7 +260,7 @@ class Enemy02LeapTests(unittest.TestCase):
         self.assertFalse(bodies_overlap(player, enemy))
         self.assertLess(enemy.x, player.x)
         self.assertTrue(enemy.try_hit(player))
-        self.assertEqual(player.hp, 470)
+        self.assertEqual(player.hp, config.MAX_HP - 30)
         self.assertFalse(enemy.try_hit(player))
         enemy.previous_x, enemy.x = player.x, player.x + 400
         enemy.previous_jump_height, enemy.jump_height = 500, 200
@@ -282,7 +282,7 @@ class Enemy02LeapTests(unittest.TestCase):
                         world.update(1 / fps)
                         if enemy.air_contact_attack:
                             self.assertFalse(bodies_overlap(world.player, enemy))
-                    self.assertEqual(world.player.hp, 470)
+                    self.assertEqual(world.player.hp, config.MAX_HP - 30)
                     outcomes.append((world.player.x, world.player.jump_height, world.player.state,
                                      enemy.x, enemy.jump_height, enemy.state, enemy.attack_kind,
                                      enemy.has_hit, enemy.leap_phase))

@@ -67,10 +67,10 @@ class EnemySpacingTests(unittest.TestCase):
                     world.player.invincible = False
                     ready_all(enemies)
                     world.step(config.FIXED_DT)
-                    self.assertEqual(world.player.hp, 500 - count * config.ENEMY_DAMAGE)
+                    self.assertEqual(world.player.hp, config.MAX_HP - count * config.ENEMY_DAMAGE)
                     self.assertTrue(all(enemy.has_hit for enemy in enemies))
                     advance(world, 0.1)
-                    self.assertEqual(world.player.hp, 500 - count * config.ENEMY_DAMAGE)
+                    self.assertEqual(world.player.hp, config.MAX_HP - count * config.ENEMY_DAMAGE)
 
     def test_both_sides_eight_each_remain_separate_and_all_sixteen_hit_together(self):
         world, left = crowd(8, -1)
@@ -83,7 +83,7 @@ class EnemySpacingTests(unittest.TestCase):
         world.player.invincible = False
         ready_all(world.enemies)
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 180)
+        self.assertEqual(world.player.hp, config.MAX_HP - 320)
         self.assertEqual(len(world.effects), 16)
         self.assertTrue(all(enemy.has_hit for enemy in world.enemies))
 
@@ -178,7 +178,7 @@ class EnemySpacingTests(unittest.TestCase):
                 world.player.invincible = False
                 ready_all(enemies)
                 world.step(config.FIXED_DT)
-                self.assertEqual(world.player.hp, 340)
+                self.assertEqual(world.player.hp, config.MAX_HP - 160)
 
     def test_crowded_wall_landing_does_not_flip_enemies_across_the_player(self):
         world = World()

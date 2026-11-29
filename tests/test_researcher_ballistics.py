@@ -106,7 +106,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
                             self.assertAlmostEqual(bullet.elapsed, duration)
                             self.assertAlmostEqual(bullet.x, origin
                                                    + facing * config.RESEARCHER_BULLET_SPEED * duration)
-                            self.assertEqual((world.player.hp, len(world.stage.drop_items)), (500, 15))
+                            self.assertEqual((world.player.hp, len(world.stage.drop_items)), (config.MAX_HP, 15))
                             self.assertFalse(world.effects)
                             self.assertEqual(world.camera.shake_remaining, 0)
                             self.assertFalse(bullet.update(1, world.player))
@@ -126,7 +126,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
             self.assertFalse(world.projectiles)
             self.assertAlmostEqual(bullet.x, landing_x)
             self.assertAlmostEqual(bullet.elapsed, duration)
-            self.assertEqual((player.hp, player.state), (500, "IDLE"))
+            self.assertEqual((player.hp, player.state), (config.MAX_HP, "IDLE"))
             self.assertFalse(world.effects)
 
     def test_falling_rounds_hit_at_the_actual_curve_height_and_only_once(self):
@@ -140,7 +140,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
                                                 * (1125 + config.RESEARCHER_BULLET_SPEED * 0.6))
                 world.projectiles.append(bullet)
                 world.update_projectiles(straight_time() + 0.62)
-                self.assertEqual((player.hp, player.state), (460, "IDLE"))
+                self.assertEqual((player.hp, player.state), (config.MAX_HP - 40, "IDLE"))
                 self.assertFalse(world.projectiles)
                 self.assertTrue(bullet.falling)
                 self.assertTrue(bullet.spent)
@@ -151,7 +151,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
                 self.assertAlmostEqual(world.effects[0].y, bullet.y)
                 self.assertGreater(world.camera.shake_remaining, 0)
                 self.assertFalse(bullet.update(1, player))
-                self.assertEqual(player.hp, 460)
+                self.assertEqual(player.hp, config.MAX_HP - 40)
 
     def test_falling_rounds_keep_depth_floor_jump_stair_death_and_p_filters(self):
         for facing in (-1, 1):
@@ -165,15 +165,15 @@ class ResearcherBallisticsTests(unittest.TestCase):
                     elif situation == "stair":
                         player.staircase = object()
                     elif situation == "dead":
-                        player.take_damage(500)
+                        player.take_damage(config.MAX_HP)
                     elif situation == "invincible":
                         player.invincible = True
                     depth = 32 if situation == "depth_edge" else 32.01 if situation == "deep" else 0
                     bullet = ResearcherBullet(player.x - facing * 100, player.ground_y + depth,
                                               100, facing, elapsed=straight_time())
                     self.assertEqual(bullet.update(0.2, player), situation == "depth_edge")
-                    self.assertEqual(player.hp, 460 if situation == "depth_edge"
-                                     else 0 if situation == "dead" else 500)
+                    self.assertEqual(player.hp, config.MAX_HP - 40 if situation == "depth_edge"
+                                     else 0 if situation == "dead" else config.MAX_HP)
                     self.assertEqual(bullet.spent, situation in ("depth_edge", "invincible"))
 
     def test_quadratic_sweep_rejects_a_false_hit_on_the_straight_endpoint_chord(self):
@@ -185,7 +185,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
             # At t=.2 the chord is y=364, but the real parabola is y=382.
             # The arc stays above the player's top throughout the x-overlap.
             self.assertFalse(bullet.update(0.4, player))
-            self.assertEqual(player.hp, 500)
+            self.assertEqual(player.hp, config.MAX_HP)
 
     def test_quadratic_sweep_catches_a_real_arc_hit_that_the_endpoint_chord_misses(self):
         for facing in (-1, 1):
@@ -194,7 +194,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
             bullet = ResearcherBullet(player.x - facing * 180, 100, 400, facing,
                                       elapsed=straight_time())
             self.assertTrue(bullet.update(0.4, player))
-            self.assertEqual(player.hp, 460)
+            self.assertEqual(player.hp, config.MAX_HP - 40)
             self.assertGreater(bullet.height, 375)
 
     def test_range_split_keeps_one_shared_clock_for_the_players_depth_sweep(self):
@@ -204,7 +204,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
             player.previous_ground_y, player.ground_y = (300, 100) if toward else (100, 300)
             bullet = ResearcherBullet(300, 100, 83.25, 1)
             self.assertEqual(bullet.update(1.5, player), toward)
-            self.assertEqual(player.hp, 460 if toward else 500)
+            self.assertEqual(player.hp, config.MAX_HP - 40 if toward else config.MAX_HP)
 
     def test_zero_or_negative_time_never_advances_fall_or_sweeps_a_prebirth_position(self):
         player = Player()
@@ -214,7 +214,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
         for dt in (0, -0.2):
             self.assertFalse(bullet.update(dt, player))
             self.assertEqual((bullet.x, bullet.height, bullet.elapsed, bullet.vy), snapshot)
-            self.assertEqual(player.hp, 500)
+            self.assertEqual(player.hp, config.MAX_HP)
 
     def test_fall_uses_common_slow_and_fast_game_time(self):
         for index in (6, 7):
@@ -276,7 +276,7 @@ class ResearcherBallisticsTests(unittest.TestCase):
                 self.assertAlmostEqual(bullet.elapsed, ground_time(height))
                 self.assertAlmostEqual(bullet.x, origin + bullet.facing
                                        * config.RESEARCHER_BULLET_SPEED * ground_time(height))
-                self.assertEqual(player.hp, 500)
+                self.assertEqual(player.hp, config.MAX_HP)
                 self.assertFalse(world.effects)
 
     def test_world_edge_still_cleans_up_falling_rounds_without_ground_effects(self):

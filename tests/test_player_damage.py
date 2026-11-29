@@ -136,7 +136,7 @@ class PlayerDamageTests(unittest.TestCase):
         self.assertEqual(world.player.state, "WALK")
         self.assertIsNone(world.player.attack_box)
         self.assertTrue(world.player.take_damage(20))
-        self.assertEqual(world.player.hp, 480)
+        self.assertEqual(world.player.hp, config.MAX_HP - 20)
         self.assertEqual(world.player.state, "HIT")
 
     def test_attack_misses_behind_outside_reach_and_above_the_hit_area(self):
@@ -174,7 +174,7 @@ class PlayerDamageTests(unittest.TestCase):
         world.step(config.FIXED_DT)
         self.assertEqual(enemy.hp, 190)
         self.assertEqual(enemy.state, "HIT")
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertIsNone(enemy.attack_box)
 
     def test_eight_right_kicks_kill_and_dead_enemy_cannot_block_or_resurrect(self):
@@ -193,7 +193,7 @@ class PlayerDamageTests(unittest.TestCase):
         world.controls.press("right")
         advance(world, 0.8)
         self.assertGreater(world.player.x, enemy.x)
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.step(config.FIXED_DT)
         self.assertEqual(enemy.state, "DEAD")
         self.assertFalse(enemy.knockback_started)

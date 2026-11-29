@@ -253,7 +253,7 @@ class StrongAttackTests(unittest.TestCase):
         for state in ("HIT", "DYING", "DEAD"):
             world, enemy = encounter()
             world.player.invincible = False
-            world.player.take_damage(20 if state == "HIT" else 500)
+            world.player.take_damage(20 if state == "HIT" else config.MAX_HP)
             if state == "DEAD":
                 advance(world, 1)
             for action in STRONG_MOVES:
@@ -312,7 +312,7 @@ class StrongAttackTests(unittest.TestCase):
             enemy.start_attack()
             enemy.animation.elapsed = min(enemy.attack_active_frames) / enemy.attack_fps
             world.step(config.FIXED_DT)
-            self.assertEqual((world.player.hp, enemy.hp, enemy.state), (500, 165, "STRONG_HIT"))
+            self.assertEqual((world.player.hp, enemy.hp, enemy.state), (config.MAX_HP, 165, "STRONG_HIT"))
         for action in STRONG_MOVES:
             results = []
             for fps in (30, 60, 120, 144):

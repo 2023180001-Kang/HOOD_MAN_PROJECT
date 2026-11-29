@@ -71,7 +71,7 @@ def check_input(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     player = game.world.player
-    assert player.hp == 500 and player.state == "IDLE"
+    assert player.hp == config.MAX_HP and player.state == "IDLE"
     assert game.world.elapsed == 0
     push_key(pico2d.SDLK_F5, repeat=True)
     tick(game, 2)
@@ -184,13 +184,13 @@ def check_numeric_spawns(game):
     for key in (pico2d.SDLK_0, pico2d.SDLK_KP_0):
         push_key(key, down=False)
     game.handle_events()
-    game.world.player.take_damage(500)
+    game.world.player.take_damage(config.MAX_HP)
     push_key(pico2d.SDLK_9)
     tick(game)
     assert game.world.stage_index == 0 and game.world.spawner.spawned_count == 7
     push_key(pico2d.SDLK_F5)
     tick(game)
-    assert game.world.stage_index == 0 and game.world.player.hp == 500
+    assert game.world.stage_index == 0 and game.world.player.hp == config.MAX_HP
     assert all(not stage.enemies and stage.spawner.spawned_count == 0 for stage in game.world.stages)
     push_key(pico2d.SDLK_F5, down=False)
     push_key(pico2d.SDLK_9, repeat=True)
@@ -393,7 +393,7 @@ def check_received_damage_and_effects(game):
     game.world = World()
     game.world.enemies = [ready_enemy(config.START_X - 80)]
     tick(game, 7)
-    assert game.world.player.hp == 480 and len(game.world.effects) == 1
+    assert game.world.player.hp == config.MAX_HP - 20 and len(game.world.effects) == 1
     verify_hit_effect_pixels(game, "club_hit_enemy_to_player", config.CLUB_HIT_IMAGE)
     game.world.enemies.clear()
     tick(game, 30)
@@ -406,7 +406,7 @@ def check_received_damage_and_effects(game):
         assert game.world.player.state == "IDLE" and game.world.player.active_move is None
         game.world.enemies = [ready_enemy(game.world.player.x + side * 80, -side)]
         tick(game)
-        assert game.world.player.hp == 480 and game.world.player.state == "HIT"
+        assert game.world.player.hp == config.MAX_HP - 20 and game.world.player.state == "HIT"
         assert len(game.world.effects) == 1 and game.world.camera.shake_remaining > 0
         verify_hit_effect_pixels(game, f"removed_h_hit_{'left' if side < 0 else 'right'}",
                                  config.CLUB_HIT_IMAGE)
@@ -489,7 +489,7 @@ def check_crowd_escape(game):
             push_key(pico2d.SDLK_SPACE)
             for frame in range(120):
                 tick(game)
-                assert game.world.player.hp == 500
+                assert game.world.player.hp == config.MAX_HP
                 assert all(not bodies_overlap(game.world.player, enemy)
                            for enemy in game.world.enemies)
                 assert game.world.player.y + config.PLAYER_HEIGHT < config.SCREEN_HEIGHT
@@ -522,27 +522,27 @@ def check_crowd_damage(game):
                           ready_enemy(config.START_X + 80, -1),
                           ready_enemy(config.START_X + 80, -1)]
     tick(game)
-    assert game.world.player.hp == 420
+    assert game.world.player.hp == config.MAX_HP - 80
     assert all(enemy.has_hit for enemy in game.world.enemies)
     capture(game, "crowd_hit")
     tick(game, 6)
-    assert game.world.player.hp == 420
+    assert game.world.player.hp == config.MAX_HP - 80
 
     game.world = World()
     game.world.enemies = [ready_enemy(config.START_X - 80)]
     tick(game)
-    assert game.world.player.hp == 480
+    assert game.world.player.hp == config.MAX_HP - 20
     tick(game, 12)
     elapsed = game.world.player.animation.elapsed
     assert game.world.player.state == "HIT"
     game.world.enemies.append(ready_enemy(config.START_X + 80, -1))
     tick(game)
-    assert game.world.player.hp == 460
+    assert game.world.player.hp == config.MAX_HP - 40
     assert game.world.player.animation.elapsed > elapsed
     capture(game, "staggered_hit")
     push_key(pico2d.SDLK_F5)
     tick(game)
-    assert game.world.player.hp == 500 and not game.world.enemies
+    assert game.world.player.hp == config.MAX_HP and not game.world.enemies
     push_key(pico2d.SDLK_F5, down=False)
     game.handle_events()
     print("PASS: four enemies deal 80; HIT accepts another enemy's 20 without "
@@ -645,8 +645,9 @@ def check_hp_pixels(game):
     fill_left = config.UI_MARGIN + left * config.UI_SCALE
     fill_top = config.UI_MARGIN + (hp_image.h - bottom - height) * config.UI_SCALE
     fill_width = width * config.UI_SCALE
+    max_hp = game.world.player.max_hp
     shots = {}
-    for hp in (500, 499, 480, 460, 420, 250, 1, 0):
+    for hp in (max_hp, max_hp - 1, max_hp - 20, max_hp - 40, max_hp - 80, max_hp // 2, 1, 0):
         game.world.player.hp = hp
         shots[hp] = capture(game, f"verified_hp_{hp}")
     for hp, image in shots.items():
@@ -654,7 +655,7 @@ def check_hp_pixels(game):
             image.getpixel((x, 68))[2] > image.getpixel((x, 68))[0] + 30
             for x in range(125, 518)
         )
-        assert abs(blue_pixels - 392.25 * hp / 500) <= 2, (hp, blue_pixels)
+        assert abs(blue_pixels - 392.25 * hp / max_hp) <= 2, (hp, blue_pixels)
         if hp < config.MAX_HP:
             depleted = image.crop((
                 ceil(fill_left + fill_width * hp / config.MAX_HP), floor(fill_top),
@@ -662,14 +663,14 @@ def check_hp_pixels(game):
             ))
             leaked_blue = sum(blue > red + 30 for red, _, blue, _ in depleted.get_flattened_data())
             assert leaked_blue == 0, (hp, "blue pixels remain in depleted HP", leaked_blue)
-        assert image.crop((35, 40, 100, 95)).tobytes() == shots[500].crop((35, 40, 100, 95)).tobytes()
-    game.world.player.hp = 250
+        assert image.crop((35, 40, 100, 95)).tobytes() == shots[max_hp].crop((35, 40, 100, 95)).tobytes()
+    game.world.player.hp = max_hp // 2
     game.world.player.x = 100
     game.world.camera.shake()
     game.world.camera.update(0.03, 100)
     shaken = capture(game, "verified_ui_fixed")
-    assert shaken.crop((126, 58, 516, 77)).tobytes() == shots[250].crop((126, 58, 516, 77)).tobytes()
-    print("PASS: rendered HP fill including 499/1/0; no blue remains anywhere in the depleted "
+    assert shaken.crop((126, 58, 516, 77)).tobytes() == shots[max_hp // 2].crop((126, 58, 516, 77)).tobytes()
+    print("PASS: rendered HP fill at both boundaries; no blue remains anywhere in the depleted "
           "region, including its edges; portrait and HUD position unchanged.")
 
 
@@ -686,11 +687,11 @@ def check_hp_damage_trail(game):
     assert full_blue > 390 and not red
     game.world.enemies = [ready_enemy(config.START_X - 80)]
     tick(game)
-    assert game.world.player.hp == 480
+    assert game.world.player.hp == config.MAX_HP - 20
     hit = capture(game, "hp_damage_hit")
     blue, red = bar_pixels(hit)
-    assert abs(blue - full_blue * 480 / 500) <= 2
-    assert abs(len(red) - full_blue * 20 / 500) <= 2
+    assert abs(blue - full_blue * game.world.player.hp / config.MAX_HP) <= 2
+    assert abs(len(red) - full_blue * 20 / config.MAX_HP) <= 2
     assert hit.crop((125, 56, 518, 79)).tobytes() == render_image(game).crop((125, 56, 518, 79)).tobytes()
     game.world.enemies.clear()
     held_frames = floor(config.HP_DAMAGE_HOLD * 60 / 2)
@@ -702,10 +703,10 @@ def check_hp_damage_trail(game):
     assert shrinking_blue == blue and 0 < len(shrinking_red) < len(red)
     game.world.enemies = [ready_enemy(config.START_X + 80, -1)]
     tick(game)
-    assert game.world.player.hp == 460
+    assert game.world.player.hp == config.MAX_HP - 40
     stacked = capture(game, "hp_damage_stacked")
     stacked_blue, stacked_red = bar_pixels(stacked)
-    assert abs(stacked_blue - full_blue * 460 / 500) <= 2
+    assert abs(stacked_blue - full_blue * game.world.player.hp / config.MAX_HP) <= 2
     assert len(stacked_red) > len(shrinking_red) and stacked_red[-1] == shrinking_red[-1]
     game.world.enemies.clear()
     tick(game, ceil((config.HP_DAMAGE_HOLD + config.HP_DAMAGE_DURATION) * 60) + 1)
@@ -720,7 +721,7 @@ def check_hp_damage_trail(game):
     assert game.world.player.hp == 0
     lethal = capture(game, "hp_damage_lethal")
     lethal_blue, lethal_red = bar_pixels(lethal)
-    assert lethal_blue == 0 and abs(len(lethal_red) - full_blue * 20 / 500) <= 2
+    assert lethal_blue == 0 and abs(len(lethal_red) - full_blue * 20 / config.MAX_HP) <= 2
     game.ui.details_visible = False
     hidden = render_image(game)
     assert bar_pixels(hidden) == (lethal_blue, lethal_red)
@@ -729,7 +730,7 @@ def check_hp_damage_trail(game):
     tick(game)
     push_key(pico2d.SDLK_F5, down=False)
     game.handle_events()
-    assert game.world.player.hp == 500
+    assert game.world.player.hp == config.MAX_HP
     assert bar_pixels(capture(game, "hp_damage_restarted")) == (full_blue, [])
     print("PASS: actual enemy hits immediately reduce blue HP and show only the lost segment in red; "
           "the red trail holds briefly, drains, merges consecutive hits, works at zero/hidden HUD, "
@@ -758,7 +759,7 @@ def check_hud_toggle(game):
     with (patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text,
           patch.object(game.assets.damage_font, "draw", wraps=game.assets.damage_font.draw) as damage):
         hidden = capture(game, "hud_details_hidden")
-    assert [call.args[2] for call in text.call_args_list] == ["500 / 500", "P 무적 ON", "Q", "W", "E"]
+    assert [call.args[2] for call in text.call_args_list] == [f"{config.MAX_HP} / {config.MAX_HP}", "P 무적 ON", "Q", "W", "E"]
     assert [call.args[2] for call in damage.call_args_list] == ["-10", "-10"]
     with patch.object(game.ui, "draw_enemy_health"):
         without_enemy_health = render_image(game)
@@ -783,10 +784,10 @@ def check_hud_toggle(game):
     u(False)
     u()
     u(False)
-    world.player.hp = 250
+    world.player.hp = config.MAX_HP // 2
     with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
-        half_hp = capture(game, "hud_hidden_hp_250")
-    assert [call.args[2] for call in text.call_args_list] == ["250 / 500", "P 무적 ON", "Q", "W", "E"]
+        half_hp = capture(game, "hud_hidden_half_hp")
+    assert [call.args[2] for call in text.call_args_list] == [f"{config.MAX_HP // 2} / {config.MAX_HP}", "P 무적 ON", "Q", "W", "E"]
     blue = sum(half_hp.getpixel((x, 68))[2] > half_hp.getpixel((x, 68))[0] + 30
                for x in range(125, 518))
     assert abs(blue - 392.25 / 2) <= 2
@@ -811,12 +812,12 @@ def check_hud_toggle(game):
     release(game, pico2d.SDLK_p)
     with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
         capture(game, "hud_hidden_city")
-    assert [call.args[2] for call in text.call_args_list] == ["250 / 500", "P 무적 OFF", "Q", "W", "E"]
-    world.player.take_damage(500)
+    assert [call.args[2] for call in text.call_args_list] == [f"{config.MAX_HP // 2} / {config.MAX_HP}", "P 무적 OFF", "Q", "W", "E"]
+    world.player.take_damage(config.MAX_HP)
     tick(game, 72)  # Let both death buttons appear on the presentation clock.
     with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
         capture(game, "hud_hidden_death")
-    assert [call.args[2] for call in text.call_args_list] == ["0 / 500", "P 무적 OFF"]
+    assert [call.args[2] for call in text.call_args_list] == [f"0 / {config.MAX_HP}", "P 무적 OFF"]
     u()
     u(False)
     buttons = game.assets.images[config.DEATH_BUTTONS_IMAGE]
@@ -830,7 +831,7 @@ def check_hud_toggle(game):
     tick(game)
     push_key(pico2d.SDLK_F5, down=False)
     game.handle_events()
-    assert not game.ui.details_visible and game.world.player.hp == 500
+    assert not game.ui.details_visible and game.world.player.hp == config.MAX_HP
     assert all(game.assets.images[name] is image for name, image in textures.items())
     capture(game, "hud_hidden_restarted")
     u()

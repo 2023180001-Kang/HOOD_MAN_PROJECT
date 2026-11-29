@@ -46,10 +46,10 @@ class RifleBulletTests(unittest.TestCase):
             player = stationary_player()
             bullet = RifleBullet(player.x - facing * 300, 100, 81, facing)
             self.assertTrue(bullet.update(0.5, player))
-            self.assertEqual((player.hp, player.state), (450, "IDLE"))
+            self.assertEqual((player.hp, player.state), (config.MAX_HP - 50, "IDLE"))
             self.assertTrue(bullet.spent)
             self.assertFalse(bullet.update(1, player))
-            self.assertEqual(player.hp, 450)
+            self.assertEqual(player.hp, config.MAX_HP - 50)
 
     def test_p_invincibility_consumes_the_round_without_damage_and_multiple_rounds_are_independent(self):
         player = stationary_player()
@@ -57,19 +57,19 @@ class RifleBulletTests(unittest.TestCase):
         bullet = RifleBullet(player.x - 100, 100, 81, 1)
         self.assertFalse(bullet.update(0.2, player))
         self.assertTrue(bullet.finished)
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
         player.invincible = False
         for _ in range(2):
             bullet = RifleBullet(player.x - 100, 100, 81, 1)
             self.assertTrue(bullet.update(0.2, player))
-        self.assertEqual(player.hp, 400)
+        self.assertEqual(player.hp, config.MAX_HP - 100)
 
     def test_depth_height_floor_and_dead_player_reject_contact(self):
         for reason in ("depth", "jump", "floor", "dead"):
             with self.subTest(reason=reason):
                 player = stationary_player(height=200 if reason == "jump" else 0)
                 if reason == "dead":
-                    player.take_damage(500)
+                    player.take_damage(config.MAX_HP)
                 bullet = RifleBullet(player.x - 100, 132.01 if reason == "depth" else 100,
                                      81, 1, floor=1 if reason == "floor" else 0)
                 hp = player.hp
@@ -83,26 +83,26 @@ class RifleBulletTests(unittest.TestCase):
         # The bullet passes x=500 early, before the player reaches its depth.
         bullet = RifleBullet(400, 0, 81, 1)
         self.assertFalse(bullet.update(0.5, player))
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
         player = stationary_player(x=500, depth=0)
         player.previous_ground_y, player.ground_y = 40, 0
         bullet = RifleBullet(400, 0, 81, 1)
         self.assertTrue(bullet.update(0.5, player))
-        self.assertEqual(player.hp, 450)
+        self.assertEqual(player.hp, config.MAX_HP - 50)
 
     def test_new_round_does_not_sweep_back_through_the_players_old_position(self):
         player = stationary_player(x=900)
         player.previous_x = 500
         bullet = RifleBullet(500, 100, 81, 1)
         self.assertFalse(bullet.update(0, player))
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
         self.assertFalse(bullet.spent)
 
     def test_expiry_happens_before_a_target_beyond_the_flight_range(self):
         player = stationary_player(x=1500)
         bullet = RifleBullet(100, 100, 81, 1)
         self.assertFalse(bullet.update(3, player))
-        self.assertEqual((player.hp, bullet.x, bullet.elapsed), (500, 1300, 1))
+        self.assertEqual((player.hp, bullet.x, bullet.elapsed), (config.MAX_HP, 1300, 1))
         self.assertTrue(bullet.spent)
 
     def test_world_edges_remove_rounds_and_zero_or_negative_time_does_not_advance_them(self):

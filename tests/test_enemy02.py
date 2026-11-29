@@ -86,11 +86,11 @@ class Enemy02Tests(unittest.TestCase):
             for frame in (3, 4, 5, 6, 7):
                 enemy.animation.elapsed = (frame + 0.05) / enemy.attack_fps
                 self.assertEqual(enemy.try_hit(player), frame == 3)
-                self.assertEqual(player.hp, 470)
+                self.assertEqual(player.hp, config.MAX_HP - 30)
             enemy.start_attack()
             enemy.animation.elapsed = 4.05 / enemy.attack_fps
             self.assertTrue(enemy.try_hit(player))
-            self.assertEqual(player.hp, 440)
+            self.assertEqual(player.hp, config.MAX_HP - 60)
 
     def test_flight_height_and_landing_frames_gate_fifty_damage(self):
         for frame in range(8):
@@ -103,12 +103,12 @@ class Enemy02Tests(unittest.TestCase):
                 self.assertEqual(enemy.y, enemy.ground_y + enemy.jump_height)
                 self.assertEqual(enemy.body.bottom, config.GROUND_Y + enemy.jump_height)
                 self.assertEqual(enemy.try_hit(player), frame in (5, 6))
-                self.assertEqual(player.hp, 450 if frame in (5, 6) else 500)
+                self.assertEqual(player.hp, config.MAX_HP - 50 if frame in (5, 6) else config.MAX_HP)
         player, enemy = at_frame("slam", 5)
         self.assertTrue(enemy.try_hit(player))
         enemy.animation.elapsed = 6.05 / enemy.attack_fps
         self.assertFalse(enemy.try_hit(player))
-        self.assertEqual(player.hp, 450)
+        self.assertEqual(player.hp, config.MAX_HP - 50)
 
     def test_both_attacks_keep_direction_depth_and_airborne_dodge_checks(self):
         for kind, frame in (("clubs", 3), ("slam", 5)):
@@ -134,11 +134,11 @@ class Enemy02Tests(unittest.TestCase):
                                   3 if index % 2 == 0 else 5,
                                   side=-1 if index < 2 else 1)[1] for index in range(4)]
         world.step(config.FIXED_DT)
-        self.assertEqual(world.player.hp, 340)  # 500 - 30 - 50 - 30 - 50.
+        self.assertEqual(world.player.hp, config.MAX_HP - 160)  # Two club hits and two slams.
         self.assertTrue(all(enemy.has_hit for enemy in world.enemies))
         self.assertEqual(len(world.effects), 4)
         advance(world, 0.1)
-        self.assertEqual(world.player.hp, 340)
+        self.assertEqual(world.player.hp, config.MAX_HP - 160)
 
     def test_interruptions_end_damage_and_fall_instead_of_leaving_a_floating_enemy(self):
         for interruption in ("hit", "death", "knockback", "player_death", "car"):
@@ -151,7 +151,7 @@ class Enemy02Tests(unittest.TestCase):
                 elif interruption == "knockback":
                     enemy.knockback(player.x, player.ground_y)
                 elif interruption == "player_death":
-                    player.take_damage(500)
+                    player.take_damage(config.MAX_HP)
                 else:
                     enemy.hit_by_car(1)
                 enemy.cooldown = 10  # Inspect the cancellation without another attack.

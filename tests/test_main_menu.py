@@ -284,7 +284,7 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertGreater(draw.call_count, 2.5 * config.TARGET_FPS)
         update.assert_not_called()
         self.assertIsNot(world.player, player)
-        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, 500, "IDLE"))
+        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, config.MAX_HP, "IDLE"))
         self.assertFalse(world.stage_loading)
         self.assertEqual(len(world.enemies), 4)
         self.assertTrue(all(not stage.enemies for stage in world.stages[1:]))

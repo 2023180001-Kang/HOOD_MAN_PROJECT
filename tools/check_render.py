@@ -68,13 +68,13 @@ def main():
         capture(game, "hit")
         game.world.enemies.clear()
         game.world.camera.update(1, game.world.player.x)
-        for hp in (500, 480, 250, 0):
+        for hp in (config.MAX_HP, config.MAX_HP - 20, config.MAX_HP // 2, 0):
             game.world.player.hp = hp
             capture(game, f"hp_{hp}")
         game.world = World()
         game.world.enemies = [Enemy(config.START_X - 80),
                               Enemy(config.START_X + 80, facing=-1)]
-        game.world.player.take_damage(500)
+        game.world.player.take_damage(config.MAX_HP)
         for _ in range(24):
             game.update(1 / 60)
         capture(game, "dying")

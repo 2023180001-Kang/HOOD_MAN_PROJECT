@@ -188,7 +188,7 @@ def check_round_trip_and_last_exit(game):
     capture(game, "boss_last_boundary")
     push_key(pico2d.SDLK_F5)
     tick(game)
-    assert game.world.stage_index == 0 and game.world.player.hp == 500
+    assert game.world.stage_index == 0 and game.world.player.hp == config.MAX_HP
     assert all(not stage.arrows_visible and not stage.enemies for stage in game.world.stages)
     for key in (pico2d.SDLK_F5, pico2d.SDLK_RIGHT, pico2d.SDLK_LSHIFT, pico2d.SDLK_n):
         push_key(key, down=False)
@@ -304,7 +304,7 @@ def check_city_loading(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     assert not game.world.stage_loading and game.world.stage_loading_remaining == 0
-    assert game.world.stage_index == 0 and game.world.player.hp == 500
+    assert game.world.stage_index == 0 and game.world.player.hp == config.MAX_HP
     assert len(game.world.enemies) == config.STAGE_ENCOUNTER_SIZE
     assert all(not stage.enemies for stage in game.world.stages[1:])
     assert all(not stage.arrows_visible for stage in game.world.stages)

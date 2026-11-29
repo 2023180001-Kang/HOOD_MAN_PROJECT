@@ -437,7 +437,7 @@ class BagUIFlowTests(unittest.TestCase):
         update.assert_not_called()
         reset.assert_called_once_with(stage_index=0)
         self.assertIsNot(world.player, player)
-        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, 500, "IDLE"))
+        self.assertEqual((world.stage_index, world.player.hp, world.player.state), (0, config.MAX_HP, "IDLE"))
         self.assertFalse(world.controls.held)
         self.assertFalse(world.controls.pressed)
 

@@ -49,7 +49,7 @@ class FinalBossTests(unittest.TestCase):
         self.assertIsInstance(boss, FinalBoss)
         self.assertEqual((boss.animation.row, boss.hp), (6, 400))
         advance(world, 7)
-        self.assertEqual((world.player.hp, boss.ammo, boss.reserve_magazines), (100, 0, 0))
+        self.assertEqual((world.player.hp, boss.ammo, boss.reserve_magazines), (config.MAX_HP - 400, 0, 0))
 
     def test_two_magazines_fire_in_locked_lanes_with_one_reload_then_melee(self):
         for facing in (-1, 1):

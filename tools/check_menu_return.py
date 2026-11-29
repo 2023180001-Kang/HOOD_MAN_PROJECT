@@ -58,7 +58,7 @@ def check_return_states(game):
             enter_kick_wait(world)
             assert world.time_scale == config.AIR_KICK_TIME_SCALE
         elif scenario in ("dying", "dead"):
-            player.take_damage(500)
+            player.take_damage(config.MAX_HP)
             if scenario == "dead":
                 player.animation.set_state("DEAD")
         elif scenario == "loading":
@@ -121,7 +121,7 @@ def check_return_states(game):
             visits += 1
             assert visits == 1, "Holding Escape bounced the new game back to the menu"
             show()
-            assert (world.stage_index, world.player.hp, world.player.state) == (0, 500, "IDLE")
+            assert (world.stage_index, world.player.hp, world.player.state) == (0, config.MAX_HP, "IDLE")
             assert world.time_scale == 1 and not world.stage_loading
             assert not world.controls.held and not world.controls.pressed
             # Both native repeat and duplicate KEYDOWN must remain ignored
@@ -142,7 +142,7 @@ def check_return_states(game):
         assert update.call_count == 2 and update.call_args_list[0].args[0] < 0.05
         reset.assert_called_once_with(stage_index=0)
         assert world.player is not player and world.player.jump_count == 0
-        assert world.stage_index == 0 and world.player.hp == 500
+        assert world.stage_index == 0 and world.player.hp == config.MAX_HP
         assert all(not stage.enemies and len(stage.drop_items) == 15 for stage in world.stages)
         assert game.ui.details_visible and not world.controls.held and not world.controls.pressed
         assert all(game.assets.images[name] is image for name, image in textures.items())

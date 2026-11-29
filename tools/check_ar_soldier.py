@@ -280,8 +280,8 @@ def check_hits(game):
     for index in (10, 11):
         for side in (-1, 1):
             world, enemy = encounter(game, index, side, protected=False)
-            wait(game, lambda: world.player.hp < 500)
-            assert world.player.hp == 450 and world.player.state == "IDLE"
+            wait(game, lambda: world.player.hp < config.MAX_HP)
+            assert world.player.hp == config.MAX_HP - 50 and world.player.state == "IDLE"
             assert len(world.effects) == 1 and world.effects[0].image_name == config.CLUB_HIT_IMAGE
             assert world.camera.shake_remaining > 0
             capture(game, f"ar_impact_{index}_{side}")

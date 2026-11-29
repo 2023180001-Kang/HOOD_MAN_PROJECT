@@ -139,7 +139,7 @@ class BeltScrollTests(unittest.TestCase):
                 if state == "attack":
                     world.controls.press("combat_s")
                 else:
-                    world.player.take_damage(20 if state == "hit" else 500)
+                    world.player.take_damage(20 if state == "hit" else config.MAX_HP)
                 point = world.player.x, world.player.ground_y
                 world.step(config.FIXED_DT)
                 self.assertEqual((world.player.x, world.player.ground_y), point)
@@ -177,7 +177,7 @@ class BeltScrollTests(unittest.TestCase):
                     self.assertEqual(enemy.hp, 190 if expected else 200)
                     ready([enemy])
                     self.assertEqual(enemy.try_hit(player), expected)
-                    self.assertEqual(player.hp, 480 if expected else 500)
+                    self.assertEqual(player.hp, config.MAX_HP - 20 if expected else config.MAX_HP)
 
     def test_depth_miss_does_not_consume_player_target_or_enemy_swing(self):
         player = Player()
@@ -304,7 +304,7 @@ class BeltScrollTests(unittest.TestCase):
             world.player.invincible = False
             ready(world.enemies)
             world.step(config.FIXED_DT)
-            self.assertEqual(world.player.hp, 100)
+            self.assertEqual(world.player.hp, config.MAX_HP - 400)
             self.assertTrue(all(enemy.has_hit for enemy in world.enemies))
 
     def test_valid_corner_arrivals_never_teleport_the_player_or_attacking_enemies(self):

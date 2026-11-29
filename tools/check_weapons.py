@@ -113,7 +113,7 @@ def check_hit_recovery(game):
             player.facing = facing
             world.enemies = [ready_enemy(player.x - 80)]
             tick(game)
-            assert (player.hp, player.state, player.weapon) == (480, "HIT", kind)
+            assert (player.hp, player.state, player.weapon) == (config.MAX_HP - 20, "HIT", kind)
             assert (player.sprite_image, player.sprite_row) == (name, config.WEAPON_POSE_ROWS[kind]["HIT"])
             frames = {player.animation.frame}
             for frame in range(15):
@@ -122,7 +122,7 @@ def check_hit_recovery(game):
                     world.enemies.append(ready_enemy(player.x + 80, -1))
                 tick(game)
                 if frame == 5:
-                    assert player.hp == 460 and player.animation.elapsed > elapsed
+                    assert player.hp == config.MAX_HP - 40 and player.animation.elapsed > elapsed
                     capture(game, f"weapon_{kind}_quick_hit_{facing}")
                 if player.state != "HIT":
                     break
@@ -130,7 +130,7 @@ def check_hit_recovery(game):
                 assert (player.sprite_image, player.sprite_row) == (name, config.WEAPON_POSE_ROWS[kind]["HIT"])
                 render_image(game)
             assert frames == set(range(8)), (kind, facing, frames)
-            assert (player.state, player.weapon, player.facing, player.hp) == ("IDLE", kind, facing, 460)
+            assert (player.state, player.weapon, player.facing, player.hp) == ("IDLE", kind, facing, config.MAX_HP - 40)
             assert (frame + 1) / 60 <= 0.25
             assert (player.sprite_image, player.sprite_row) == (name, 1)
             texture = game.assets.images[name]
@@ -147,7 +147,7 @@ def check_hit_recovery(game):
             assert player.state == "DEAD"
     print("PASS: SDL G pickup + real enemy hits for both weapons/facings: all 8 HIT poses "
           "play in about 0.2s before the exact equipped IDLE returns; staggered hits deal "
-          "500->480->460 without restarting recovery, and lethal hits stay in death states.")
+          "20 damage each without restarting recovery, and lethal hits stay in death states.")
 
 
 def check_air_drop_and_lifetime(game):
@@ -173,7 +173,7 @@ def check_air_drop_and_lifetime(game):
         tap(game, pico2d.SDLK_u)
         with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
             capture(game, f"weapon_{kind}_prompt_with_help_hidden")
-        assert [call.args[2] for call in text.call_args_list] == ["G", "G", "500 / 500", "P 무적 OFF", "Q", "W", "E"]
+        assert [call.args[2] for call in text.call_args_list] == ["G", "G", f"{config.MAX_HP} / {config.MAX_HP}", "P 무적 OFF", "Q", "W", "E"]
         original_x = world.player.x
         world.player.x = item.x + config.WEAPON_PICKUP_RANGE + 1
         with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:

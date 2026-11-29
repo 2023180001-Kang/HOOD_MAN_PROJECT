@@ -48,14 +48,14 @@ class CrowdEscapeTests(unittest.TestCase):
                 world = World()
                 player = world.player
                 melee_group(world)
-                self.assertEqual((player.hp, player.state), (420, "HIT"))
+                self.assertEqual((player.hp, player.state), (config.MAX_HP - 80, "HIT"))
                 for key in sequence[:3]:
                     tap_keys(world, key)
                     tick(world, 10)
                 self.assertFalse(player.crowd_escape.active)
                 world.controls.press(sequence[-1])
                 tick(world)
-                self.assertEqual((player.hp, player.state), (420, "WALK"))
+                self.assertEqual((player.hp, player.state), (config.MAX_HP - 80, "WALK"))
                 tick(world, 75)
                 direction = 1 if sequence[-1] == "right" else -1
                 self.assertGreater((player.x - config.START_X) * direction, 100)
@@ -70,7 +70,7 @@ class CrowdEscapeTests(unittest.TestCase):
             shooter.take_damage(shooter.hp)  # The emitted round keeps its source.
         self.assertFalse(world.player.crowd_escape.ready)
         tick(world, 45)
-        self.assertEqual(world.player.hp, 370)
+        self.assertEqual(world.player.hp, config.MAX_HP - 130)
         tap_keys(world, *RIGHT_FIRST)  # Four distinct keydown edges in a single event batch.
         self.assertTrue(world.player.crowd_escape.active)
 
@@ -82,7 +82,7 @@ class CrowdEscapeTests(unittest.TestCase):
             fire_at_player(world, rifleman)
         world.enemies.append(Enemy(world.player.x + 600))
         tick(world, 30)
-        self.assertEqual(world.player.hp, 260)
+        self.assertEqual(world.player.hp, config.MAX_HP - 240)
         tap_keys(world, *LEFT_FIRST)
         self.assertFalse(world.player.crowd_escape.active)
 
@@ -94,14 +94,14 @@ class CrowdEscapeTests(unittest.TestCase):
         for shooter in shooters:
             fire_at_player(world, shooter)
         tick(world, 45)
-        self.assertEqual(player.hp, 500)
+        self.assertEqual(player.hp, config.MAX_HP)
         self.assertFalse(player.crowd_escape.ready)
         player.invincible = False
         shooters[-1].ground_y += 80
         for shooter in shooters:
             fire_at_player(world, shooter)
         tick(world, 45)
-        self.assertEqual(player.hp, 380)
+        self.assertEqual(player.hp, config.MAX_HP - 120)
         self.assertFalse(player.crowd_escape.ready)
         shooters[-1].ground_y = player.ground_y
         fire_at_player(world, shooters[-1])
@@ -158,7 +158,7 @@ class CrowdEscapeTests(unittest.TestCase):
         bullet = fire_at_player(world, ARSoldier(player.x - 200, 1))
         tick(world, 20)
         self.assertTrue(world.enemies[0].has_hit and bullet.spent)
-        self.assertEqual((player.hp, bullet.impact_damage), (420, 0))
+        self.assertEqual((player.hp, bullet.impact_damage), (config.MAX_HP - 80, 0))
         world.enemies.clear()
         tap_keys(world, *LEFT_FIRST)
         tick(world, 98)
@@ -166,7 +166,7 @@ class CrowdEscapeTests(unittest.TestCase):
         world.enemies.append(attacking_enemy(player.x - 80))
         tick(world)
         self.assertFalse(player.crowd_escape.active)
-        self.assertEqual(player.hp, 400)
+        self.assertEqual(player.hp, config.MAX_HP - 100)
         self.assertFalse(player.crowd_escape.ready)
 
     def test_restart_stage_change_and_lethal_hits_discard_escape_opportunity(self):

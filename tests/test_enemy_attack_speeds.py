@@ -56,7 +56,7 @@ class EnemyAttackSpeedTests(unittest.TestCase):
                 if enemy.state == "ATTACK" and enemy.has_hit and not old_hit:
                     hits.append(world.elapsed)
             self.assertGreaterEqual(len(starts), 3)
-            self.assertEqual(world.player.hp, 500 - len(hits) * config.ENEMY_DAMAGE)
+            self.assertEqual(world.player.hp, config.MAX_HP - len(hits) * config.ENEMY_DAMAGE)
             for first, second in zip(starts, starts[1:]):
                 self.assertGreaterEqual(second - first + 1e-9, enemy.attack_interval)
                 self.assertLess(second - first, enemy.attack_interval + 2 * config.FIXED_DT)

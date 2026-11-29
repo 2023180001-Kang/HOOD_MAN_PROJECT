@@ -242,18 +242,18 @@ def check_shield_attack(game):
                     if enemy.has_hit:
                         break
                 assert enemy.has_hit and enemy.animation.row == 5
-                assert world.player.hp == (500 if protected else 460)
+                assert world.player.hp == (config.MAX_HP if protected else config.MAX_HP - 40)
                 assert len(world.effects) == (0 if protected else 1)
                 if not protected:
                     assert world.effects[0].image_name == config.CLUB_HIT_IMAGE
                     assert world.player.state == "HIT" and world.camera.shake_remaining > 0
                     capture(game, f"shield_swing_lab_{index - 7}_{side}")
                 tick(game, 6)
-                assert world.player.hp == (500 if protected else 460)
+                assert world.player.hp == (config.MAX_HP if protected else config.MAX_HP - 40)
             world, enemy = encounter(game, side, index=index, guarded=True)
             world.player.invincible = False
             tick(game, 30)
-            assert enemy.guarding and world.player.hp == 500 and not world.effects
+            assert enemy.guarding and world.player.hp == config.MAX_HP and not world.effects
     print("PASS: both labs/facings, row-5 shield swings hit for 40 exactly once with HIT/effect/shake; "
           "SDL P blocks without feedback, row-4 defense never deals attack damage.")
 
@@ -332,7 +332,7 @@ def check_natural_combat(game):
                 actions[enemy].add(enemy.state)
                 assert world.stage.walkable.contains(enemy.x, enemy.ground_y, 88)
         assert all("ATTACK" in states and "GUARD" not in states for states in actions.values()), actions
-        assert all(enemy.hp == 400 for enemy in world.enemies) and world.player.hp == 500
+        assert all(enemy.hp == 400 for enemy in world.enemies) and world.player.hp == config.MAX_HP
         assert world.spawner.rng.getstate() == spawn_state
         capture(game, f"shield_lab_{index - 7}_natural_combat")
     start = perf_counter()

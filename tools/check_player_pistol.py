@@ -221,7 +221,7 @@ def check_seven_shots_reload_and_hits(game):
                 tick(game, 17)
                 assert [target.hp for target in targets] == [500 - (shot + 1) * 70] * 2
                 assert [number.damage for number in world.damage_numbers[-2:]] == [70, 70]
-                assert player.hp == 500
+                assert player.hp == config.MAX_HP
                 if shot == 0:
                     capture(game, f"pistol_hit_{side}")
                 tick(game, 5)

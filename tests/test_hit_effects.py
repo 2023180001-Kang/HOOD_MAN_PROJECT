@@ -51,7 +51,7 @@ class HitEffectTests(unittest.TestCase):
             world = World()
             striker(world, side)
             world.step(config.FIXED_DT)
-            self.assertEqual(world.player.hp, 480)
+            self.assertEqual(world.player.hp, config.MAX_HP - 20)
             self.assertEqual(len(world.effects), 1)
             self.assertEqual(world.effects[0].facing, -side)
             self.assertEqual(world.effects[0].image_name, config.CLUB_HIT_IMAGE)
@@ -78,7 +78,7 @@ class HitEffectTests(unittest.TestCase):
         world.player.start_move(MOVES["combat_a"], 1)
         world.player.animation.elapsed = 3 / MOVES["combat_a"].fps
         world.step(config.FIXED_DT)
-        self.assertEqual((victim.hp, world.player.hp), (190, 480))
+        self.assertEqual((victim.hp, world.player.hp), (190, config.MAX_HP - 20))
         self.assertEqual(len(world.effects), 2)
         self.assertEqual([effect.image_name for effect in world.effects],
                          [config.PUNCH_KICK_HIT_IMAGE, config.CLUB_HIT_IMAGE])
@@ -124,7 +124,7 @@ class HitEffectTests(unittest.TestCase):
         world.update(1 / 60)
         self.assertEqual(world.effects, [])
         self.assertIsNone(world.player.active_move)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertEqual(world.player.vx, 0)
         self.assertEqual(world.player.x, config.START_X)
         self.assertEqual(world.enemies, [])
@@ -148,14 +148,14 @@ class HitEffectTests(unittest.TestCase):
 
     def test_new_enemy_club_swings_and_leap_landings_use_the_club_sheet(self):
         for side in (-1, 1):
-            for kind, frame, hp in (("clubs", 2, 470), ("slam", 4, 450)):
+            for kind, frame, damage in (("clubs", 2, 30), ("slam", 4, 50)):
                 with self.subTest(side=side, kind=kind):
                     world = World()
                     world.stage_index = 3
                     _, enemy = at_frame(kind, frame, side=side)
                     world.enemies = [enemy]
                     advance(world, 0.12, fps=120)
-                    self.assertEqual(world.player.hp, hp)
+                    self.assertEqual(world.player.hp, config.MAX_HP - damage)
                     self.assertEqual(len(world.effects), 1)
                     self.assertEqual(world.effects[0].image_name, config.CLUB_HIT_IMAGE)
                     self.assertEqual(world.effects[0].facing, -side)

@@ -233,7 +233,7 @@ class SpawnEnemyCycleTests(unittest.TestCase):
         for index in range(len(NATIVE_TYPES)):
             world.select_stage(index)
             world.stage.cycle_spawn_enemy_type()
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         press(world, "cycle_spawn_enemy")
         self.assertEqual(world.stage.spawn_enemy_stage_index, 0)
         self.assertNotIn("cycle_spawn_enemy", world.controls.pressed)
@@ -332,7 +332,7 @@ class SpawnEnemyCycleTests(unittest.TestCase):
             with patch("pico2d.draw_rectangle"):
                 ui.draw(assets, world)
             self.assertEqual([call.args[2] for call in assets.font.draw.call_args_list],
-                             ["500 / 500", label, "Q", "W", "E"])
+                             [f"{config.MAX_HP} / {config.MAX_HP}", label, "Q", "W", "E"])
 
 
 if __name__ == "__main__":

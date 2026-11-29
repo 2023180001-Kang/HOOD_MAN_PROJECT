@@ -97,7 +97,7 @@ class EnemyDespawnTests(unittest.TestCase):
     def test_corpses_continue_to_fade_after_the_player_dies(self):
         world = World()
         enemy = fallen_enemy(world)
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         advance(world, 4)
         self.assertEqual(world.player.state, "DEAD")
         self.assertTrue(enemy.faded_out)

@@ -155,7 +155,7 @@ class PlayerActionTests(unittest.TestCase):
                 world = World()
                 world.controls.press("combat_a")
                 world.update(config.FIXED_DT)
-                world.player.take_damage(20 if state == "HIT" else 500)
+                world.player.take_damage(20 if state == "HIT" else config.MAX_HP)
                 if state == "DEAD":
                     advance(world, 1)
                 for key in MOVES:
@@ -190,7 +190,7 @@ class PlayerActionTests(unittest.TestCase):
         self.assertIsNone(world.player.active_move)
         self.assertEqual(world.player.state, "HIT")
         self.assertEqual(world.player.sprite_image, config.PLAYER_IMAGE)
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         self.assertEqual(world.player.state, "DYING")
         self.assertEqual(world.player.animation.row, 5)
 
@@ -221,7 +221,7 @@ class PlayerActionTests(unittest.TestCase):
         self.assertIsNone(world.player.active_move)
         self.assertEqual(world.player.hit_enemies, set())
         self.assertEqual(world.player.state, "IDLE")
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
 
 
 if __name__ == "__main__":

@@ -317,7 +317,7 @@ class WeaponLeapTests(unittest.TestCase):
                             world.step(config.FIXED_DT)
                         if cause in ("hit", "death"):
                             player.invincible = False
-                            player.take_damage(20 if cause == "hit" else 500)
+                            player.take_damage(20 if cause == "hit" else config.MAX_HP)
                         elif cause == "drop":
                             tap(world.controls, "weapon_interact")
                         elif cause == "attack":

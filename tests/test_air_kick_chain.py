@@ -113,7 +113,7 @@ class AirKickChainTests(unittest.TestCase):
                 player = world.player
                 if cause in ("hit", "death"):
                     player.invincible = False
-                    player.take_damage(20 if cause == "hit" else 500)
+                    player.take_damage(20 if cause == "hit" else config.MAX_HP)
                 elif cause == "car":
                     player.hit_by_car(1)
                 elif cause == "drop":

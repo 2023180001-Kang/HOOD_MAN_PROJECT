@@ -316,7 +316,7 @@ class CityStageTests(unittest.TestCase):
         self.assertIsNone(world.pending_stage_index)
         self.assertEqual(world.stage_loading_remaining, 0)
         self.assertEqual(world.stage_index, 0)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertEqual(world.player.x, config.START_X)
         for stage in world.stages:
             self.assertFalse(stage.arrows_visible)

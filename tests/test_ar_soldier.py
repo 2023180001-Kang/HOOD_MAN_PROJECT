@@ -91,7 +91,7 @@ class ARSoldierTests(unittest.TestCase):
                 self.assertEqual(enemy.aiming, allowed)
                 self.assertIsNone(enemy.attack_box)
                 self.assertFalse(enemy.try_hit(player))
-                self.assertEqual(player.hp, 500)
+                self.assertEqual(player.hp, config.MAX_HP)
 
     def test_half_second_warning_precedes_the_first_round_at_every_attack_speed(self):
         for index in (10, 11):
@@ -594,14 +594,14 @@ class ARSoldierTests(unittest.TestCase):
                 world, enemy = encounter(index, side, invincible=False)
                 for _ in range(180):
                     world.step(config.FIXED_DT)
-                    if world.player.hp < 500:
+                    if world.player.hp < config.MAX_HP:
                         break
-                self.assertEqual((world.player.hp, world.player.state), (450, "IDLE"))
+                self.assertEqual((world.player.hp, world.player.state), (config.MAX_HP - 50, "IDLE"))
                 self.assertLess(enemy.ammo, 19)  # Further rounds are already in flight.
                 self.assertEqual([effect.image_name for effect in world.effects], [config.CLUB_HIT_IMAGE])
                 self.assertGreater(world.camera.shake_remaining, 0)
                 advance(world, 0.1)
-                self.assertEqual(world.player.hp, 400)
+                self.assertEqual(world.player.hp, config.MAX_HP - 100)
 
     def test_player_basic_weapon_and_strong_hits_use_own_fifth_row_and_existing_feedback(self):
         for weapon in (None, *config.WEAPON_POSE_IMAGES):

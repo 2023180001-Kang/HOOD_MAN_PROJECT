@@ -196,7 +196,7 @@ class StageTests(unittest.TestCase):
             tap(world.controls, "spawn_2")
             world.step(config.FIXED_DT)
         world.stage.arrows_visible = False
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         tap(world.controls, "stage_exits")
         world.step(config.FIXED_DT)
         self.assertFalse(world.stage.arrows_visible)

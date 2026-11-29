@@ -126,7 +126,7 @@ class ResearcherAimTests(unittest.TestCase):
         enemy.update(config.FIXED_DT, world.player)
         self.assertEqual(enemy.aim_remaining, 0.5)
         world.player.invincible = False
-        world.player.take_damage(500)
+        world.player.take_damage(config.MAX_HP)
         world.handle_death()
         self.assertEqual(enemy.aim_remaining, 0)
         self.assertIsNone(enemy.aim_line)
@@ -181,7 +181,7 @@ class ResearcherAimTests(unittest.TestCase):
         self.assertEqual(world.projectiles[0].y, warning[1])
         enemy.cooldown = 100
         advance(world, 0.4)
-        self.assertEqual(world.player.hp, 500)
+        self.assertEqual(world.player.hp, config.MAX_HP)
         self.assertFalse(world.effects)
 
     def test_world_space_red_dots_follow_the_camera_and_are_culled_offscreen(self):

@@ -143,7 +143,7 @@ def check_bag_pixels_and_navigation(game):
         reset.assert_not_called()
         update.assert_not_called()
     assert game.world is world and world.player is player
-    assert (world.elapsed, world.stage_index, player.hp, player.state) == (0, 0, 500, "IDLE")
+    assert (world.elapsed, world.stage_index, player.hp, player.state) == (0, 0, config.MAX_HP, "IDLE")
     assert all(game.assets.images[name] is image for name, image in textures.items())
     print("PASS: new bag background is pixel-identical except the idle preview, arrow and six item icons; "
           "old background is not loaded, each icon stays in its padded slot, "
@@ -395,7 +395,7 @@ def check_bag_wait_return_and_start(game):
     update.assert_not_called()
     reset.assert_called_once_with(stage_index=0)
     assert world.player is not player
-    assert (world.stage_index, world.player.hp, world.player.state, world.elapsed) == (0, 500, "IDLE", 0)
+    assert (world.stage_index, world.player.hp, world.player.state, world.elapsed) == (0, config.MAX_HP, "IDLE", 0)
     assert all(not stage.enemies and len(stage.drop_items) == 15 for stage in world.stages)
     assert not world.controls.held and not world.controls.pressed and game.ui.details_visible
     capture(game, "bag_ui_started_after_return")
@@ -406,7 +406,7 @@ def check_bag_wait_return_and_start(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     release(game, pico2d.SDLK_F5)
-    assert (world.stage_index, world.player.hp, world.player.state) == (0, 500, "IDLE")
+    assert (world.stage_index, world.player.hp, world.player.state) == (0, config.MAX_HP, "IDLE")
     assert all(game.assets.images[name] is image for name, image in textures.items())
     print(f"PASS: actual world stayed frozen while all eight idle frames animated for {seconds:.3f}s; "
           "back returns to menu without starting, only a fresh start click resets stage 1, "

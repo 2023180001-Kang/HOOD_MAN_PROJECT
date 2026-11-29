@@ -198,7 +198,7 @@ def check_wait_start_and_restart(game):
     reset.assert_called_once_with(stage_index=0)
     assert world.player is not old_player
     assert (world.stage_index, world.stage.image_name, world.player.hp, world.player.state) == (
-        0, config.STAGE_IMAGE, 500, "IDLE",
+        0, config.STAGE_IMAGE, config.MAX_HP, "IDLE",
     )
     assert not world.stage_loading and world.elapsed == 0
     assert not world.controls.held and not world.controls.pressed
@@ -223,7 +223,7 @@ def check_wait_start_and_restart(game):
     release(game, pico2d.SDLK_SPACE)
     push_key(pico2d.SDLK_F5)
     tick(game)
-    assert (world.stage_index, world.player.hp, world.player.state) == (0, 500, "IDLE")
+    assert (world.stage_index, world.player.hp, world.player.state) == (0, config.MAX_HP, "IDLE")
     player = world.player
     push_key(pico2d.SDLK_F5, repeat=True)
     tick(game)

@@ -56,7 +56,7 @@ class SwordEnemyTests(unittest.TestCase):
             if enemy.state != "ATTACK":
                 break
             self.assertEqual((enemy.sprite_image, enemy.animation.row), (config.SWORD_ENEMY_IMAGE, 4))
-        self.assertEqual(world.player.hp, 470)
+        self.assertEqual(world.player.hp, config.MAX_HP - 30)
 
     def test_fifth_row_reaches_double_jump_height_and_hits_only_on_landing(self):
         for side in (-1, 1):
@@ -97,8 +97,8 @@ class SwordEnemyTests(unittest.TestCase):
                         break
                 self.assertTrue(enemy.air_contact_attack and enemy.has_hit)
                 self.assertGreater(min(player.jump_height, enemy.jump_height), 0)
-                self.assertEqual((enemy.attack_kind, enemy.animation.row, player.hp), ("slash", 4, 470))
+                self.assertEqual((enemy.attack_kind, enemy.animation.row, player.hp), ("slash", 4, config.MAX_HP - 30))
                 self.assertIsNone(enemy.leap_phase)
                 for _ in range(84):
                     world.step(config.FIXED_DT)
-                self.assertEqual((enemy.jump_height, player.hp), (0, 470))
+                self.assertEqual((enemy.jump_height, player.hp), (0, config.MAX_HP - 30))

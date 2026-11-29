@@ -360,7 +360,7 @@ def check_dodges_and_invincibility(game):
         tick(game, 20)
         if action != "invincible":
             release(game, key)
-        assert world.player.hp == 500 and not world.effects
+        assert world.player.hp == config.MAX_HP and not world.effects
         capture(game, f"researcher_dodge_{action}")
     world, enemy = encounter(game)
     world.player.hp = 20
@@ -441,7 +441,7 @@ def check_ballistic_flight(game):
                     / config.RESEARCHER_BULLET_GRAVITY)
                 assert abs(bullet.elapsed - expected_time) < 1e-8
                 assert bullet.height == config.RESEARCHER_BULLET_HALF_HEIGHT
-                assert player.hp == 500 and not world.effects and world.camera.shake_remaining == 0
+                assert player.hp == config.MAX_HP and not world.effects and world.camera.shake_remaining == 0
                 assert len(world.stage.drop_items) == 15
                 world.camera.x = view_x
                 with patch.object(game.assets, "draw_projectile", wraps=game.assets.draw_projectile) as draw:
@@ -475,7 +475,7 @@ def check_ballistic_hits_and_pause(game):
                     release(game, pico2d.SDLK_p)
                 wait(game, lambda: not world.projectiles)
                 assert bullet.falling and bullet.spent
-                assert player.hp == (500 if invincible else 460)
+                assert player.hp == (config.MAX_HP if invincible else config.MAX_HP - 40)
                 assert len(world.effects) == (0 if invincible else 1)
                 if not invincible:
                     assert player.state == "IDLE" and world.effects[0].image_name == config.CLUB_HIT_IMAGE
@@ -529,7 +529,7 @@ def check_restart(game):
     push_key(pico2d.SDLK_F5)
     tick(game)
     release(game, pico2d.SDLK_F5)
-    assert world.stage_index == 0 and world.player.hp == 500
+    assert world.stage_index == 0 and world.player.hp == config.MAX_HP
     assert all(not stage.enemies and not stage.projectiles for stage in world.stages)
     world.select_stage(7)
     push_key(pico2d.SDLK_1)

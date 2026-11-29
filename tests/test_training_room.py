@@ -315,7 +315,7 @@ class TrainingRoomTests(unittest.TestCase):
         enemy = self.world.stage.target
         player = self.world.player
         advance(self.world, 0.55)
-        self.assertEqual(player.hp, 460)
+        self.assertEqual(player.hp, config.MAX_HP - 40)
         player.x = enemy.x - 350
         advance(self.world, 1.2)
         self.assertFalse(enemy.armed)
@@ -325,7 +325,7 @@ class TrainingRoomTests(unittest.TestCase):
         labels = [call.args[2] for call in assets.font.draw.call_args_list]
         self.assertIn("공격력   주먹 15 / 발차기 20", labels)
         advance(self.world, 0.4)
-        self.assertEqual(player.hp, 410)
+        self.assertEqual(player.hp, config.MAX_HP - 90)
         advance(self.world, 4)
         self.assertTrue(enemy.armed)
         self.assertEqual(enemy.sprite_image, config.AXE_ENEMY_IMAGE)
@@ -405,9 +405,9 @@ class TrainingRoomTests(unittest.TestCase):
             self.game.ui.draw(assets, self.world)
         self.assertEqual(assets.damage_font.draw.call_args.args[2], "-70")
         texts = " ".join(call.args[2] for call in assets.font.draw.call_args_list)
-        for word in ("조작법 익히기", "1~9", "7  검병", "8  최종 인간 병기", "9  저격수", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  500 / 500",
+        for word in ("조작법 익히기", "1~9", "7  검병", "8  최종 인간 병기", "9  저격수", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  800 / 800",
                      "소환된 적  ·  쇠몽둥이", "공격력   20", "현재 HP  130", "최대 HP  200", "-10", "+10",
-                     "HP 전체 복구", "적용", "시작 HP  500 / 500"):
+                     "HP 전체 복구", "적용", "시작 HP  800 / 800"):
             self.assertIn(word, texts)
 
     def test_left_hp_controls_are_independent_and_full_restore_works_without_a_target(self):
@@ -417,14 +417,14 @@ class TrainingRoomTests(unittest.TestCase):
 
         player = self.world.player
         click(400)
-        self.assertEqual((player.hp, player.max_hp), (490, 500))
+        self.assertEqual((player.hp, player.max_hp), (790, 800))
         click(480)
         click(480)
-        self.assertEqual((player.hp, player.max_hp), (510, 520))
+        self.assertEqual((player.hp, player.max_hp), (810, 820))
         assets = Mock()
         with patch("pico2d.draw_rectangle"):
             self.game.ui.draw(assets, self.world)
-        self.assertIn("주인공 HP  510 / 520", [call.args[2] for call in assets.font.draw.call_args_list])
+        self.assertIn("주인공 HP  810 / 820", [call.args[2] for call in assets.font.draw.call_args_list])
         player.hp = 6
         click(400)
         self.assertEqual(player.hp, 1)
@@ -433,21 +433,21 @@ class TrainingRoomTests(unittest.TestCase):
         click(600, SDL_BUTTON_RIGHT)
         self.assertEqual(player.hp, 11)
         click(600)
-        self.assertEqual((player.hp, player.max_hp), (530, 530))
+        self.assertEqual((player.hp, player.max_hp), (830, 830))
         self.press("training_target")
         enemy = self.world.stage.target
         enemy.take_damage(50)
         click(400)
-        self.assertEqual((enemy.hp, enemy.max_hp, player.hp), (150, 200, 520))
+        self.assertEqual((enemy.hp, enemy.max_hp, player.hp), (150, 200, 820))
         click(600)
-        self.assertEqual((enemy.hp, player.hp), (150, 530))
+        self.assertEqual((enemy.hp, player.hp), (150, 830))
         self.assertFalse(self.world.damage_numbers)
         self.press("restart")
-        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (500, 500))
+        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (800, 800))
         click(480)
-        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (510, 510))
+        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (810, 810))
         self.launch("game_start")
-        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (500, 500))
+        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (800, 800))
 
     def test_apply_sets_current_and_max_campaign_hp_until_applied_again(self):
         def click(x, button=pico2d.SDL_BUTTON_LEFT):
@@ -458,29 +458,29 @@ class TrainingRoomTests(unittest.TestCase):
         click(480)
         click(400)
         click(726, SDL_BUTTON_RIGHT)
-        self.assertEqual((self.world.starting_hp, self.world.starting_max_hp), (500, 500))
+        self.assertEqual((self.world.starting_hp, self.world.starting_max_hp), (800, 800))
         click(726)
         click(480)
         assets = Mock()
         with patch("pico2d.draw_rectangle"):
             self.game.ui.draw(assets, self.world)
         labels = [call.args[2] for call in assets.font.draw.call_args_list]
-        self.assertIn("주인공 HP  520 / 530", labels)
-        self.assertIn("시작 HP  510 / 520", labels)
+        self.assertIn("주인공 HP  820 / 830", labels)
+        self.assertIn("시작 HP  810 / 820", labels)
 
         self.launch("game_start")
         player = self.world.player
-        self.assertEqual((player.hp, player.max_hp), (510, 520))
+        self.assertEqual((player.hp, player.max_hp), (810, 820))
         self.assertTrue(player.take_damage(20))
         self.world.select_stage(1)
-        self.assertEqual((player.hp, player.max_hp), (490, 520))
+        self.assertEqual((player.hp, player.max_hp), (790, 820))
         self.press("restart")
-        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (510, 520))
+        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (810, 820))
 
         self.launch("controls")
         click(726)
         self.launch("game_start")
-        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (500, 500))
+        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (800, 800))
 
     def test_applied_enemy_hp_follows_each_type_through_campaign_spawns_and_restart(self):
         plus = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 410)
@@ -497,7 +497,7 @@ class TrainingRoomTests(unittest.TestCase):
             expected[target.opponent.enemy_type] = (base + 9 * number, base + 10 * number)
 
         self.launch("game_start")
-        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (500, 500))
+        self.assertEqual((self.world.player.hp, self.world.player.max_hp), (800, 800))
         for index in range(6):
             self.world.select_stage(index * 2)
             advance(self.world, 1)

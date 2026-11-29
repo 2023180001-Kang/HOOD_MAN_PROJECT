@@ -209,14 +209,10 @@ def check_wait_start_and_restart(game):
     assert all(game.assets.images[name] is image for name, image in textures.items())
     capture(game, "main_menu_started")
     game.update(config.STAGE_INTRO_DURATION)
-    tick(game)
-    assert game.dialogue_elapsed == 0
     push_key(pico2d.SDLK_SPACE)
-    tick(game, round(config.OPENING_DIALOGUE_DURATION * 60) - 1)
-    assert world.elapsed == 0 and not world.controls.held and not world.controls.pressed
-    capture(game, "first_stage_dialogue")
-    game.update(config.OPENING_DIALOGUE_DURATION - game.dialogue_elapsed)
-    assert game.dialogue_elapsed is None
+    tick(game)
+    assert game.intro_elapsed is None and world.elapsed > 0
+    assert not world.controls.held and not world.controls.pressed
     push_key(pico2d.SDLK_SPACE, repeat=True)
     tick(game)
     assert world.player.jump_count == 0
@@ -235,8 +231,8 @@ def check_wait_start_and_restart(game):
     release(game, pico2d.SDLK_F5)
     assert all(game.assets.images[name] is image for name, image in textures.items())
     print(f"PASS: menu stayed frozen for {waited:.3f}s despite keys/placeholders/invalid clicks; "
-          "the first four enemies wait through WHO and the opening dialogue, "
-          "dialogue input is discarded, fresh Space jumps and F5 restarts without the menu.")
+          "gameplay starts immediately after WHO with four enemies, "
+          "fresh Space jumps and F5 restarts without the menu.")
 
 
 def check_menu_quit(game):

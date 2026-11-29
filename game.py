@@ -60,7 +60,6 @@ KEYS.update({getattr(pico2d, f"SDLK_{prefix}{count}"): f"spawn_{count}"
 
 class Game:
     intro_elapsed: float | None = None
-    dialogue_elapsed: float | None = None
 
     def __init__(self):
         self.assets = Assets()
@@ -131,7 +130,7 @@ class Game:
                     self.menu.release_pointer(
                         event.button.x, config.SCREEN_HEIGHT - 1 - event.button.y,
                     )
-            elif self.intro_elapsed is not None or self.dialogue_elapsed is not None:
+            elif self.intro_elapsed is not None:
                 continue
             elif not self.world.player.alive and event.type in (pico2d.SDL_MOUSEMOTION, pico2d.SDL_MOUSEBUTTONDOWN):
                 pointer = event.motion if event.type == pico2d.SDL_MOUSEMOTION else event.button
@@ -191,7 +190,6 @@ class Game:
             return
         self._menu_requested = False
         self.intro_elapsed = None
-        self.dialogue_elapsed = None
         self.menu.show_main()
         self.world.controls.held.clear()
         self.world.controls.pressed.clear()
@@ -221,15 +219,6 @@ class Game:
                 return
             # The preceding frame presented the fully black screen.
             self.intro_elapsed = None
-            if self.world.stage.image_name == config.STAGE_IMAGE:
-                self.dialogue_elapsed = 0.0
-                return
-        if self.dialogue_elapsed is not None:
-            self.dialogue_elapsed += dt
-            if self.dialogue_elapsed < config.OPENING_DIALOGUE_DURATION:
-                return
-            dt = self.dialogue_elapsed - config.OPENING_DIALOGUE_DURATION
-            self.dialogue_elapsed = None
         # Presentation remains toggleable while gameplay is loading or dead.
         if self.world.controls.take_press("toggle_details") and not self.world.training:
             self.ui.details_visible = not self.ui.details_visible
@@ -294,8 +283,6 @@ class Game:
             camera_x += (clamp(target, 0, self.world.camera.max_x) - camera_x) * pan
         self.draw_world(camera_x, self.world.camera.render_y)
         self.ui.draw(self.assets, self.world)
-        if self.dialogue_elapsed is not None:
-            self.ui.draw_opening_dialogue(self.assets, self.dialogue_elapsed)
         if self.world.training:
             self.menu.draw_button(self.assets, self.menu.bag_back_button)
         if entering and self.world.stage_loading_remaining < config.FACTORY_FADE_DURATION:

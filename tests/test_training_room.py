@@ -5,7 +5,7 @@ import pico2d
 from sdl2 import SDL_BUTTON_RIGHT
 
 import config
-from combat import MOVES, STRONG_MOVES
+from combat import AXE_THROW, MOVES, STRONG_MOVES
 from enemy import Enemy
 from projectiles import PlayerPistolBullet, SteelClubProjectile
 from sword_enemy import SwordEnemy
@@ -31,6 +31,88 @@ class TrainingRoomTests(unittest.TestCase):
     def press(self, key):
         tap(self.world.controls, key)
         self.world.update(config.FIXED_DT)
+
+    def click_control(self, x, y):
+        event = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, x, y)
+        process_menu_events(self.game, event, menu_screen=False)
+
+    def test_player_edits_preview_one_move_and_apply_only_the_selected_move(self):
+        player = self.world.player
+        jab, straight = MOVES["combat_a"], MOVES["combat_s"]
+        self.click_control(340, 28)  # Jab +1, preview only.
+        self.press("training_target")
+        self.press("combat_a")
+        advance(self.world, 0.15)
+        self.assertEqual(self.world.stage.target.last_hit_damage, 11)
+        self.click_control(173, 28)  # Next move: straight.
+        self.click_control(340, 28)
+        self.click_control(560, 28)
+        self.assertEqual((player.damage_for(jab), player.damage_for(straight)), (11, 16))
+        self.assertEqual(self.world.player_starting_damage, {straight: 16})
+        self.launch("game_start")
+        self.press("restart")
+        self.assertEqual((self.world.player.damage_for(jab), self.world.player.damage_for(straight)), (10, 16))
+        self.launch("controls")
+        self.click_control(173, 28)
+        self.click_control(432, 28)  # Reset this move to its default.
+        self.click_control(560, 28)
+        self.assertFalse(self.world.player_starting_damage)
+        for _ in range(20):
+            self.click_control(264, 28)
+        self.assertEqual((self.world.player.damage_for(straight), self.world.player.damage_for(jab)), (1, 10))
+
+    def test_weapon_shots_throws_and_guarded_strong_hits_use_their_own_edits(self):
+        player = self.world.player
+        player.equip_weapon("pistol")
+        self.click_control(340, 28)
+        self.press("training_target")
+        self.press("combat_a")
+        advance(self.world, 0.4)
+        self.assertEqual(self.world.stage.target.last_hit_damage, 71)
+        self.assertEqual(player.damage_for("ar_rifle"), config.PLAYER_RIFLE_DAMAGE)
+
+        player.equip_weapon("axe")
+        self.click_control(173, 28)  # Axe throw.
+        self.click_control(264, 28)
+        player.start_move(AXE_THROW, 1)
+        player.animation.elapsed = 0.5
+        self.assertEqual(player.take_projectile().damage, AXE_THROW.damage - 1)
+        self.assertEqual(player.damage_for(MOVES["combat_s"]), MOVES["combat_s"].damage)
+        player.cancel_combat()
+        self.press("spawn_5")
+        self.press("training_target")
+        for _ in range(4):  # Unarmed A/S/D/F precede Q.
+            self.click_control(173, 28)
+        self.click_control(340, 28)
+        self.press("combat_q")
+        advance(self.world, 0.24)
+        self.assertEqual(self.world.stage.target.last_hit_damage, 18)
+        self.assertEqual(STRONG_MOVES["combat_q"].damage, 35)
+
+    def test_applied_enemy_attack_survives_resummon_and_campaign_retry(self):
+        self.press("spawn_8")
+        self.press("training_target")
+        self.click_control(974, 28)
+        self.click_control(1193, 28)  # Apply rifle shot only.
+        self.click_control(808, 28)
+        self.click_control(900, 28)  # Preview punch only.
+        self.assertEqual(self.world.stage.target.damage_for("punch"), 39)
+        self.press("training_target")
+        boss = self.world.stage.target
+        self.assertEqual((boss.damage_for("shot"), boss.damage_for("punch")), (11, 40))
+        advance(self.world, 1.07)
+        self.assertEqual(self.world.player.last_hit_damage, 11)
+        self.press("spawn_9")
+        self.press("training_target")
+        self.assertEqual(self.world.stage.target.attack_damage, config.SNIPER_DAMAGE)
+        self.click_control(900, 28)
+        self.click_control(1193, 28)
+        advance(self.world, 2)
+        self.assertEqual(self.world.player.last_hit_damage, config.SNIPER_DAMAGE - 1)
+        self.launch("game_start")
+        self.world.reset(stage_index=config.STAGE_IMAGES.index(config.BOSS_STAGE_IMAGES[-1]))
+        self.world.retry_current_map()
+        self.assertCountEqual([e.attack_damage for e in self.world.enemies], [11, 11, 89, 89])
 
     def test_back_arrow_requests_menu_only_on_left_click_in_training(self):
         back = self.game.menu.bag_back_button
@@ -66,7 +148,7 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertFalse(stage.arrow_sides or stage.enemies)
         self.press("restart")
         self.assertTrue(self.world.training)
-        self.assertEqual(len(self.world.stage.drop_items), 6)
+        self.assertEqual(len(self.world.stage.drop_items), 8)
         process_menu_events(self.game, key_event(), menu_screen=False)
         self.assertTrue(self.game._menu_requested)
         self.launch("game_start")
@@ -79,7 +161,7 @@ class TrainingRoomTests(unittest.TestCase):
     def test_table_items_are_visible_at_table_height_and_reachable_from_the_floor(self):
         items = list(self.world.stage.drop_items)
         self.assertCountEqual([i.kind for i in items],
-                              ["steel_pipe", "combat_knife", "steel_club", "axe", "pistol", "ar_rifle"])
+                              list(config.WEAPON_NAMES))
         for item in items:
             self.assertTrue(item.grounded)
             self.assertLess(376, item.surface_y)
@@ -96,7 +178,7 @@ class TrainingRoomTests(unittest.TestCase):
         player = self.world.player
         for item in list(self.world.stage.drop_items):
             with self.subTest(kind=item.kind):
-                player.x, player.ground_y = item.x + config.WEAPON_PICKUP_RANGE, item.ground_y - 10
+                player.x, player.ground_y = item.x + 35, item.ground_y - 10
                 self.press("weapon_interact")
                 self.assertEqual(player.weapon, item.kind)
                 if item.kind in config.FIREARM_MAGAZINE_SIZES:
@@ -115,7 +197,7 @@ class TrainingRoomTests(unittest.TestCase):
                 if item.kind in config.FIREARM_MAGAZINE_SIZES:
                     self.assertEqual(player.firearm_ammo, config.FIREARM_MAGAZINE_SIZES[item.kind] - 1)
                 self.press("weapon_interact")
-                self.assertEqual(len(self.world.stage.drop_items), 6)
+                self.assertEqual(len(self.world.stage.drop_items), 8)
 
     def test_g_away_from_the_table_still_drops_the_weapon_onto_the_floor(self):
         for kind, x, y in (("steel_pipe", 200, 135), ("axe", 606, 135),
@@ -324,7 +406,7 @@ class TrainingRoomTests(unittest.TestCase):
             self.game.ui.draw(assets, self.world)
         self.assertEqual(assets.damage_font.draw.call_args.args[2], "-70")
         texts = " ".join(call.args[2] for call in assets.font.draw.call_args_list)
-        for word in ("조작법 익히기", "1~8", "7  검병", "8  최종 인간 병기", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  500 / 500",
+        for word in ("조작법 익히기", "1~9", "7  검병", "8  최종 인간 병기", "9  저격수", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  500 / 500",
                      "소환된 적  ·  쇠몽둥이", "공격력   20", "현재 HP  130", "최대 HP  200", "-10", "+10",
                      "HP 전체 복구", "적용", "시작 HP  500 / 500"):
             self.assertIn(word, texts)

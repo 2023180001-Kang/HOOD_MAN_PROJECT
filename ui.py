@@ -6,6 +6,7 @@ import config
 from combat import STRONG_MOVES, moves_for_weapon
 from death_screen import DeathScreen
 from physics import clamp
+from sword_enemy import SwordEnemy
 from training_room import OPPONENTS
 
 
@@ -19,6 +20,11 @@ PLAYER_HP_BUTTONS = ((-10, (364, 449, 437, 482)), (10, (447, 449, 520, 482)),
                      ("restore", (530, 449, 680, 482)), ("apply", (690, 449, 762, 482)))
 HP_BUTTON_LABELS = {-10: ("-10", 15), 10: ("+10", 15),
                     "restore": ("HP 전체 복구", 45), "apply": ("적용", 15)}
+ATTACK_BUTTONS = (("previous", "◀ 이전", 12, 106), ("next", "다음 ▶", 114, 208),
+                  (-1, "-1", 220, 286), (1, "+1", 294, 360),
+                  ("reset", "기본값", 374, 480), ("apply", "적용", 488, 606))
+PLAYER_EDITOR_X, ENEMY_EDITOR_X = 12, 646
+OPPONENT_SLOT_EDGES = (207, 303, 399, 462, 525, 588, 680, 742, 883, 958)
 
 
 def firearm_controls(player):
@@ -145,7 +151,7 @@ class UI:
                  f"{config.WEAPON_NAMES[player.weapon]} 공격 · 피해량"
                  if player.weapon in config.WEAPON_NAMES else "기본 공격 · 피해량")
         assets.font.draw(704, 686, title, (244, 204, 66))
-        labels = [f"{move.key.upper()} {move.name} ({move.damage})" for move in player.moves.values()]
+        labels = [f"{move.key.upper()} {move.name} ({player.damage_for(move)})" for move in player.moves.values()]
         if player.weapon in config.FIREARM_MAGAZINE_SIZES:
             labels[:2] = firearm_controls(player)
         elif player.weapon == "shield_item":
@@ -162,7 +168,7 @@ class UI:
         for index, move in enumerate(STRONG_MOVES.values()):
             x = 704 + index % 2 * 270
             y = 565 - index // 2 * 23
-            assets.font.draw(x, y, f"{move.key.upper()} {move.name} ({move.damage})",
+            assets.font.draw(x, y, f"{move.key.upper()} {move.name} ({player.damage_for(move)})",
                              (218, 228, 240))
         kick_help = ("슬로 대기 중: ←/→ 전환 · W 두 번째 발차기 (1/2)"
                      if player.air_kick_phase == "WAIT" else
@@ -237,11 +243,11 @@ class UI:
         weapon = config.WEAPON_NAMES.get(player.weapon, "맨손")
         font.draw(text_left, 671, f"주인공 공격력  ·  {weapon}", heading)
         moves = moves_for_weapon(player.weapon)
-        labels = {key: f"{move.key.upper()}  {move.name}  {move.damage}" for key, move in moves.items()}
+        labels = {key: f"{move.key.upper()}  {move.name}  {player.damage_for(move)}" for key, move in moves.items()}
         firearm = player.weapon in config.FIREARM_MAGAZINE_SIZES
         if firearm:
             fire, turn = firearm_controls(player)
-            damage = config.PLAYER_RIFLE_DAMAGE if player.weapon == "ar_rifle" else config.PLAYER_PISTOL_DAMAGE
+            damage = player.damage_for(player.weapon)
             labels["combat_a"] = f"{fire}  {damage} / 발"
             labels["combat_s"] = turn
         elif player.weapon == "shield_item":
@@ -250,12 +256,12 @@ class UI:
             labels["combat_s"] = "S 유지  총알·투척 도끼 튕기기"
         for i, key in enumerate(("combat_a", "combat_s", "combat_d", "combat_f")):
             font.draw(text_left + (i % 2) * 280, 637 - (i // 2) * 28, labels[key], body)
-        strong = " · ".join(f"{move.key.upper()} {move.name} {move.damage}" for move in STRONG_MOVES.values())
+        strong = " · ".join(f"{move.key.upper()} {move.name} {player.damage_for(move)}" for move in STRONG_MOVES.values())
         font.draw(text_left, 581, strong, body)
         dive = moves_for_weapon(player.weapon, double_jump=True)["combat_d"]
         if dive.jump_attack:
             strike = dive.name if dive.strike_during_dive else "내려찍기"
-            font.draw(text_left, 555, f"이단 점프 후 D 조준 → D {strike}  {dive.damage}", body)
+            font.draw(text_left, 555, f"이단 점프 후 D 조준 → D {strike}  {player.damage_for(dive)}", body)
         elif firearm:
             font.draw(text_left, 555, f"R 재장전     탄약  {player.firearm_ammo} / "
                       f"{config.FIREARM_MAGAZINE_SIZES[player.weapon]}", body)
@@ -263,35 +269,53 @@ class UI:
         font.draw(text_left, 515, "다음 소환", heading)
         for index, opponent in enumerate(OPPONENTS):
             selected = opponent == world.stage.selected_opponent
-            x = 222 + index * 84
+            left, right = OPPONENT_SLOT_EDGES[index:index + 2]
             if selected:
-                right = 951 if index == len(OPPONENTS) - 1 else x + 74
-                pico2d.draw_rectangle(x - 7, 502, right, 528, 56, 74, 86, filled=True)
-            font.draw(x, 515, f"{index + 1}  {opponent.name}", heading if selected else body)
+                pico2d.draw_rectangle(left, 502, right - 1, 528, 56, 74, 86, filled=True)
+            font.draw(left + 2, 515, f"{index + 1}  {opponent.name}", heading if selected else body)
 
         pico2d.draw_rectangle(panel_left, 443, 958, 489, 17, 22, 29, filled=True)
         font.draw(text_left, 465, f"주인공 HP  {player.hp:g} / {player.max_hp}", heading)
         UI.draw_training_hp_buttons(font, PLAYER_HP_BUTTONS, body)
         font.draw(774, 465, f"시작 HP  {world.starting_hp:g} / {world.starting_max_hp}", body)
+        UI.draw_training_attack_editor(font, player, "주인공 공격력", PLAYER_EDITOR_X)
         target = world.stage.target
         if target is None:
             return
+        UI.draw_training_attack_editor(font, target, f"{target.opponent.name} 공격력", ENEMY_EDITOR_X)
         pico2d.draw_rectangle(970, 308, 1250, 534, 17, 22, 29, filled=True)
         font.draw(986, 513, f"소환된 적  ·  {target.opponent.name}", heading)
         damage = f"{target.attack_damage}"
-        if target.opponent.slam_damage is not None:
-            damage = f"타격 {damage}   /   내려찍기 {target.opponent.slam_damage}"
+        if target.image_name in (config.ENEMY02_IMAGE, config.SWORD_ENEMY_IMAGE):
+            damage = f"타격 {target.damage_for(target.basic_attack)}   /   내려찍기 {target.damage_for('slam')}"
         elif target.image_name == config.AXE_ENEMY_IMAGE:
             if target.armed:
-                damage = f"휘두르기 {config.AXE_ENEMY_DAMAGE} / 투척 {config.AXE_ENEMY_THROW_DAMAGE}"
+                damage = f"휘두르기 {target.damage_for('swing')} / 투척 {target.damage_for('throw')}"
             else:
-                damage = f"주먹 {config.AXE_ENEMY_PUNCH_DAMAGE} / 발차기 {config.AXE_ENEMY_KICK_DAMAGE}"
+                damage = f"주먹 {target.damage_for('punch')} / 발차기 {target.damage_for('kick')}"
         font.draw(986, 483, f"공격력   {damage}", body)
         font.draw(986, 454, f"현재 HP  {target.hp:g}     최대 HP  {target.max_hp:g}", body)
         font.draw(986, 410, "HP 조절", body)
         UI.draw_training_hp_buttons(font, ENEMY_HP_BUTTONS, body)
         hp, max_hp = world.spawner.starting_health_for(target.opponent.enemy_type)
         font.draw(986, 328, f"적 시작 HP  {hp:g} / {max_hp:g}", body)
+
+    @staticmethod
+    def draw_training_attack_editor(font, actor, title, x):
+        import pico2d
+
+        choices = actor.attack_choices
+        key = actor.selected_attack if actor.selected_attack in choices else next(iter(choices))
+        color = (230, 234, 239)
+        pico2d.draw_rectangle(x, 5, x + 620, 79, 17, 22, 29, filled=True)
+        font.draw(x + 12, 60, title, (255, 218, 130))
+        font.draw(x + 220, 60, f"{choices[key]}  {actor.damage_for(key)}", color)
+        saved = actor.applied_damage.get(key, actor.base_damage_for(key))
+        font.draw(x + 488, 60, f"적용값  {saved}", color)
+        for _, label, left, right in ATTACK_BUTTONS:
+            pico2d.draw_rectangle(x + left, 12, x + right, 44, 56, 74, 86, filled=True)
+            half_width = sum(8 if ord(c) > 127 else 5 for c in label)
+            font.draw(x + (left + right) / 2 - half_width, 28, label, color)
 
     @staticmethod
     def draw_training_hp_buttons(font, buttons, color):
@@ -303,7 +327,13 @@ class UI:
             font.draw((left + right) / 2 - offset, (bottom + top) / 2, label, color)
 
     @staticmethod
-    def click_training_hp(world, x, y):
+    def click_training_controls(world, x, y):
+        for actor, origin in ((world.player, PLAYER_EDITOR_X), (world.stage.target, ENEMY_EDITOR_X)):
+            if actor is not None and 12 <= y < 44:
+                for action, _, left, right in ATTACK_BUTTONS:
+                    if origin + left <= x < origin + right:
+                        actor.edit_attack(action)
+                        return
         for actor, buttons in ((world.player, PLAYER_HP_BUTTONS), (world.stage.target, ENEMY_HP_BUTTONS)):
             if actor is None:
                 continue
@@ -393,10 +423,12 @@ class UI:
                                  (180, 255, 150))
             if world.player.weapon == "pistol":
                 action = "재장전 중" if world.player.state == "RELOAD" else "A키 사격"
-                assets.font.draw(22, 132, f"권총 {action} · 피해 {config.PLAYER_PISTOL_DAMAGE} · 7발 후 자동 재장전",
+                damage = world.player.damage_for("pistol")
+                assets.font.draw(22, 132, f"권총 {action} · 피해 {damage} · 7발 후 자동 재장전",
                                  (126, 218, 255))
             elif world.player.weapon == "ar_rifle":
-                assets.font.draw(22, 132, "AR 소총 · A 유지 연사 · 피해 10 · R 재장전",
+                damage = world.player.damage_for("ar_rifle")
+                assets.font.draw(22, 132, f"AR 소총 · A 유지 연사 · 피해 {damage} · R 재장전",
                                  (126, 218, 255))
             elif world.player.weapon in config.WEAPON_NAMES:
                 phase = world.player.weapon_leap_phase
@@ -423,37 +455,38 @@ class UI:
                 assets.font.draw(22, 132, help_text, (126, 218, 255))
             source_index = world.stage.spawn_enemy_stage_index
             source_image = config.STAGE_IMAGES[source_index]
+            spawn_damage = world.spawner.starting_damage_for
             hp, max_hp = world.spawner.starting_health_for(world.spawner.enemy_type)
             spawn_hp = f"{hp:g}" if hp == max_hp else f"{hp:g} / {max_hp:g}"
             if source_image in config.ENEMY02_STAGE_IMAGES:
                 enemy_name = "도시 적"
-                clubs, slam = config.ENEMY02_ATTACKS["clubs"][1], config.ENEMY02_ATTACKS["slam"][1]
+                clubs, slam = spawn_damage("clubs"), spawn_damage("slam")
                 enemy_help = f"적 공격: 몽둥이 {clubs} / 착지 {slam}"
             elif source_image in config.AXE_ENEMY_STAGE_IMAGES:
                 enemy_name = "도끼 적"
-                enemy_help = (f"적 공격: 도끼 {config.AXE_ENEMY_DAMAGE} / 투척 {config.AXE_ENEMY_THROW_DAMAGE}"
-                              f" / 주먹 {config.AXE_ENEMY_PUNCH_DAMAGE} / 발차기 {config.AXE_ENEMY_KICK_DAMAGE}")
+                enemy_help = (f"적 공격: 도끼 {spawn_damage('swing')} / 투척 {spawn_damage('throw')}"
+                              f" / 주먹 {spawn_damage('punch')} / 발차기 {spawn_damage('kick')}")
             elif source_image in config.FACTORY_INSIDE_IMAGES:
                 enemy_name = "연구원"
-                enemy_help = (f"적 권총 {config.RESEARCHER_DAMAGE} · "
+                enemy_help = (f"적 권총 {spawn_damage('shot')} · "
                               f"{config.RESEARCHER_MAGAZINE_SIZE}발 후 재장전")
             elif source_image in config.LAB_STAGE_IMAGES:
                 enemy_name = "방패 병사 · 연구원" if world.stage.mixes_numeric_summons else "방패 병사"
-                enemy_help = (f"적 공격: 방패 {config.SHIELD_SOLDIER_DAMAGE} · "
+                enemy_help = (f"적 공격: 방패 {spawn_damage('basic')} · "
                                f"HP {spawn_hp} · 방어 중 받는 피해 50%")
             elif source_image in config.BOSS_STAGE_IMAGES:
                 enemy_name = "AR 병사 · 저격수" if world.stage.mixes_numeric_summons else "AR 병사"
-                enemy_help = (f"적 공격: 소총 연사 {config.AR_SOLDIER_DAMAGE} · "
+                enemy_help = (f"적 공격: 소총 연사 {spawn_damage('shot')} · "
                               f"HP {spawn_hp} · "
                               f"{config.AR_SOLDIER_MAGAZINE_SIZE}발 후 재장전")
             else:
                 enemy_name = "기본 적"
-                enemy_help = f"적 공격 피해: {config.ENEMY_DAMAGE}"
+                enemy_help = f"적 공격 피해: {spawn_damage('basic')}"
             assets.font.draw(22, 48, enemy_help, (205, 218, 231))
             assets.font.draw(740, 72, f"M 소환 적 순환: {source_index + 1}번 맵 · {enemy_name}",
                              (205, 218, 231))
-            slash = config.SWORD_ENEMY_ATTACKS["slash"][1]
-            landing = config.SWORD_ENEMY_ATTACKS["slam"][1]
+            slash = spawn_damage("slash", SwordEnemy)
+            landing = spawn_damage("slam", SwordEnemy)
             assets.font.draw(740, 96, f"C → 1~9: 검병 소환 · 베기 {slash} / 착지 {landing}",
                              (205, 218, 231))
             if world.sniper_stage:

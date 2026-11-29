@@ -35,6 +35,8 @@ class World:
         self.starting_weapon = None
         self.starting_hp = self.starting_max_hp = config.MAX_HP
         self.enemy_starting_hp = {}
+        self.player_starting_damage = {}
+        self.enemy_starting_damage = {}
         self.cleared_stages = set()  # Campaign record for this session, including across F5.
         self.training = False
         self.reset()
@@ -46,7 +48,8 @@ class World:
                     stair.release(actor)
                 stair.queue.clear()
         if self.training:
-            self.stages = [TrainingRoom(enemy_starting_hp=self.enemy_starting_hp)]
+            self.stages = [TrainingRoom(enemy_starting_hp=self.enemy_starting_hp,
+                                        enemy_starting_damage=self.enemy_starting_damage)]
         else:
             attack_sequence = count()
             self.stages = [self._new_stage(index, attack_sequence) for index in range(len(config.STAGE_IMAGES))]
@@ -57,7 +60,7 @@ class World:
     def _new_stage(self, index, attack_sequence):
         return Stage(index, rng=self.spawn_rng, attack_sequence=attack_sequence,
                      traffic_rng=self.traffic_rng, item_rng=self.item_rng,
-                     enemy_starting_hp=self.enemy_starting_hp)
+                     enemy_starting_hp=self.enemy_starting_hp, enemy_starting_damage=self.enemy_starting_damage)
 
     def retry_current_map(self):
         if self.training:
@@ -73,12 +76,14 @@ class World:
         self.controls.reset_for_restart()
         if self.training:
             self.player = TrainingPlayer(self.stage)
+            self.player.load_attack_settings(self.player_starting_damage)
             self.player.x = self.player.previous_x = config.SCREEN_WIDTH / 2
         else:
             self.player = Player()
             self.player.hp = self.starting_hp
             self.player.max_hp = self.starting_max_hp
             self.player.equip_weapon(self.starting_weapon)
+            self.player.damage_overrides.update(self.player_starting_damage)
         self.stage.constrain_actor(self.player)
         self.camera = Camera(self.player.x, self.stage.width)
         self.pending_stage_index = None
@@ -203,8 +208,14 @@ class World:
                       and item.floor == player.floor
                       and abs(item.x - player.x) <= config.WEAPON_PICKUP_RANGE
                       and abs(item.ground_y - player.ground_y) <= config.WEAPON_PICKUP_DEPTH]
-        return min(candidates, key=lambda item: (item.x - player.x) ** 2
-                   + (item.ground_y - player.ground_y) ** 2, default=None)
+        nearest = min(candidates, key=lambda item: (item.x - player.x) ** 2
+                      + (item.ground_y - player.ground_y) ** 2, default=None)
+        if (self.training and nearest is not None and nearest.support_height > 0
+                and self.stage.can_return_to_table(player, player.weapon)):
+            slot_x = self.stage.table_slots[player.weapon]
+            if abs(player.x - slot_x) < abs(player.x - nearest.x):
+                return None  # G returns the held weapon when its slot is closer.
+        return nearest
 
     def drop_weapon(self, kind):
         player = self.player

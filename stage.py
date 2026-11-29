@@ -47,7 +47,7 @@ class Stage:
     width = config.WORLD_WIDTH
 
     def __init__(self, index=0, *, rng=None, attack_sequence=None, traffic_rng=None, item_rng=None,
-                 walkable=None, drop_items=None, enemy_starting_hp=None):
+                 walkable=None, drop_items=None, enemy_starting_hp=None, enemy_starting_damage=None):
         self.index = index
         self.arrows_visible = False
         self.encounter_started = False
@@ -88,7 +88,7 @@ class Stage:
         self.spawner = SpawnManager(rng=rng, walkable=self.walkable, spawn_area=self.spawn_area,
                                     attack_sequence=attack_sequence,
                                     enemy_type=enemy_type_for_stage(index), extra_sources=self.open_door_spawns,
-                                    starting_hp=enemy_starting_hp)
+                                    starting_hp=enemy_starting_hp, starting_damage=enemy_starting_damage)
         self.traffic = None  # Road traffic is retired; no stage creates cars.
 
     @property

@@ -32,7 +32,7 @@ class FinalBoss(Enemy02):
     airborne_frames = (2, 3, 4, 5)
     leap_min_distance = 0
     aim_duration = 1.0
-    bullet_damage = 10
+    base_damage = 10  # Rifle shot. Melee and knife damage come from attacks.
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -66,7 +66,7 @@ class FinalBoss(Enemy02):
     @property
     def attack_damage(self):
         if self.using_rifle and self.state != "ATTACK":
-            return self.bullet_damage
+            return self.damage_for("shot")
         return super().attack_damage
 
     @property
@@ -185,7 +185,7 @@ class FinalBoss(Enemy02):
         if self.state == "FIRE" and self.ammo and self.fire_remaining <= 1e-9:
             x, lane, height, facing = self.shot_origin
             bullet = RifleBullet(x + facing * RifleBullet.half_width, lane, height, facing, self.floor, shooter=self)
-            bullet.damage = self.bullet_damage
+            bullet.damage = self.damage_for("shot")
             bullet.range_limited = False  # Use the shared gravity arc after the rifle's straight range.
             shots_fired = config.AR_SOLDIER_MAGAZINE_SIZE - self.ammo
             self.animation.elapsed = (4 + shots_fired % 4 + 1e-9) / self.animations["FIRE"][1]
@@ -196,9 +196,11 @@ class FinalBoss(Enemy02):
                 and self.animation.frame >= EnemyKnifeProjectile.release_frame):
             self.has_knife = False
             forward, height = EnemyKnifeProjectile.release_offset
-            return EnemyKnifeProjectile(self.x + self.facing * forward * config.SPRITE_SCALE, self.ground_y,
+            knife = EnemyKnifeProjectile(self.x + self.facing * forward * config.SPRITE_SCALE, self.ground_y,
                                         self.jump_height + height * config.SPRITE_SCALE, self.facing,
                                         self.floor, shooter=self)
+            knife.damage = self.damage_for("throw")
+            return knife
         return None
 
 

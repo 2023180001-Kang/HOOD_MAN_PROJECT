@@ -12,6 +12,8 @@ class Researcher(Enemy):
     death_drop_kind = "pistol"
     uses_melee_slots = False
     max_hp = config.RESEARCHER_MAX_HP
+    attack_kind = "shot"
+    base_damage = config.RESEARCHER_DAMAGE
     image_name = config.RESEARCHER_IMAGE
     animations = config.RESEARCHER_ANIMATIONS
     magazine_size = config.RESEARCHER_MAGAZINE_SIZE
@@ -31,10 +33,6 @@ class Researcher(Enemy):
     @property
     def sprite_image(self):
         return self.image_name
-
-    @property
-    def attack_damage(self):
-        return config.RESEARCHER_DAMAGE
 
     @property
     def attack_box(self):
@@ -100,9 +98,11 @@ class Researcher(Enemy):
             return None
         self.has_hit = True
         self.ammo -= 1
-        return self.projectile_type(
+        shot = self.projectile_type(
             self.x + self.facing * (self.muzzle_x + self.projectile_type.half_width),
             self.ground_y, self.jump_height + self.muzzle_height, self.facing, self.floor, shooter=self)
+        shot.damage = self.attack_damage
+        return shot
 
     def pursuit_delta(self, dx, dy, player):
         return (self.facing * max(0.0, abs(dx) - self.shoot_range),

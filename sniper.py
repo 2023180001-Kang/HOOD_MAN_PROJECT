@@ -14,6 +14,7 @@ class Sniper(Researcher):
     image_name = config.SNIPER_IMAGE
     animations = config.SNIPER_ANIMATIONS
     max_hp = config.SNIPER_MAX_HP
+    base_damage = config.SNIPER_DAMAGE
     magazine_size = config.SNIPER_MAGAZINE_SIZE
     reload_fps = 8 / config.SNIPER_RELOAD_TIME
     projectile_type = SniperBullet
@@ -27,10 +28,6 @@ class Sniper(Researcher):
         self.reticle = None
         self.locked_target = None
         self.rest_remaining = 0.0
-
-    @property
-    def attack_damage(self):
-        return config.SNIPER_DAMAGE
 
     @property
     def visible_target(self):

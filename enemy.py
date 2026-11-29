@@ -12,6 +12,9 @@ from walkable import default_area
 
 
 class Enemy:
+    attacks = {}
+    attack_kind = "basic"
+    base_damage = config.ENEMY_DAMAGE
     death_drop_kind = "steel_club"
     stair_following = True
     uses_melee_slots = True
@@ -51,6 +54,7 @@ class Enemy:
         self.run_speed = config.ENEMY_RUN_SPEEDS[0] if run_speed is None else run_speed
         self.running = False
         self.hp = self.max_hp
+        self.damage_overrides = {}
         self.last_hit_damage = 0
         self.corpse_elapsed = 0.0
         self.defeat_counted = False
@@ -220,9 +224,16 @@ class Enemy:
         return Rect(self.x - config.ENEMY_HALF_WIDTH, base,
                     self.x + config.ENEMY_HALF_WIDTH, base + config.ENEMY_HEIGHT)
 
+    @classmethod
+    def base_damage_for(cls, kind):
+        return cls.attacks[kind][1] if kind in cls.attacks else cls.base_damage
+
+    def damage_for(self, kind):
+        return self.damage_overrides.get(kind, self.base_damage_for(kind))
+
     @property
     def attack_damage(self):
-        return config.ENEMY_DAMAGE
+        return self.damage_for(self.attack_kind)
 
     @property
     def attack_active_frames(self):

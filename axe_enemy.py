@@ -38,10 +38,6 @@ class AxeEnemy(Enemy):
         return config.AXE_ENEMY_UNARMED_IMAGE
 
     @property
-    def attack_damage(self):
-        return self.attacks[self.attack_kind][1]
-
-    @property
     def attack_box(self):
         return None if self.attack_kind == "throw" else super().attack_box
 
@@ -123,7 +119,9 @@ class AxeEnemy(Enemy):
         self.animation.definitions["ATTACK"] = (self.attacks["throw"][0], self.attack_fps, False)
         self.animation.elapsed = (EnemyAxeProjectile.release_frame + 1e-9) / self.attack_fps + overshoot
         self._set_armed(False)
-        return self._new_thrown_axe()
+        shot = self._new_thrown_axe()
+        shot.damage = self.damage_for("throw")
+        return shot
 
     def seek_axe(self, item, player):
         """Claim a reachable axe, or set this tick's movement waypoint toward it."""

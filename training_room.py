@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import config
 from ar_soldier import ARSoldier
 from axe_enemy import AxeEnemy
+from combat import STRONG_MOVES, moves_for_weapon
 from drop_items import DropItem
 from effects import DamageNumber
 from enemy import Enemy
@@ -15,6 +16,7 @@ from player import Player
 from projectiles import PlayerProjectile
 from researcher import Researcher
 from shield_soldier import ShieldSoldier
+from sniper import Sniper
 from stage import Stage
 from sword_enemy import SwordEnemy
 from walkable import WalkableArea
@@ -25,10 +27,50 @@ class PracticeOpponent:
     name: str
     enemy_type: type[Enemy]
     training_type: type[Enemy]
-    slam_damage: int | None = None
+    attack_labels: tuple[tuple[str, str], ...]
 
 
-class TrainingPlayer(Player):
+class TrainingAttacks:
+    selected_attack = None
+
+    def load_attack_settings(self, applied):
+        self.applied_damage = applied
+        self.damage_overrides.update(applied)
+
+    def edit_attack(self, action):
+        choices = list(self.attack_choices)
+        key = self.selected_attack if self.selected_attack in choices else choices[0]
+        if action in ("previous", "next"):
+            step = 1 if action == "next" else -1
+            self.selected_attack = choices[(choices.index(key) + step) % len(choices)]
+        elif action == "reset":
+            self.damage_overrides.pop(key, None)
+        elif action == "apply":
+            if self.damage_for(key) == self.base_damage_for(key):
+                self.applied_damage.pop(key, None)
+            else:
+                self.applied_damage[key] = self.damage_for(key)
+        else:
+            self.damage_overrides[key] = max(1, self.damage_for(key) + action)
+
+
+class TrainingPlayer(TrainingAttacks, Player):
+    @property
+    def attack_choices(self):
+        choices = {}
+        if self.weapon in config.FIREARM_MAGAZINE_SIZES:
+            choices[self.weapon] = f"A {config.WEAPON_NAMES[self.weapon]} 사격"
+        for key, move in moves_for_weapon(self.weapon).items():
+            if key == "combat_s" and self.weapon in config.FIREARM_MAGAZINE_SIZES:
+                continue  # S toggles facing with a firearm equipped.
+            choices[move] = f"{move.key.upper()} {move.name}"
+        dive = moves_for_weapon(self.weapon, double_jump=True)["combat_d"]
+        if dive.jump_attack:
+            choices[dive] = f"D {dive.name}"
+        for move in STRONG_MOVES.values():
+            choices[move] = f"{move.key.upper()} {move.name}"
+        return choices
+
     def __init__(self, room):
         super().__init__()
         self.room = room
@@ -48,13 +90,17 @@ class TrainingPlayer(Player):
         self.hp = self.max_hp
 
 
-class TrainingTarget(Enemy):
+class TrainingTarget(TrainingAttacks, Enemy):
     """Keep each opponent in place and use its native close-range attack."""
 
     uses_melee_slots = False
     uses_ranged_spacing = False
     blocks_movement = False
     practice_reach = config.ENEMY_ATTACK_REACH + config.PLAYER_HALF_WIDTH
+
+    @property
+    def attack_choices(self):
+        return dict(self.opponent.attack_labels)
 
     def __init__(self, opponent, x, facing, ground_y):
         self.opponent = opponent
@@ -159,15 +205,23 @@ class TrainingFinalBoss(TrainingTarget, FinalBoss):
         return super().take_damage(damage)
 
 
+class TrainingSniper(TrainingTarget, Sniper):
+    _update_ai = Sniper._update_ai
+
+
 OPPONENTS = (
-    PracticeOpponent("쇠몽둥이", Enemy, TrainingThug),
-    PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, config.ENEMY02_ATTACKS["slam"][1]),
-    PracticeOpponent("도끼", AxeEnemy, TrainingAxe),
-    PracticeOpponent("권총", Researcher, TrainingResearcher),
-    PracticeOpponent("방패", ShieldSoldier, TrainingShield),
-    PracticeOpponent("AR 소총", ARSoldier, TrainingARSoldier),
-    PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, config.SWORD_ENEMY_ATTACKS["slam"][1]),
-    PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss),
+    PracticeOpponent("쇠몽둥이", Enemy, TrainingThug, (("basic", "몽둥이 타격"),)),
+    PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
+    PracticeOpponent("도끼", AxeEnemy, TrainingAxe, (("swing", "휘두르기"), ("throw", "투척"),
+                                                   ("punch", "주먹"), ("kick", "발차기"))),
+    PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"),)),
+    PracticeOpponent("방패", ShieldSoldier, TrainingShield, (("basic", "방패 타격"),)),
+    PracticeOpponent("AR 소총", ARSoldier, TrainingARSoldier, (("shot", "소총 사격"),)),
+    PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),
+    PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss,
+                     (("shot", "소총 사격"), ("punch", "주먹"), ("kick", "발차기"), ("stab", "단검 찌르기"),
+                      ("throw", "단검 투척"), ("slam", "도약 내려찍기"), ("air_slam", "공중 타격"))),
+    PracticeOpponent("저격수", Sniper, TrainingSniper, (("shot", "저격"),)),
 )
 SELECTION_KEYS = {f"spawn_{i}": opponent for i, opponent in enumerate(OPPONENTS, 1)}
 
@@ -179,9 +233,9 @@ class TrainingRoom(Stage):
     arrow_sides = ()
     table_slots = dict(config.TRAINING_TABLE_ITEMS)
 
-    def __init__(self, *, enemy_starting_hp=None):
+    def __init__(self, *, enemy_starting_hp=None, enemy_starting_damage=None):
         super().__init__(walkable=WalkableArea.rectangle(*config.TRAINING_FLOOR), drop_items=[],
-                         enemy_starting_hp=enemy_starting_hp)
+                         enemy_starting_hp=enemy_starting_hp, enemy_starting_damage=enemy_starting_damage)
         self.selected_opponent = OPPONENTS[0]
         for kind in self.table_slots:
             self.place_on_table(kind)
@@ -223,4 +277,5 @@ class TrainingRoom(Stage):
         self.projectiles[:] = [shot for shot in self.projectiles if isinstance(shot, PlayerProjectile)]
         target = opponent.training_type(opponent, x, -facing, y)
         target.hp, target.max_hp = self.spawner.starting_health_for(opponent.enemy_type)
+        target.load_attack_settings(self.spawner.starting_damage.setdefault(opponent.enemy_type, {}))
         self.enemies[:] = [target]

@@ -1,5 +1,6 @@
 """Player state, movement and animation; graphics stay in the renderer."""
 
+from dataclasses import replace
 from math import hypot
 
 import config
@@ -46,6 +47,7 @@ class Player:
         self.firearm_facing_locked = False
         self.max_hp = config.MAX_HP
         self.hp = self.max_hp
+        self.damage_overrides = {}
         self.last_hit_damage = 0
         self.invincible = False
         self.crowd_escape = CrowdEscape()
@@ -97,6 +99,17 @@ class Player:
     def moves(self):
         double_jump = self.jump_count == 2 or self.weapon_leap_phase is not None
         return moves_for_weapon(self.weapon, double_jump=double_jump)
+
+    @staticmethod
+    def base_damage_for(attack):
+        if attack == "pistol":
+            return config.PLAYER_PISTOL_DAMAGE
+        if attack == "ar_rifle":
+            return config.PLAYER_RIFLE_DAMAGE
+        return attack.damage
+
+    def damage_for(self, attack):
+        return self.damage_overrides.get(attack, self.base_damage_for(attack))
 
     @property
     def firearm_ammo(self):
@@ -245,6 +258,13 @@ class Player:
         self.animation.elapsed = 0.0
 
     def take_projectile(self):
+        attack = self.active_move or self.weapon
+        shot = self._release_projectile()
+        if shot is not None:
+            shot.damage = self.damage_for(attack)
+        return shot
+
+    def _release_projectile(self):
         if not self.alive or self.staircase is not None:
             return None
         if self.weapon == "ar_rifle" and self.state == "SHOOT":
@@ -463,9 +483,13 @@ class Player:
         if (not enemy.alive or enemy in self.hit_enemies or not attack_hits_body(self, enemy, box)):
             return False
         self.hit_enemies.add(enemy)
-        if self.active_move.enemy_hit_row is not None:
-            return enemy.take_strong_hit(self.active_move, self.facing)
-        return enemy.take_damage(self.active_move.damage)
+        move = self.active_move
+        damage = self.damage_for(move)
+        if move.enemy_hit_row is not None:
+            if damage != move.damage:
+                move = replace(move, damage=damage)
+            return enemy.take_strong_hit(move, self.facing)
+        return enemy.take_damage(damage)
 
     def _apply_damage(self, damage):
         self.last_hit_damage = min(self.hp, damage)

@@ -41,10 +41,6 @@ class Enemy02(Enemy):
         return self.image_name
 
     @property
-    def attack_damage(self):
-        return self.attacks[self.attack_kind][1]
-
-    @property
     def attack_active_frames(self):
         return self.attacks[self.attack_kind][2]
 

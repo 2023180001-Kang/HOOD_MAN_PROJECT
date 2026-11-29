@@ -11,6 +11,7 @@ class ARSoldier(Researcher):
     uses_ranged_spacing = True
     peer_spacing_depth = config.AR_SOLDIER_SPACING_DEPTH
     max_hp = config.AR_SOLDIER_MAX_HP
+    base_damage = config.AR_SOLDIER_DAMAGE
     image_name = config.AR_SOLDIER_IMAGE
     animations = config.AR_SOLDIER_ANIMATIONS
     magazine_size = config.AR_SOLDIER_MAGAZINE_SIZE
@@ -32,10 +33,6 @@ class ARSoldier(Researcher):
         self.has_firing_slot = True
         self.aim_cancel_remaining = 0.0
         self._last_player_ground_y = None
-
-    @property
-    def attack_damage(self):
-        return config.AR_SOLDIER_DAMAGE
 
     def start_attack(self):
         self.fire_remaining = 0.0

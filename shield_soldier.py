@@ -9,6 +9,7 @@ from enemy import Enemy
 class ShieldSoldier(Enemy):
     death_drop_kind = "shield_item"
     max_hp = config.SHIELD_SOLDIER_MAX_HP
+    base_damage = config.SHIELD_SOLDIER_DAMAGE
     image_name = config.SHIELD_SOLDIER_IMAGE
     animations = config.SHIELD_SOLDIER_ANIMATIONS
 
@@ -20,10 +21,6 @@ class ShieldSoldier(Enemy):
     @property
     def sprite_image(self):
         return self.image_name
-
-    @property
-    def attack_damage(self):
-        return config.SHIELD_SOLDIER_DAMAGE
 
     @property
     def attack_active_frames(self):

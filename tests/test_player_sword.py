@@ -145,6 +145,65 @@ class PlayerSwordTests(unittest.TestCase):
                 world.step(config.FIXED_DT)
                 self.assertEqual((player.sprite_row, player.vx), (3 if running else 2, facing * speed))
 
+    def test_parry_expires_at_five_seconds_and_needs_a_fresh_press_after_twenty_more(self):
+        world = equipped_world("sword")
+        player = world.player
+        player.invincible = False
+        world.controls.press("combat_s")
+        dt = config.FIXED_DT
+        advance(world, 5 - dt, fps=120)
+        self.assertEqual(player.state, "SWORD_PARRY")
+        self.assertAlmostEqual(player.sword_parry_timer, dt)
+        first = ResearcherBullet(player.x, player.ground_y, 80, -1)
+        world.projectiles.append(first)
+        world.update_projectiles(0)
+        self.assertTrue(first.deflected)
+        world.step(dt)
+        self.assertEqual(player.state, "IDLE")
+        self.assertAlmostEqual(player.sword_parry_timer, 20)
+        second = ResearcherBullet(player.x, player.ground_y, 80, -1)
+        world.projectiles.append(second)
+        world.update_projectiles(0)
+        self.assertFalse(second.deflected)
+        self.assertEqual(player.hp, player.max_hp - second.damage)
+        advance(world, 20 - dt, fps=120)
+        tap(world.controls, "combat_s")
+        world.step(dt)
+        self.assertEqual((player.state, player.sword_parry_timer), ("IDLE", 0))
+        world.step(dt)  # Holding S cannot start another window.
+        self.assertEqual(player.state, "IDLE")
+        tap(world.controls, "combat_s")
+        world.step(dt)
+        self.assertEqual(player.state, "SWORD_PARRY")
+
+    def test_ending_parry_early_starts_the_full_wait_even_if_the_weapon_changes(self):
+        for cause in ("release", "repress", "hit", "swap"):
+            with self.subTest(cause=cause):
+                world = equipped_world("sword")
+                player = world.player
+                world.controls.press("combat_s")
+                advance(world, 1)
+                if cause == "hit":
+                    player.invincible = False
+                    player.take_damage(20)
+                elif cause == "swap":
+                    player.equip_weapon("steel_pipe")
+                elif cause == "repress":
+                    tap(world.controls, "combat_s")
+                else:
+                    world.controls.release("combat_s")
+                world.step(config.FIXED_DT)
+                self.assertNotEqual(player.state, "SWORD_PARRY")
+                self.assertAlmostEqual(player.sword_parry_timer, 20 - config.FIXED_DT)
+                player.equip_weapon("steel_pipe")
+                tap(world.controls, "combat_s")
+                advance(world, 1)
+                player.equip_weapon("sword")
+                tap(world.controls, "combat_s")
+                world.step(config.FIXED_DT)
+                self.assertNotEqual(player.state, "SWORD_PARRY")
+                self.assertAlmostEqual(player.sword_parry_timer, 19 - 2 * config.FIXED_DT)
+
     def test_held_parry_switches_rows_with_depth_movement_shift_and_stop(self):
         world = equipped_world("sword")
         player = world.player

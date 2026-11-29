@@ -58,6 +58,8 @@ class Player:
         self.pistol_shot_pending = False
         self.firearm_gait = "IDLE"
         self.sword_parry_gait = "IDLE"
+        # Counts down the active window in SWORD_PARRY, then the wait for a new press.
+        self.sword_parry_timer = 0.0
         self.pistol_reload_interrupted = False
         self.active_move = None
         self.strong_cooldowns = dict.fromkeys(config.STRONG_ATTACK_COOLDOWNS, 0.0)
@@ -153,6 +155,8 @@ class Player:
         return self.animation.row
 
     def cancel_combat(self):
+        if self.state == "SWORD_PARRY":
+            self.sword_parry_timer = config.SWORD_PARRY_COOLDOWN
         self.pistol_shot_pending = False
         self.rifle_trigger = False
         self.active_move = None
@@ -549,6 +553,11 @@ class Player:
         self.handle_input(controls)
         for key, remaining in self.strong_cooldowns.items():
             self.strong_cooldowns[key] = 0.0 if remaining <= dt + 1e-9 else remaining - dt
+        remaining = self.sword_parry_timer
+        if self.state == "SWORD_PARRY" and remaining <= dt + 1e-9:
+            self.animation.set_state(self.movement_state(controls))
+            remaining += config.SWORD_PARRY_COOLDOWN
+        self.sword_parry_timer = 0.0 if remaining <= dt + 1e-9 else remaining - dt
 
     def handle_input(self, controls):
         """Resolve fresh actions before World samples the simulation time scale."""
@@ -566,6 +575,7 @@ class Player:
                 self.pistol_reload_interrupted = False
         if self.weapon not in config.FIREARM_MAGAZINE_SIZES:
             controls.take_press("combat_r")
+        parry_pressed = self.weapon == "sword" and controls.take_press("combat_s")
         combat_pressed = controls.take_latest_press(COMBAT_INPUTS)
         if self.state == "HIT" and self.pistol_reload_interrupted:
             # Leave one jump press in Controls until the hit reaction finishes.
@@ -575,17 +585,21 @@ class Player:
             return
         if self.active_move in THROW_PROJECTILES:
             return
-        if self.weapon == "sword" and "combat_s" in controls.held and not escape.active:
-            if self.state != "SWORD_PARRY":
-                self.cancel_combat()
-                self.sword_parry_gait = self.movement_state(controls)
-                self.animation.set_state("SWORD_PARRY")
-                self.animation.elapsed = 1 / config.SWORD_PARRY_FPS
+        parry_held = "combat_s" in controls.held and not escape.active
+        if self.state == "SWORD_PARRY" and (not parry_held or parry_pressed):
+            # A fresh press during the pose means S was released between ticks.
+            self.cancel_combat()
+            self.animation.set_state(self.movement_state(controls))
+        if parry_pressed and parry_held and self.sword_parry_timer == 0:
+            self.cancel_combat()
+            self.sword_parry_gait = self.movement_state(controls)
+            self.animation.set_state("SWORD_PARRY")
+            self.animation.elapsed = 1 / config.SWORD_PARRY_FPS
+            self.sword_parry_timer = config.SWORD_PARRY_DURATION
+        if self.state == "SWORD_PARRY":
             if controls.direction:
                 self.facing = controls.direction
             return
-        if self.state == "SWORD_PARRY":
-            self.animation.set_state(self.movement_state(controls))
         if self.weapon == "shield_item" and self.active_move is None:
             if "combat_s" in controls.held and not escape.active:
                 self.vx = self.ground_vy = 0.0

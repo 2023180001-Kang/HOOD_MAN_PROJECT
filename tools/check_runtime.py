@@ -879,10 +879,32 @@ def check_skill_cooldown_hud(game):
         filled = [sum(frame.getpixel((x, y)) == (117, 77, 40) for y in range(22, 66))
                   for x in (1104, 1160, 1216)]
         assert filled == heights, (filled, heights)
+    game.world.player.equip_weapon("sword")
+    with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
+        render_image(game)
+    assert [call.args[2] for call in text.call_args_list][-4:] == ["Q", "W", "E", "S"]
+    push_key(pico2d.SDLK_s)
+    for frames, label, color, height in ((1, "5", (42, 107, 91), 44),
+                                         (150, "3", (42, 107, 91), 22),
+                                         (149, "20", (117, 77, 40), 44),
+                                         (600, "10", (117, 77, 40), 22),
+                                         (600, "S", (117, 77, 40), 0)):
+        tick(game, frames)
+        with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
+            frame = render_image(game).convert("RGB")
+        assert [call.args[2] for call in text.call_args_list][-4:] == ["Q", "W", "E", label]
+        filled = sum(frame.getpixel((1216, y)) == color for y in range(22, 66))
+        assert filled == height, (label, filled, height)
+    release(game, pico2d.SDLK_s)
+    game.world.player.equip_weapon(None)
+    with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as text:
+        render_image(game)
+    assert [call.args[2] for call in text.call_args_list][-3:] == ["Q", "W", "E"]
     push_key(pico2d.SDLK_u)
     tick(game)
     release(game, pico2d.SDLK_u)
     print("PASS: Q/W/E tiles drain independently and restore each letter after 5/10/5 seconds.")
+    print("PASS: equipping the sword adds S; its tile shows a 5s parry, a 20s cooldown, then S.")
 
 
 def check_focus_loss(game):

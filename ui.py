@@ -108,22 +108,29 @@ class UI:
         import pico2d
 
         size, gap = 48, 8
-        durations = config.STRONG_ATTACK_COOLDOWNS
+        tiles = [(key, player.strong_cooldowns[key], duration)
+                 for key, duration in config.STRONG_ATTACK_COOLDOWNS.items()]
+        parrying = player.state == "SWORD_PARRY"
+        if player.weapon == "sword":
+            duration = config.SWORD_PARRY_DURATION if parrying else config.SWORD_PARRY_COOLDOWN
+            tiles.append(("s", player.sword_parry_timer, duration))
         right = config.SCREEN_WIDTH - config.UI_MARGIN
         top = config.SCREEN_HEIGHT - config.UI_MARGIN
-        left = right - len(durations) * size - (len(durations) - 1) * gap
+        left = right - len(tiles) * size - (len(tiles) - 1) * gap
         bottom = top - size
-        for key, duration in durations.items():
-            remaining = player.strong_cooldowns[key]
+        for key, remaining, duration in tiles:
             border = (229, 174, 96) if remaining else (146, 206, 218)
+            fill = (117, 77, 40)
+            if key == "s" and parrying:
+                border, fill = (133, 231, 203), (42, 107, 91)
             pico2d.draw_rectangle(left, bottom, left + size - 1, top - 1, *border, filled=True)
             pico2d.draw_rectangle(left + 2, bottom + 2, left + size - 3, top - 3,
                                   21, 32, 43, filled=True)
             label = key.upper()
             if remaining:
-                height = ceil((size - 4) * remaining / duration)
+                height = ceil((size - 4) * remaining / duration - 1e-9)
                 pico2d.draw_rectangle(left + 2, bottom + 2, left + size - 3, bottom + 1 + height,
-                                      117, 77, 40, filled=True)
+                                      *fill, filled=True)
                 label = str(ceil(remaining - 1e-9))
             font.draw(left + size / 2 - 5 * len(label), bottom + size / 2, label, (246, 247, 240))
             left += size + gap
@@ -144,7 +151,7 @@ class UI:
         elif player.weapon == "shield_item":
             labels.insert(1, "S 유지  방어 (피해 절반)")
         elif player.weapon == "sword":
-            labels.insert(1, "S 유지  총알·투척 도끼 튕기기")
+            labels.insert(1, f"S 튕기기 · 최대 {config.SWORD_PARRY_DURATION:g}초 / 대기 {config.SWORD_PARRY_COOLDOWN:g}초")
         for index, label in enumerate(labels):
             x = 704 + index % 2 * 270
             y = 659 - index // 2 * 24

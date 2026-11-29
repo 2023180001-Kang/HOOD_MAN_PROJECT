@@ -117,6 +117,89 @@ class FinalBossTests(unittest.TestCase):
         advance(world, 1)
         self.assertEqual((boss.state, boss.animation.row, boss.ammo), ("DEAD", 12, 20))
 
+    def test_summoned_boss_breaks_its_burst_to_counterattack_then_reaims(self):
+        game = scene()
+        game.world = world = ManualSpawnWorld()
+        player = world.player
+        player.invincible = True
+        for key in (pico2d.SDLK_b, pico2d.SDLK_KP_1):
+            process_menu_events(game, key_event(key), key_event(key, down=False), menu_screen=False)
+            world.step(config.FIXED_DT)
+        boss, = world.enemies
+        boss.x, boss.ground_y = player.x + 90, player.ground_y
+        advance(world, 1.25)
+        self.assertEqual(boss.state, "FIRE")
+        process_menu_events(game, key_event(pico2d.SDLK_a), menu_screen=False)
+        advance(world, 0.2)
+        self.assertEqual(boss.state, "HIT")
+        ammo = boss.ammo
+        self.assertTrue(0 < ammo < 20)
+        self.assertIsNone(boss.aim_line)
+        self.assertTrue(boss.uses_melee_slots)
+
+        player.invincible = False
+        for _ in range(240):
+            world.step(config.FIXED_DT)
+            self.assertEqual(boss.ammo, ammo)
+            if player.hp < player.max_hp:
+                break
+        self.assertEqual((boss.attack_kind, player.hp), ("punch", player.max_hp - 40))
+        # Retreat to the opposite side. The old aim line must not be reused.
+        player.x = boss.x + 300
+        for _ in range(180):
+            world.step(config.FIXED_DT)
+            if boss.aim_line is not None:
+                break
+        self.assertIsNotNone(boss.aim_line)
+        self.assertEqual((boss.facing, boss.ammo, boss.reserve_magazines), (1, ammo, 1))
+        for _ in range(119):
+            world.step(config.FIXED_DT)
+            self.assertEqual(boss.ammo, ammo)
+        world.step(config.FIXED_DT)
+        self.assertEqual(boss.ammo, ammo - 1)
+
+    def test_interrupted_reload_waits_for_distance_and_an_empty_boss_stays_in_melee(self):
+        world, boss = arena(300)
+        player = world.player
+        player.invincible = True
+        advance(world, 3.5)
+        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("RELOAD", 0, 1))
+        progress = boss.reload_elapsed
+        player.x = boss.x + 240
+        boss.take_damage(10)
+        advance(world, 1.5)
+        self.assertIsNone(boss.aim_line)
+        self.assertTrue(boss.uses_melee_slots)
+        self.assertEqual((boss.ammo, boss.reserve_magazines, boss.reload_elapsed), (0, 1, progress))
+        player.x = boss.x + 350
+        advance(world, 5)
+        self.assertEqual((boss.ammo, boss.reserve_magazines), (0, 0))
+        player.x = boss.x - 400
+        for _ in range(360):
+            world.step(config.FIXED_DT)
+            self.assertTrue(boss.uses_melee_slots)
+            self.assertNotIn(boss.state, ("AIM", "FIRE", "RELOAD"))
+
+    def test_strong_hit_interrupts_the_training_boss_before_the_first_shot(self):
+        world = ManualSpawnWorld()
+        world.training = True
+        world.reset()
+        tap(world.controls, "spawn_8")
+        tap(world.controls, "training_target")
+        world.step(config.FIXED_DT)
+        boss = world.stage.target
+        self.assertIsNotNone(boss.aim_line)
+        tap(world.controls, "combat_q")
+        advance(world, 0.3)
+        self.assertEqual((boss.state, boss.hp, boss.ammo), ("HIT", 365, 20))
+        self.assertIsNone(boss.aim_line)
+        for _ in range(240):
+            world.step(config.FIXED_DT)
+            if world.player.hp < world.player.max_hp:
+                break
+        self.assertEqual((world.player.hp, boss.ammo), (world.player.max_hp - 40, 20))
+        self.assertFalse(world.projectiles)
+
     def test_fifth_throw_frame_emits_one_knife_that_hits_falls_and_can_be_reused(self):
         for direction, player_picks_up in ((1, True), (-1, False)):
             world, boss = arena(180 * direction)

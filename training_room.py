@@ -154,6 +154,10 @@ class TrainingFinalBoss(TrainingTarget, FinalBoss):
     # Exercise the full encounter while keeping the room's HP controls.
     _update_ai = FinalBoss._update_ai
 
+    def take_damage(self, damage):
+        self.interrupt_rifle()
+        return super().take_damage(damage)
+
 
 OPPONENTS = (
     PracticeOpponent("쇠몽둥이", Enemy, TrainingThug),

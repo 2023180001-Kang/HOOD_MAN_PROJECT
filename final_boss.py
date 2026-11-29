@@ -41,13 +41,22 @@ class FinalBoss(Enemy02):
         self.fire_remaining = 0.0
         self.aim_remaining = 0.0
         self.shot_origin = None
+        self.rifle_interrupted = False
         self.has_knife = True
         self.knife_role = None
         self.melee_sequence = cycle(("punch", "kick", "stab", "throw"))
 
     @property
+    def has_rifle_ammo(self):
+        return self.ammo > 0 or self.reserve_magazines > 0
+
+    @property
+    def using_rifle(self):
+        return not self.rifle_interrupted and (self.has_rifle_ammo or self.state == "FIRE")
+
+    @property
     def uses_melee_slots(self):
-        return self.ammo == 0 and self.reserve_magazines == 0 and self.state != "FIRE"
+        return not self.using_rifle
 
     @property
     def death_drop_kind(self):
@@ -55,7 +64,7 @@ class FinalBoss(Enemy02):
 
     @property
     def attack_damage(self):
-        if self.ammo or self.reserve_magazines or self.state == "FIRE":
+        if self.using_rifle and self.state != "ATTACK":
             return self.bullet_damage
         return super().attack_damage
 
@@ -78,6 +87,16 @@ class FinalBoss(Enemy02):
         self.running = False
         self.aim_remaining = self.aim_duration
         self.animation.set_state("AIM")
+
+    def interrupt_rifle(self):
+        if self.state in ("AIM", "FIRE", "RELOAD"):
+            self.rifle_interrupted = True
+            self.shot_origin = None
+            self.aim_remaining = self.fire_remaining = 0.0
+
+    def take_damage(self, damage):
+        self.interrupt_rifle()
+        return super().take_damage(damage)
 
     def _update_rifle(self, dt, player):
         if self.state == "AIM":
@@ -142,11 +161,15 @@ class FinalBoss(Enemy02):
     def _update_ai(self, dt, player):
         ready = (self.alive and player.alive and not self.knockback_started
                  and not self.falling_from_upper and self.navigation_target is None)
-        if (ready and self.state in ("IDLE", "WALK", "RUN", "AIM", "FIRE", "RELOAD")
-                and (self.ammo or self.reserve_magazines or self.state == "FIRE")):
-            self._update_rifle(dt, player)
-            return
-        if (ready and self.has_knife and self.state in ("IDLE", "WALK", "RUN") and self.cooldown <= 0
+        if ready and self.state in ("IDLE", "WALK", "RUN", "AIM", "FIRE", "RELOAD"):
+            if (self.rifle_interrupted and self.has_rifle_ammo and same_floor(self, player)
+                    and hypot(player.x - self.x, player.ground_y - self.ground_y) > config.ENEMY_FORMATION_DISTANCE):
+                self.rifle_interrupted = False
+            if self.using_rifle:
+                self._update_rifle(dt, player)
+                return
+        if (ready and self.has_knife and not self.has_rifle_ammo
+                and self.state in ("IDLE", "WALK", "RUN") and self.cooldown <= 0
                 and same_floor(self, player) and abs(player.ground_y - self.ground_y) <= config.ATTACK_DEPTH_TOLERANCE
                 and config.ENEMY_ATTACK_REACH + config.PLAYER_HALF_WIDTH <= abs(player.x - self.x)
                 < config.ENEMY02_LEAP_MIN_DISTANCE):
@@ -198,7 +221,8 @@ def update_knife_recovery(enemies, items, player, rng):
     """Split distant unarmed bosses between pursuit and recovery on the player's floor."""
     if not player.alive:
         return
-    bosses = [e for e in enemies if isinstance(e, FinalBoss) and e.alive and same_floor(e, player)]
+    bosses = [e for e in enemies if isinstance(e, FinalBoss) and e.alive
+              and not e.has_rifle_ammo and same_floor(e, player)]
     distant = []
     for boss in bosses:
         gap = hypot(player.x - boss.x, player.ground_y - boss.ground_y)

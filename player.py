@@ -8,7 +8,7 @@ from animation import Animation
 from collision import Rect, attack_hits_body
 from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
                     STEEL_CLUB_THROW, STRONG_MOVES, CrowdEscape, moves_for_weapon)
-from physics import approach_vector
+from physics import approach, approach_vector
 from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
                          ShieldProjectile, SteelClubProjectile, SteelPipeProjectile)
 from traffic import start_car_hit, update_car_hit
@@ -504,8 +504,23 @@ class Player:
         self.last_hit_damage = min(self.hp, damage)
         self.hp -= self.last_hit_damage
 
+    @property
+    def shield_exit_immune(self):
+        # Every guard exit starts the same cooldown, including equipment changes.
+        elapsed = config.SHIELD_GUARD_COOLDOWN - self.shield_guard_timer
+        return self.state != "GUARD" and elapsed + 1e-9 < config.SHIELD_GUARD_EXIT_IMMUNITY
+
+    def receive_enemy_hit(self, damage, *, attacker=None, stagger=True):
+        """Report contact for hit effects, including a shield block with zero damage."""
+        if self.state == "GUARD":
+            self.last_hit_damage = 0
+            self.vx = -self.facing * config.SHIELD_BLOCK_PUSH_SPEED
+            return True
+        return self.take_damage(damage, attacker=attacker, stagger=stagger)
+
     def take_damage(self, damage, *, attacker=None, stagger=True):
-        if not self.alive or self.invincible or self.crowd_escape.active or self.state == "GUARD":
+        if (not self.alive or self.invincible or self.crowd_escape.active
+                or self.state == "GUARD" or self.shield_exit_immune):
             return False
         self._apply_damage(damage)
         if attacker is not None and self.hp and self.last_hit_damage > 0:
@@ -531,7 +546,7 @@ class Player:
         return True
 
     def hit_by_car(self, direction):
-        if not self.alive or self.state == "GUARD":
+        if not self.alive or self.state == "GUARD" or self.shield_exit_immune:
             return False
         self.cancel_combat()
         self.invincible = False
@@ -596,6 +611,14 @@ class Player:
             remaining += cooldown
         return 0.0 if remaining <= dt + 1e-9 else remaining - dt
 
+    def toggle_shield_guard(self):
+        if self.state == "GUARD":
+            self.finish_move()
+        elif self.shield_guard_timer == 0:
+            self.vx = self.ground_vy = 0.0
+            self.animation.set_state("GUARD")
+            self.shield_guard_timer = config.SHIELD_GUARD_DURATION
+
     def handle_input(self, controls):
         """Resolve fresh actions before World samples the simulation time scale."""
         if controls.take_press("invincibility") and self.alive:
@@ -614,7 +637,8 @@ class Player:
         if self.weapon not in config.FIREARM_MAGAZINE_SIZES:
             controls.take_press("combat_r")
         parry_pressed = self.weapon == "sword" and controls.take_press("combat_s")
-        combat_pressed = controls.take_latest_press(COMBAT_INPUTS)
+        combat_presses = controls.take_presses(COMBAT_INPUTS)
+        combat_pressed = combat_presses[-1] if combat_presses else None
         if self.state == "HIT" and self.pistol_reload_interrupted:
             # Leave one jump press in Controls until the hit reaction finishes.
             return
@@ -641,14 +665,12 @@ class Player:
             if controls.direction:
                 self.facing = controls.direction
             return
-        if self.state == "GUARD":
-            return
-        if (self.weapon == "shield_item" and combat_pressed == "combat_s"
-                and self.active_move is None and self.shield_guard_timer == 0):
-            self.vx = self.ground_vy = 0.0
-            self.animation.set_state("GUARD")
-            self.shield_guard_timer = config.SHIELD_GUARD_DURATION
-            return
+        if self.weapon == "shield_item" and self.active_move is None:
+            for key in combat_presses:
+                if key == "combat_s":
+                    self.toggle_shield_guard()
+            if self.state == "GUARD":
+                return
         if self.weapon in config.FIREARM_MAGAZINE_SIZES and combat_pressed == "combat_r":
             combat_pressed = None
             can_reload = self.state in ("IDLE", "WALK", "RUN", "JUMP") or (
@@ -739,6 +761,8 @@ class Player:
             return
 
         if self.state == "GUARD":
+            self.x += self.vx * dt
+            self.vx = approach(self.vx, 0.0, config.KNOCKBACK_FRICTION * dt)
             self.update_vertical(dt)
             hold_time = config.SHIELD_GUARD_HOLD_FRAME / self.animation.definitions["GUARD"][1]
             self.animation.elapsed = min(self.animation.elapsed + dt, hold_time)

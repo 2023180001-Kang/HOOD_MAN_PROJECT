@@ -427,7 +427,8 @@ class World:
                                                              enemy.facing,
                                                              depth=self.player.ground_y - config.GROUND_Y,
                                                              image_name=config.CLUB_HIT_IMAGE))
-                    self.camera.shake(strength=config.PLAYER_HIT_SHAKE_STRENGTH)
+                    if self.player.last_hit_damage:
+                        self.camera.shake(strength=config.PLAYER_HIT_SHAKE_STRENGTH)
                     if not self.player.alive:
                         self.handle_death()
                         break
@@ -516,7 +517,7 @@ class World:
             self.damage_numbers.append(DamageNumber.above_body(
                 enemy.body, bullet.impact_damage, depth=enemy.ground_y - config.GROUND_Y))
             self.camera.shake()
-        else:
+        elif bullet.impact_damage:
             self.camera.shake(strength=config.PLAYER_HIT_SHAKE_STRENGTH)
 
     def update_combat_effects(self, dt):

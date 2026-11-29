@@ -13,7 +13,8 @@ from training_room import OPPONENTS
 PLAYER_BOUNDS_COLOR = (80, 220, 255)
 ENEMY_BOUNDS_COLOR = (255, 185, 70)
 STAIR_BOUNDS_COLOR = (180, 255, 150)
-SHIELD_GUARD_HELP = f"S 완전 방어 {config.SHIELD_GUARD_DURATION:g}초 · 대기 {config.SHIELD_GUARD_COOLDOWN:g}초"
+SHIELD_GUARD_HELP = (f"S 방어 {config.SHIELD_GUARD_DURATION:g}초 · 재입력 해제 · "
+                     f"대기 {config.SHIELD_GUARD_COOLDOWN:g}초")
 # Button actions and screen-space bounds.
 ENEMY_HP_BUTTONS = ((-10, (1064, 394, 1138, 427)), (10, (1148, 394, 1230, 427)),
                     ("restore", (986, 352, 1140, 385)), ("apply", (1148, 352, 1230, 385)))
@@ -397,6 +398,8 @@ class UI:
             mode = "ON" if world.player.invincible else "OFF"
             color = (126, 238, 164) if world.player.invincible else (218, 228, 240)
             assets.font.draw(status_x, y + 32, f"P 무적 {mode}", color)
+            if world.player.shield_exit_immune:
+                assets.font.draw(status_x + 120, y + 32, "방어 후 무적", (126, 238, 164))
             if world.player.weapon in config.FIREARM_MAGAZINE_SIZES:
                 gun = world.player.weapon
                 assets.font.draw(status_x, y + 8,
@@ -453,7 +456,8 @@ class UI:
                 elif world.player.weapon == "axe":
                     help_text = "A 도끼 휘두르기 · S 도끼 던지기 · G 회수 · 이단 점프 중 D 조준 → D 내려찍기"
                 elif world.player.weapon == "shield_item":
-                    help_text = "A 방패 밀치기 · S 완전 방어 · D 방패 던지기 · 이단 점프 중 D 조준 → D 내려찍기"
+                    help_text = (f"A 밀치기 · S 방어 종료 후 {config.SHIELD_GUARD_EXIT_IMMUNITY:g}초 무적 · "
+                                 "D 투척 · 이단 점프 중 D → D 내려찍기")
                 elif world.player.weapon == "sword":
                     if world.player.state == "SWORD_PARRY":
                         help_text = "S 유지로 총알·투척 도끼 튕기기 · 방향키 걷기 · Shift + 방향키 달리기 · 근접 공격에는 피격"

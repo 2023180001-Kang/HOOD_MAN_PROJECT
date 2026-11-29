@@ -331,7 +331,7 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual(enemy.sprite_image, config.AXE_ENEMY_IMAGE)
         self.assertFalse(any(item.axe_owner is enemy for item in self.world.stage.drop_items))
 
-    def test_practice_guard_prevents_damage_and_damage_numbers_until_it_expires(self):
+    def test_practice_guard_and_exit_immunity_prevent_damage_and_damage_numbers(self):
         player = self.world.player
         player.hp = 2
         player.equip_weapon("shield_item")
@@ -341,7 +341,12 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 2)
         self.assertEqual((player.hp, player.state), (2, "GUARD"))
         self.assertFalse(any(n.on_player for n in self.world.damage_numbers))
-        advance(self.world, 4)
+        advance(self.world, 3.5)
+        self.assertTrue(player.shield_exit_immune)
+        self.assertFalse(player.take_damage(50))
+        self.assertFalse(any(n.on_player for n in self.world.damage_numbers))
+        advance(self.world, 0.5)
+        self.assertTrue(player.take_damage(50))
         self.assertEqual(player.hp, 1)
         self.launch("game_start")
         self.assertTrue(self.world.player.take_damage(config.MAX_HP))

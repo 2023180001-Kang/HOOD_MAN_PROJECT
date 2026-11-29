@@ -153,7 +153,7 @@ class ResearcherBullet:
                     parried = True
                     break
                 if self._apply_hit(target):
-                    dealt_damage = True
+                    dealt_damage = dealt_damage or self.impact_damage > 0
                     if on_impact is not None:
                         x = self.impact_x + speed_x * contact
                         y = self.y + (vy + self.depth_speed) * contact - gravity * contact * contact / 2
@@ -189,15 +189,15 @@ class ResearcherBullet:
             self.spent = True
         else:
             self.hit_targets.add(target)
-        applied = self._deal_damage(target)
+        registered = self._hit_target(target)
         self.impact_target = target
-        self.impact_damage = target.last_hit_damage if applied else 0
-        return applied
+        self.impact_damage = target.last_hit_damage if registered else 0
+        return registered
 
-    def _deal_damage(self, target):
+    def _hit_target(self, target):
         if self.deflected:
             return target.take_damage(self.damage)
-        return target.take_damage(self.damage, attacker=self.shooter, stagger=self.staggers_player)
+        return target.receive_enemy_hit(self.damage, attacker=self.shooter, stagger=self.staggers_player)
 
     def _flight_targets(self, player, return_targets):
         if self.deflected:
@@ -277,7 +277,7 @@ class PlayerProjectile(ResearcherBullet):
 
     deflectable = False
 
-    def _deal_damage(self, enemy):
+    def _hit_target(self, enemy):
         return enemy.take_damage(self.damage)
 
     def _flight_targets(self, enemies, return_targets):

@@ -3,7 +3,7 @@ import unittest
 import config
 from ar_soldier import ARSoldier
 from main_menu import MainMenu
-from projectiles import ShieldProjectile
+from projectiles import EnemyKnifeProjectile, RifleBullet, ShieldProjectile
 from researcher import Researcher
 from tests.helpers import advance, tap
 from tests.test_bag_drag import slot_center
@@ -79,9 +79,13 @@ class PlayerShieldTests(unittest.TestCase):
         tick(world)
         self.assertEqual(player.state, "IDLE")
         self.assertAlmostEqual(player.shield_guard_timer, 15)
+        tick(world, 119)
+        self.assertFalse(attacking_enemy(player.x - 80).try_hit(player))
+        self.assertFalse(player.hit_by_car(-1))
+        tick(world)
         self.assertTrue(attacking_enemy(player.x - 80).try_hit(player))
         self.assertEqual((player.last_hit_damage, player.sprite_row), (20, 9))
-        tick(world, 1799)
+        tick(world, 1679)
         tap(world.controls, "combat_s")
         tick(world)
         self.assertEqual((player.state, player.shield_guard_timer), ("IDLE", 0))
@@ -91,7 +95,7 @@ class PlayerShieldTests(unittest.TestCase):
         tick(world)
         self.assertEqual(player.state, "GUARD")
 
-    def test_removing_the_shield_ends_protection_and_keeps_the_cooldown(self):
+    def test_removing_the_shield_grants_exit_immunity_and_keeps_the_cooldown(self):
         world = equipped_world("shield_item")
         player = world.player
         player.invincible = False
@@ -104,8 +108,59 @@ class PlayerShieldTests(unittest.TestCase):
         tick(world)
         self.assertAlmostEqual(player.shield_guard_timer, 15 - config.FIXED_DT)
         player.hp = 2
+        self.assertFalse(player.take_damage(5))
+        tick(world, 119)
         self.assertTrue(player.take_damage(5))
         self.assertEqual((player.hp, player.last_hit_damage, player.state, player.sprite_row), (0, 2, "DYING", 10))
+
+    def test_each_melee_or_projectile_block_shows_one_impact_and_pushes_back_in_guard_pose(self):
+        for facing in (-1, 1):
+            for attack in ("melee", RifleBullet, EnemyKnifeProjectile):
+                with self.subTest(facing=facing, attack=attack):
+                    world = equipped_world("shield_item")
+                    player = world.player
+                    player.invincible = False
+                    player.facing = facing
+                    start_x = player.x
+                    tap(world.controls, "combat_s")
+                    tick(world, 36)
+                    if attack == "melee":
+                        world.enemies.append(attacking_enemy(start_x + facing * 80, -facing))
+                    else:
+                        world.projectiles.append(attack(start_x, player.ground_y, 75, -facing))
+                    tick(world)
+                    effect, = world.effects
+                    self.assertEqual(effect.image_name, config.CLUB_HIT_IMAGE)
+                    tick(world, 10)
+                    self.assertEqual(world.effects, [effect])
+                    self.assertGreater((start_x - player.x) * facing, 0)
+                    self.assertEqual((player.state, player.sprite_row, player.facing), ("GUARD", 6, facing))
+                    self.assertEqual((player.hp, player.last_hit_damage), (player.max_hp, 0))
+
+    def test_second_press_ends_guard_immediately_and_grants_one_second_to_act(self):
+        for same_tick in (False, True):
+            with self.subTest(same_tick=same_tick):
+                world = equipped_world("shield_item")
+                player = world.player
+                player.invincible = False
+                tap(world.controls, "combat_s")
+                if not same_tick:
+                    tick(world, 30)
+                    self.assertEqual(player.state, "GUARD")
+                tap(world.controls, "combat_s")
+                tick(world)
+                self.assertEqual(player.state, "IDLE")
+                self.assertTrue(player.shield_exit_immune)
+                self.assertAlmostEqual(player.shield_guard_timer, 15 - config.FIXED_DT)
+                tap(world.controls, "combat_a")
+                world.projectiles.append(RifleBullet(player.x, player.ground_y, 75, -1))
+                tick(world)
+                self.assertEqual((player.sprite_row, player.hp), (5, player.max_hp))
+                self.assertFalse(world.effects)
+                tick(world, 117)
+                self.assertFalse(player.take_damage(10))
+                tick(world)
+                self.assertTrue(player.take_damage(10))
 
     def test_double_jump_d_aims_then_a_second_d_dives_with_shield_afterimages_and_deals_sixty(self):
         for facing in (-1, 1):

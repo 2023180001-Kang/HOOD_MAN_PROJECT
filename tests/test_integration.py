@@ -87,10 +87,12 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(world.spawner.spawned_count, 13)
 
     def test_generated_clips_stay_inside_original_sprite_sheets(self):
+        from PIL import Image
+
         with (config.ROOT / "assets" / "frames.json").open(encoding="utf-8") as file:
             metadata = json.load(file)
         row_counts = {config.PLAYER_IMAGE: 6, config.PLAYER_PISTOL_IMAGE: 12, config.PLAYER_STEEL_CLUB_IMAGE: 8,
-                      config.PLAYER_AXE_IMAGE: 8, config.PLAYER_RIFLE_IMAGE: 12, config.PLAYER_BOSS_RIFLE_IMAGE: 12,
+                      config.PLAYER_AXE_IMAGE: 8, config.PLAYER_RIFLE_IMAGE: 12, config.PLAYER_BOSS_RIFLE_IMAGE: 14,
                       config.PLAYER_SWORD_IMAGE: 10, config.PLAYER_SHIELD_IMAGE: 10, config.ENEMY_IMAGE: 6, config.ENEMY02_IMAGE: 7,
                       config.AXE_ENEMY_IMAGE: 7, config.AXE_ENEMY_UNARMED_IMAGE: 7,
                       config.SHIELD_SOLDIER_IMAGE: 7, config.SWORD_ENEMY_IMAGE: 7,
@@ -103,8 +105,8 @@ class IntegrationTests(unittest.TestCase):
                          for kind, name in config.WEAPON_POSE_IMAGES.items()}}
         self.assertEqual(set(metadata), set(row_counts))
         for name, rows in metadata.items():
-            cell_width, cell_height = (384, 384) if name == config.ENEMY02_IMAGE else (256, 256)
-            self.assertTrue((config.ROOT / name).is_file())
+            with Image.open(config.ROOT / name) as sheet:
+                sheet_width, sheet_height = sheet.size
             self.assertEqual(len(rows), row_counts[name])
             for row_index, row in enumerate(rows):
                 self.assertEqual(len(row), 8)
@@ -112,10 +114,10 @@ class IntegrationTests(unittest.TestCase):
                     left, bottom, width, height = frame["clip"]
                     self.assertGreater(width, 0)
                     self.assertGreater(height, 0)
-                    self.assertGreaterEqual(left, col_index * cell_width)
-                    self.assertLessEqual(left + width, (col_index + 1) * cell_width)
-                    self.assertGreaterEqual(bottom, (row_counts[name] - 1 - row_index) * cell_height)
-                    self.assertLessEqual(bottom + height, (row_counts[name] - row_index) * cell_height)
+                    self.assertGreaterEqual(left, round(col_index * sheet_width / 8))
+                    self.assertLessEqual(left + width, round((col_index + 1) * sheet_width / 8))
+                    self.assertGreaterEqual(bottom, sheet_height - round((row_index + 1) * sheet_height / len(rows)))
+                    self.assertLessEqual(bottom + height, sheet_height - round(row_index * sheet_height / len(rows)))
 
     def test_enemy02_lift_matches_the_source_feet_without_a_second_render_offset(self):
         from PIL import Image

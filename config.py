@@ -232,7 +232,8 @@ BAG_ITEM_SLOT_PADDING = 18
 PLAYER_IMAGE = "HoodMan_Sprite.png"
 PLAYER_PISTOL_IMAGE = "HoodMan_Pistol_MovingReload_2048x3072.png"
 PLAYER_RIFLE_IMAGE = "HoodMan_AR_2048x3072.png"
-PLAYER_BOSS_RIFLE_IMAGE = "HoodMan_Rifle_8x12.png"
+PLAYER_BOSS_RIFLE_IMAGE = "HoodMan_Rifle_8x14.png"
+PLAYER_BOSS_RIFLE_SHEET_SIZE = (1365, 2389)
 PLAYER_STEEL_CLUB_IMAGE = "HoodMan_SteelClub_newChanged_version_8x8.png"
 PLAYER_SWORD_IMAGE = "HoodMan_Sword_Spin_Walk_Run_8x10_2048x2560.png"
 SWORD_PARRY_FPS = 24.0
@@ -367,6 +368,8 @@ AIR_KICK_MAX_COUNT = 2
 # The new artwork occupies less of each cell; match the existing actor heights.
 SPRITE_IMAGE_SCALES = {
     **dict.fromkeys(WEAPON_POSE_IMAGES.values(), WEAPON_POSE_SCALE),
+    # The resized eight-column rifle sheet uses the same in-game proportions as 256px cells.
+    PLAYER_BOSS_RIFLE_IMAGE: SPRITE_SCALE * 2048 / PLAYER_BOSS_RIFLE_SHEET_SIZE[0],
     STRONG_ATTACK_IMAGE: 1.0,
     STRONG_HIT_IMAGE: 1.0,
 }
@@ -743,7 +746,7 @@ PLAYER_RIFLE_ANIMATIONS = {
 PLAYER_BOSS_RIFLE_ANIMATIONS = {
     **PLAYER_RIFLE_ANIMATIONS,
     "WALK_SHOOT": (6, 30.0, False), "RUN_SHOOT": (7, 30.0, False), "JUMP_SHOOT": (8, 30.0, False),
-    "RELOAD": (10, 8.0, False), "WALK_RELOAD": (10, 8.0, False), "RUN_RELOAD": (10, 8.0, False),
+    "RELOAD": (10, 8.0, False), "WALK_RELOAD": (13, 8.0, False), "RUN_RELOAD": (14, 8.0, False),
 }
 EQUIPPED_ANIMATIONS = {"steel_club": ARMED_PLAYER_POSES, "axe": ARMED_PLAYER_POSES,
                        "sword": {**ARMED_PLAYER_POSES, "SWORD_PARRY": (6, SWORD_PARRY_FPS, True)},

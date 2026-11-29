@@ -233,9 +233,10 @@ class MainMenu:
         animation = self.bag_player_animation
         weapon = None if self.dragged_from_player else self.equipped_weapon
         image = config.PLAYER_EQUIPPED_SHEETS.get(weapon, config.PLAYER_IMAGE)
+        gameplay_scale = config.SPRITE_IMAGE_SCALES.get(image, config.SPRITE_SCALE)
         assets.draw_sprite(image, animation.row, animation.frame,
                            config.BAG_PLAYER_X, config.BAG_PLAYER_FEET_Y,
-                           scale=config.BAG_PLAYER_SCALE)
+                           scale=config.BAG_PLAYER_SCALE * (gameplay_scale / config.SPRITE_SCALE))
 
     def draw_bag_items(self, assets):
         for slot in range(len(self.bag_items)):

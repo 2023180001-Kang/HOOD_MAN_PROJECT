@@ -17,7 +17,7 @@ SHEETS = {
     config.PLAYER_IMAGE: 6,
     config.PLAYER_PISTOL_IMAGE: 12,
     config.PLAYER_RIFLE_IMAGE: 12,
-    config.PLAYER_BOSS_RIFLE_IMAGE: 12,
+    config.PLAYER_BOSS_RIFLE_IMAGE: 14,
     config.PLAYER_STEEL_CLUB_IMAGE: 8,
     config.PLAYER_SWORD_IMAGE: 10,
     config.PLAYER_SHIELD_IMAGE: 10,
@@ -49,24 +49,28 @@ def main():
     metadata = {}
     for name, row_count in SHEETS.items():
         with Image.open(ROOT / name) as image:
-            cell_width, cell_height = (384, 384) if name == config.ENEMY02_IMAGE else (256, 256)
-            if image.size != (8 * cell_width, row_count * cell_height):
+            cell_size = 384 if name == config.ENEMY02_IMAGE else 256
+            expected_size = (config.PLAYER_BOSS_RIFLE_SHEET_SIZE if name == config.PLAYER_BOSS_RIFLE_IMAGE
+                             else (8 * cell_size, row_count * cell_size))
+            if image.size != expected_size:
                 raise ValueError(f"Unexpected sprite grid: {name} {image.size}")
+            # Round each grid edge separately so a resized sheet keeps its full last cell.
+            columns = [round(col * image.width / 8) for col in range(9)]
+            row_edges = [round(row * image.height / row_count) for row in range(row_count + 1)]
             rows = []
-            for row in range(row_count):
+            for row, (row_top, row_bottom) in enumerate(zip(row_edges, row_edges[1:])):
                 frames = []
-                bounds = [image.crop((col * cell_width, row * cell_height,
-                                      (col + 1) * cell_width, (row + 1) * cell_height)).getbbox()
-                          for col in range(8)]
+                bounds = [image.crop((x0, row_top, x1, row_bottom)).getbbox()
+                          for x0, x1 in zip(columns, columns[1:])]
                 # Each sword-enemy row starts with grounded feet. Sparks and
                 # the fallen blade can extend below them in later frames.
                 ground_anchor = (bounds[0][3] if name == config.SWORD_ENEMY_IMAGE
                                  else max(box[3] for box in bounds))
                 for col, (left, top, right, bottom) in enumerate(bounds):
                     frame = {
-                        "clip": [col * cell_width + left, image.height - row * cell_height - bottom,
+                        "clip": [columns[col] + left, image.height - row_top - bottom,
                                  right - left, bottom - top],
-                        "offset_x": (left + right) / 2 - cell_width / 2,
+                        "offset_x": columns[col] + (left + right) / 2 - (col + 0.5) * image.width / 8,
                     }
                     if ((name in (config.ENEMY02_IMAGE, config.SWORD_ENEMY_IMAGE) and row == 4)
                             or row + 1 == AIRBORNE_WEAPON_ROWS.get(name)):

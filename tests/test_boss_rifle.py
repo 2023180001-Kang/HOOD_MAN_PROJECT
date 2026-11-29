@@ -53,6 +53,34 @@ class BossRifleTests(unittest.TestCase):
         advance(world, 1)
         self.assertEqual(player.firearm_ammo, 20)
 
+    def test_reloading_while_walking_or_running_keeps_progress_across_gaits(self):
+        for direction in ("left", "right"):
+            for start_running in (False, True):
+                with self.subTest(direction=direction, start_running=start_running):
+                    world = self.loot_rifle(rounds=3)
+                    player, controls = world.player, world.controls
+                    controls.press(direction)
+                    if start_running:
+                        controls.press("left_shift")
+                    advance(world, 0.05)
+                    start_x = player.x
+                    tap(controls, "combat_r")
+                    advance(world, 0.3)
+                    self.assertEqual((player.sprite_row, player.animation.frame), (14 if start_running else 13, 2))
+                    if start_running:
+                        controls.release("left_shift")
+                    else:
+                        controls.press("left_shift")
+                    advance(world, 0.25)
+                    self.assertEqual((player.sprite_row, player.animation.frame), (13 if start_running else 14, 4))
+                    self.assertGreater((player.x - start_x) * player.facing, 0)
+                    controls.release(direction)
+                    advance(world, 0.25)
+                    self.assertEqual((player.sprite_row, player.animation.frame), (10, 6))
+                    self.assertEqual(player.firearm_ammo, 3)
+                    advance(world, 0.2)
+                    self.assertEqual((player.state, player.firearm_ammo), ("IDLE", 20))
+
     def test_camera_kicks_opposite_each_round_and_recovers_before_the_next(self):
         for facing in (-1, 1):
             with self.subTest(facing=facing):

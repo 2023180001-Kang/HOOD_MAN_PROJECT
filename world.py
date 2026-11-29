@@ -450,7 +450,7 @@ class World:
                         self._record_map_clear()
         if (self.stage.factory_gate is not None and self.stage.factory_gate.state == "CLOSED"
                 and self.stage.encounter_started and self.stage.defeated_count > 0 and self.player.alive
-                and not any(enemy.alive for enemy in self.enemies)):
+                and not self.stage.reinforcement_delays and not any(enemy.alive for enemy in self.enemies)):
             self._record_map_clear()
             self.stage.arrows_visible = False
             self.stage.opening_gate_x, _ = self.stage.factory_doorway(self.player.x)

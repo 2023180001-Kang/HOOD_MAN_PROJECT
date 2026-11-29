@@ -14,6 +14,22 @@ from world import World as CampaignWorld
 
 
 class FactoryExteriorTests(unittest.TestCase):
+    def test_both_exterior_maps_spawn_four_more_armed_axe_enemies_after_one_second(self):
+        world = CampaignWorld(rng=random.Random(13))
+        for image in config.AXE_ENEMY_STAGE_IMAGES:
+            with self.subTest(image=image):
+                world.reset(stage_index=config.STAGE_IMAGES.index(image))
+                first = list(world.enemies)
+                self.assertEqual(len(first), 4)
+                self.assertTrue(all(isinstance(enemy, AxeEnemy) and enemy.armed for enemy in first))
+                advance(world, 1 - config.FIXED_DT, fps=120)
+                self.assertEqual(world.enemies, first)
+                world.update(config.FIXED_DT)
+                self.assertEqual(len(world.enemies), 8)
+                self.assertTrue(all(isinstance(enemy, AxeEnemy) and enemy.armed for enemy in world.enemies[4:]))
+                advance(world, 2)
+                self.assertEqual(world.spawner.spawned_count, 8)
+
     def test_last_enemy_opens_gate_and_walking_to_it_starts_one_second_fade_to_dock(self):
         for fps in (30, 60, 144):
             with self.subTest(fps=fps):
@@ -23,20 +39,29 @@ class FactoryExteriorTests(unittest.TestCase):
                 player = world.player
                 player.equip_weapon("sword")
                 player.hp = 275
-                for key in ("stage_exits", "toggle_doors", "spawn_1"):
+                for key in ("stage_exits", "toggle_doors"):
                     tap(world.controls, key)
                 world.step(config.FIXED_DT)
                 player.x = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN
                 world.controls.press("right")
                 self.assertIsNone(exterior.destination(1))
                 self.assertFalse(world.try_stage_transition())
-                self.assertEqual(len(world.enemies), 5)
-                for enemy in world.enemies[:4]:
+                self.assertEqual(len(world.enemies), 4)
+                for enemy in world.enemies:
                     enemy.take_damage(enemy.hp)
                 world.step(config.FIXED_DT)
                 self.assertNotIn(4, world.cleared_stages)
                 self.assertFalse(world.stage_loading)
-                self.assertEqual(exterior.factory_gate.frame, 0)
+                self.assertEqual(exterior.factory_gate.state, "CLOSED")
+                advance(world, 1)
+                reinforcements = [enemy for enemy in world.enemies if enemy.alive]
+                self.assertEqual(len(reinforcements), 4)
+                tap(world.controls, "spawn_1")
+                world.step(config.FIXED_DT)
+                for enemy in reinforcements:
+                    enemy.take_damage(enemy.hp)
+                world.step(config.FIXED_DT)
+                self.assertEqual(exterior.factory_gate.state, "CLOSED")
                 world.enemies[-1].take_damage(world.enemies[-1].hp)
                 world.step(config.FIXED_DT)
                 self.assertTrue(world.opening_factory_exit)
@@ -81,6 +106,7 @@ class FactoryExteriorTests(unittest.TestCase):
     def test_held_movement_and_new_jump_work_while_gate_is_still_opening(self):
         world = CampaignWorld()
         world.reset(stage_index=4)
+        advance(world, 1)
         player = world.player
         center, sill = world.stage.factory_doorway(player.x)
         player.x, player.ground_y = center, sill - 60
@@ -108,6 +134,7 @@ class FactoryExteriorTests(unittest.TestCase):
         for phase in ("opening", "waiting", "fade"):
             world = CampaignWorld()
             world.reset(stage_index=4)
+            advance(world, 1)
             for enemy in world.enemies:
                 enemy.take_damage(enemy.hp)
             world.step(config.FIXED_DT)

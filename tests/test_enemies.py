@@ -281,7 +281,7 @@ class EnemyTests(unittest.TestCase):
 
     def test_fourth_defeat_still_opens_an_ordinary_exit_with_extra_enemies_alive(self):
         world = World(rng=random.Random(42))
-        world.reset(stage_index=5)
+        world.reset(stage_index=7)
         world.player.invincible = True
         world.controls.press("spawn_sword_1")
         world.step(config.FIXED_DT)
@@ -292,7 +292,7 @@ class EnemyTests(unittest.TestCase):
         self.assertEqual(len(world.enemies), 2)
         world.select_stage(1)
         self.assertEqual((world.stage.defeated_count, world.stage.arrow_sides), (0, ()))
-        world.select_stage(5)
+        world.select_stage(7)
         target = world.enemies[-1]
         target.x, target.ground_y = world.player.x + 200, world.player.ground_y
         target.hp = 1
@@ -306,7 +306,7 @@ class EnemyTests(unittest.TestCase):
         world.step(config.FIXED_DT)
         world.update(config.STAGE_INTRO_DURATION)
         world.update(0)
-        self.assertEqual((world.stage_index, len(world.enemies), world.stage.arrow_sides), (6, 0, ()))
+        self.assertEqual((world.stage_index, len(world.enemies), world.stage.arrow_sides), (8, 0, ()))
         advance(world, 1 - config.FIXED_DT, fps=120)
         self.assertEqual(world.enemies, [])
         world.update(config.FIXED_DT)
@@ -321,9 +321,8 @@ class EnemyTests(unittest.TestCase):
                 self.assertEqual(stage.spawner.spawned_count, 0)
                 world.update(config.FIXED_DT)
             self.assertEqual((len(world.enemies), stage.arrow_sides), (4, ()))
-            if stage.reinforcement_schedule:
-                advance(world, 1.5)
-                self.assertEqual(len(world.enemies), 12)
+            advance(world, sum(stage.reinforcement_schedule))
+            self.assertEqual(len(world.enemies), stage.defeats_required)
             for enemy in world.enemies:
                 enemy.take_damage(enemy.hp)
             world.step(config.FIXED_DT)

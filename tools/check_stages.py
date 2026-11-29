@@ -456,6 +456,8 @@ def check_factory_exterior(game):
     closed = capture(game, "factory_gate_closed").convert("RGB")
 
     # Stand in line with the door, but well out on the pavement.
+    tick(game, 60)
+    assert len(world.enemies) == 8
     world.spawn_enemies(1)
     for enemy in world.enemies[:-1]:
         enemy.take_damage(enemy.hp)

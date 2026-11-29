@@ -15,6 +15,8 @@ class Assets:
     def __init__(self):
         door_images = {config.DOOR_IMAGES[kind] for stage in config.STAGE_IMAGES
                        for kind, _ in config.STAGE_DOOR_SPECS.get(stage, ())}
+        item_images = {image for _, image, _ in config.BAG_ITEM_SPECS}
+        item_images.update(sprite.image for sprite in config.STATIC_DROP_SPRITES.values())
         self.images = {
             name: pico2d.load_image(str(config.ROOT / name))
             for name in (config.MAIN_MENU_IMAGE, config.STAGE_PROGRESS_IMAGE,
@@ -29,10 +31,9 @@ class Assets:
                          *(label for _, label, _ in config.STAGE_PROGRESS_LEGEND),
                          config.STAGE_LOADING_IMAGE, config.FACTORY_GATE_IMAGE, config.TRAINING_ROOM_IMAGE,
                          *(image for _, image in config.MAIN_MENU_BUTTONS),
-                         config.BAG_UI_IMAGE, config.BAG_BUTTON_IMAGE,
-                         *(image for _, image, _ in config.BAG_ITEM_SPECS),
+                         config.BAG_UI_IMAGE, config.BAG_BUTTON_IMAGE, *item_images,
                          config.PLAYER_IMAGE, *config.PLAYER_EQUIPPED_SHEETS.values(), config.COMBAT_IMAGE,
-                         config.BOSS_RIFLE_ITEM_IMAGE, config.BOSS_RIFLE_THROW_IMAGE,
+                         config.BOSS_RIFLE_THROW_IMAGE,
                          *(name for name, _, _ in config.CLIPPED_THROW_SPRITES.values()),
                          *(sprite.image for sprite in config.THROWN_WEAPON_SPRITES.values()),
                          config.STRONG_ATTACK_IMAGE, config.STRONG_HIT_IMAGE,

@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pico2d
 from sdl2 import (
@@ -12,6 +12,8 @@ import config
 from game import Game
 from main_menu import MainMenu
 from tests.test_main_menu import mouse_event, process_menu_events
+from tests.test_menu_return import key_event
+from ui import UI
 from world import World
 
 
@@ -183,6 +185,26 @@ class BagDragFlowTests(unittest.TestCase):
 
     def slot_event(self, kind, slot, **kwargs):
         return mouse_event(kind, *slot_center(slot), **kwargs)
+
+    def test_bag_rifle_can_fire_on_the_first_playable_frame(self):
+        game = self.game
+        game.ui = UI()
+        self.process(self.slot_event(pico2d.SDL_MOUSEBUTTONDOWN, 5),
+                     mouse_event(pico2d.SDL_MOUSEBUTTONUP, 640, 420))
+        start = game.menu.main_buttons[0]
+        click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, start.x, start.y)
+        with patch.object(game, "draw_main_menu"), patch.object(
+                game, "handle_events", side_effect=lambda **kw: self.process(click, **kw)):
+            game.show_main_menu()
+        player = game.world.player
+        self.assertEqual((player.weapon, player.sprite_image, player.firearm_ammo),
+                         ("boss_rifle", config.PLAYER_BOSS_RIFLE_IMAGE, 20))
+        game.update(config.STAGE_INTRO_DURATION)
+        game.update(0)  # Leave the intro before the first gameplay tick.
+        self.process(key_event(pico2d.SDLK_a), menu_screen=False)
+        game.update(config.FIXED_DT)
+        bullet, = game.world.projectiles
+        self.assertEqual((bullet.damage, player.firearm_ammo), (40, 19))
 
     def test_sdl_drag_swaps_on_left_release_without_changing_the_world(self):
         menu, world = self.game.menu, self.game.world

@@ -18,17 +18,17 @@ def rifle_world():
 
 
 class PlayerRifleTests(unittest.TestCase):
-    def test_drag_from_bag_and_return_from_equipped_preview(self):
+    def test_boss_rifle_drags_from_bag_and_back_to_another_slot(self):
         menu = MainMenu()
         menu.screen = "backpack"
-        slot = next(i for i, item in enumerate(menu.bag_items) if item[0] == "ar_rifle")
+        slot = next(i for i, item in enumerate(menu.bag_items) if item[0] == "boss_rifle")
         menu.press_pointer(*slot_center(slot))
         menu.release_pointer(config.BAG_PLAYER_X, config.BAG_PLAYER_FEET_Y + 100)
-        self.assertEqual(menu.equipped_weapon, "ar_rifle")
-        left, top, right, bottom = config.BAG_EQUIPPED_RECTS["ar_rifle"]
-        menu.press_pointer((left + right) / 2, config.SCREEN_HEIGHT - (top + bottom) / 2)
-        menu.release_pointer(*slot_center(slot))
+        self.assertEqual(menu.equipped_weapon, "boss_rifle")
+        menu.press_pointer(760, 500)  # Barrel on the equipped preview.
+        menu.release_pointer(*slot_center(0))
         self.assertIsNone(menu.equipped_weapon)
+        self.assertEqual(menu.bag_items[0][0], "boss_rifle")
 
     def test_twenty_rounds_at_twelve_tick_intervals_then_manual_reload(self):
         world = rifle_world()

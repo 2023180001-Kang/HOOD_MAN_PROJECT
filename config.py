@@ -172,13 +172,14 @@ BAG_EQUIPPED_RECTS = {
     "shield_item": BAG_PLAYER_RECT,
     "steel_club": (642, 162, 784, 276),
     "axe": (687, 150, 833, 292),
-    "ar_rifle": (625, 195, 798, 276),
+    "boss_rifle": (604, 164, 790, 280),  # Stock to muzzle across the eight idle poses.
 }
 PISTOL_ITEM_IMAGE = "pistol_item_256.png"
 PISTOL_ITEM_CLIP = (22, 49, 212, 158)
 RIFLE_ITEM_IMAGE = "ar_rifle_item_256.png"
 RIFLE_ITEM_CLIP = (15, 86, 226, 84)
 BOSS_RIFLE_ITEM_IMAGE = "HoodMan_Rifle_Drop_256x128.png"
+BOSS_RIFLE_ITEM_CLIP = (12, 29, 232, 70)
 BOSS_RIFLE_THROW_IMAGE = "HoodMan_Rifle_Throw_8x1.png"
 SWORD_ITEM_IMAGE = "HoodMan_Sword_Item_256x256.png"
 SWORD_ITEM_CLIP = (100, 61, 56, 134)
@@ -202,7 +203,7 @@ class StaticDropSprite(NamedTuple):
 STATIC_DROP_SPRITES = {
     "pistol": StaticDropSprite(PISTOL_ITEM_IMAGE, PISTOL_ITEM_CLIP, PISTOL_DROP_SCALE),
     "ar_rifle": StaticDropSprite(RIFLE_ITEM_IMAGE, RIFLE_ITEM_CLIP, RIFLE_DROP_SCALE),
-    "boss_rifle": StaticDropSprite(BOSS_RIFLE_ITEM_IMAGE, (12, 29, 232, 70), 108 * SPRITE_SCALE / 232),
+    "boss_rifle": StaticDropSprite(BOSS_RIFLE_ITEM_IMAGE, BOSS_RIFLE_ITEM_CLIP, 108 * SPRITE_SCALE / 232),
     "sword": StaticDropSprite(SWORD_ITEM_IMAGE, SWORD_ITEM_CLIP, SPRITE_SCALE,
                               rest_angle=-69, rest_size=(142, 20)),
 }
@@ -214,7 +215,7 @@ BAG_ITEM_SPECS = (
     ("axe", "axe_weapon.png", (393, 273, 496, 730)),
     ("pistol", PISTOL_ITEM_IMAGE, PISTOL_ITEM_CLIP),
     ("shield_item", "HOOD_MAN_shield_item_256x256.png", (62, 16, 132, 224)),
-    ("ar_rifle", RIFLE_ITEM_IMAGE, RIFLE_ITEM_CLIP),
+    ("boss_rifle", BOSS_RIFLE_ITEM_IMAGE, BOSS_RIFLE_ITEM_CLIP),
 )
 # Screen-space slot frames after fitting the new 1672x941 background to 1280x720.
 BAG_ITEM_SLOT_RECTS = (

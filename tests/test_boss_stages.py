@@ -199,10 +199,13 @@ class BossStageTests(unittest.TestCase):
                 loading = source == 9 or destination == 9
                 self.assertEqual(world.stage_loading, loading)
                 if loading:
-                    world.update(1.999)
+                    duration = config.STAGE_INTRO_DURATION if destination == 9 else config.STAGE_LOADING_DURATION
+                    world.update(duration - 0.001)
                     self.assertEqual(world.stage_index, source)
                     self.assertEqual(player.ground_y, depth)
                     world.update(0.001)
+                    if destination == 9:
+                        world.update(0)  # The final black HOW frame precedes lab entry.
                 self.assertEqual(world.stage_index, destination)
                 self.assertIs(world.player, player)
                 self.assertEqual((player.ground_y, player.previous_ground_y), (projected, projected))

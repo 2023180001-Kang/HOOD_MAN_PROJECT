@@ -122,7 +122,7 @@ class StageProgressTests(unittest.TestCase):
                     game.show_main_menu()
                 world = game.world
                 self.assertEqual((world.stage.image_name, world.player.weapon), (image, "sword"))
-                self.assertEqual(game.intro_elapsed, 0.0 if label in ("WHEN", "WHERE", "WHAT") else None)
+                self.assertEqual(game.intro_elapsed, 0.0 if label in ("WHEN", "WHERE", "WHAT", "HOW") else None)
                 self.assertEqual(len(world.enemies), 4)
                 self.assertTrue(all(not stage.encounter_started for stage in world.stages if stage is not world.stage))
         process_menu_events(game, key_event(pico2d.SDLK_p), menu_screen=False)
@@ -194,7 +194,7 @@ class StageClearHealthTests(unittest.TestCase):
                 game.update(world.stage_loading_remaining - 0.25)
                 self.assertEqual((world.stage_index, player.hp), (first + 1, 73))
                 game.update(0.25)
-                if first in (0, 2, 4):
+                if first in (0, 2, 4, 6):
                     self.assertEqual((world.stage_index, player.hp), (first + 1, 73))
                     game.update(0)
                 self.assertEqual((world.stage_index, player.hp, game.ui.damage_hp), (first + 2, 725, 725))

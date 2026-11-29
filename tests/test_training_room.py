@@ -206,7 +206,7 @@ class TrainingRoomTests(unittest.TestCase):
                 bullet = PlayerPistolBullet(target.x, target.ground_y, 60, 1)
                 self.world.projectiles.append(bullet)
                 self.world.update_projectiles(0)
-                self.assertEqual((self.world.damage_numbers[-1].damage, target.hp), (50, hp - 50))
+                self.assertEqual((self.world.damage_numbers[-1].damage, target.hp), (70, hp - 70))
                 self.assertEqual((target.sprite_image, target.animation.row), (image, hit_row))
                 target.take_damage(hp * 2)
                 self.assertEqual((target.hp, target.last_hit_damage), (1, hp * 2))
@@ -290,7 +290,7 @@ class TrainingRoomTests(unittest.TestCase):
             self.assertEqual(self.world.damage_numbers[-1].damage, move.damage)
             self.assertEqual((target.state, target.sprite_image), ("HIT", config.ENEMY_IMAGE))
             advance(self.world, 0.8)
-        for projectile, damage in ((PlayerPistolBullet, 50), (SteelClubProjectile, 50)):
+        for projectile, damage in ((PlayerPistolBullet, 70), (SteelClubProjectile, 50)):
             bullet = projectile(target.x, target.ground_y, 60, 1)
             self.world.projectiles.append(bullet)
             self.world.update_projectiles(0)
@@ -321,10 +321,10 @@ class TrainingRoomTests(unittest.TestCase):
         with patch("pico2d.draw_rectangle"):
             self.game.ui.draw_enemy_health(assets, self.world, 0, 0)
             self.game.ui.draw(assets, self.world)
-        self.assertEqual(assets.damage_font.draw.call_args.args[2], "-50")
+        self.assertEqual(assets.damage_font.draw.call_args.args[2], "-70")
         texts = " ".join(call.args[2] for call in assets.font.draw.call_args_list)
         for word in ("조작법 익히기", "1~8", "7  검병", "8  최종 인간 병기", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  500 / 500",
-                     "소환된 적  ·  쇠몽둥이", "공격력   20", "현재 HP  150", "최대 HP  200", "-10", "+10",
+                     "소환된 적  ·  쇠몽둥이", "공격력   20", "현재 HP  130", "최대 HP  200", "-10", "+10",
                      "HP 전체 복구", "적용", "시작 HP  500 / 500"):
             self.assertIn(word, texts)
 

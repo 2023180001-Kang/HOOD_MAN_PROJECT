@@ -104,7 +104,7 @@ class PistolShootingTests(unittest.TestCase):
         self.assertEqual(len(world.projectiles), 1)
         bullet = world.projectiles[0]
         self.assertIsInstance(bullet, PlayerPistolBullet)
-        self.assertEqual((bullet.damage, bullet.facing, bullet.floor), (50, 1, player.floor))
+        self.assertEqual((bullet.damage, bullet.facing, bullet.floor), (70, 1, player.floor))
         muzzle_x, muzzle_y = player.aim_line[:2]
         # First flash meets the barrel at (196, 110) in the cell, with feet at y=241.
         self.assertEqual((muzzle_x, muzzle_y), (player.x + 68 * config.SPRITE_SCALE,
@@ -473,16 +473,18 @@ class PistolShootingTests(unittest.TestCase):
 
 
 class PistolBulletTests(unittest.TestCase):
-    def test_nearest_living_enemy_is_hit_once_in_either_direction_regardless_of_list_order(self):
+    def test_each_round_pierces_living_enemies_once_in_either_direction(self):
         for facing in (-1, 1):
-            near, far, dead = (Enemy(1280 + facing * gap) for gap in (150, 260, 80))
+            near, far, dead = (Enemy(1280 + facing * gap) for gap in (90, 260, 50))
             dead.take_damage(500)
-            bullet = PlayerPistolBullet(1280, 100, 80, facing)
-            self.assertTrue(bullet.update(0.5, [far, dead, near]))
-            self.assertIs(bullet.impact_target, near)
-            self.assertEqual((near.hp, far.hp, bullet.impact_damage), (150, 200, 50))
-            self.assertFalse(bullet.update(1, [far, near]))
-            self.assertEqual((near.hp, far.hp), (150, 200))
+            targets = [far, dead, near]
+            for start_hp in (200, 130):
+                bullet = PlayerPistolBullet(1280, 100, 80, facing)
+                self.assertTrue(bullet.update(0.1, targets))  # Still inside the first enemy.
+                self.assertEqual((near.hp, far.hp), (start_hp - 70, start_hp))
+                self.assertTrue(bullet.update(0.3, targets))
+                self.assertEqual((near.hp, far.hp), (start_hp - 70, start_hp - 70))
+                self.assertFalse(bullet.finished)
 
     def test_depth_height_floor_and_stair_filters_match_existing_pistol_ballistics(self):
         for situation in ("depth_edge", "depth_out", "jump", "floor", "stair"):
@@ -496,7 +498,7 @@ class PistolBulletTests(unittest.TestCase):
             depth = 32 if situation == "depth_edge" else 32.01 if situation == "depth_out" else 0
             bullet = PlayerPistolBullet(1280, 100 + depth, 80, 1)
             self.assertEqual(bullet.update(0.3, [enemy]), situation == "depth_edge")
-            self.assertEqual(enemy.hp, 150 if situation == "depth_edge" else 200)
+            self.assertEqual(enemy.hp, 130 if situation == "depth_edge" else 200)
 
     def test_fast_sweep_hits_a_crossing_enemy_only_at_the_same_depth_and_time(self):
         for approaches in (True, False):
@@ -505,7 +507,7 @@ class PistolBulletTests(unittest.TestCase):
             bullet = PlayerPistolBullet(1280, 100, 80, 1)
             self.assertEqual(bullet.update(0.3, [enemy]), approaches)
 
-    def test_every_enemy_type_receives_fifty_and_real_guard_damage_is_reported(self):
+    def test_each_enemy_takes_seventy_and_guarding_halves_the_damage(self):
         for kind in (Enemy, Enemy02, AxeEnemy, Researcher, ARSoldier, ShieldSoldier):
             world = armed_world()
             enemy = kind(1400)
@@ -513,11 +515,11 @@ class PistolBulletTests(unittest.TestCase):
             bullet = PlayerPistolBullet(1280, 100, 80, 1)
             world.projectiles.append(bullet)
             world.update_projectiles(0.3)
-            self.assertEqual(enemy.hp, enemy.max_hp - 50)
-            self.assertEqual(world.damage_numbers[0].damage, 50)
+            self.assertEqual(enemy.hp, enemy.max_hp - 70)
+            self.assertEqual(world.damage_numbers[0].damage, 70)
             self.assertEqual(len(world.effects), 1)
             self.assertGreater(world.camera.shake_remaining, 0)
-            self.assertFalse(world.projectiles)
+            self.assertIn(bullet, world.projectiles)
             self.assertEqual(world.player.hp, 500)
         world = armed_world()
         guard = ShieldSoldier(1400)
@@ -525,19 +527,18 @@ class PistolBulletTests(unittest.TestCase):
         world.enemies = [guard]
         world.projectiles.append(PlayerPistolBullet(1280, 100, 80, 1))
         world.update_projectiles(0.3)
-        self.assertEqual((guard.hp, world.damage_numbers[0].damage), (375, 25))
+        self.assertEqual((guard.hp, world.damage_numbers[0].damage), (365, 35))
 
-    def test_lethal_bullet_reports_remaining_hp_and_never_pierces(self):
+    def test_one_step_pierces_a_lethal_hit_and_reports_each_targets_actual_damage(self):
         world = armed_world()
         near, far = Enemy(1400), Enemy(1500)
         near.hp = 7
-        world.enemies = [near, far]
+        world.enemies = [far, near]
         world.projectiles.append(PlayerPistolBullet(1280, 100, 80, 1))
         world.update_projectiles(0.5)
-        self.assertEqual((near.hp, near.state, far.hp), (0, "DYING", 200))
-        self.assertEqual(world.damage_numbers[0].damage, 7)
-        world.update_projectiles(1)
-        self.assertEqual(len(world.effects), 1)
+        self.assertEqual((near.hp, near.state, far.hp), (0, "DYING", 130))
+        self.assertEqual([number.damage for number in world.damage_numbers], [7, 70])
+        self.assertEqual(len(world.effects), 2)
 
     def test_player_and_enemy_rounds_keep_their_own_targets_and_damage(self):
         world = armed_world()
@@ -549,7 +550,7 @@ class PistolBulletTests(unittest.TestCase):
             RifleBullet(1200, 100, 80, 1),
         ))
         world.update_projectiles(0.3)
-        self.assertEqual((enemy.hp, world.player.hp), (150, 410))
+        self.assertEqual((enemy.hp, world.player.hp), (130, 410))
         self.assertEqual(world.player.pistol_ammo, 7)
 
     def test_player_bullets_keep_researcher_flight_and_survive_player_death(self):

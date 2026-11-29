@@ -199,24 +199,28 @@ def check_seven_shots_reload_and_hits(game):
         world.reset()
         player = world.player
         player.facing = side
-        enemy = AxeEnemy(player.x + side * 280, -side, ground_y=player.ground_y)
-        world.enemies = [enemy]
+        targets = [AxeEnemy(player.x + side * gap, -side, ground_y=player.ground_y)
+                   for gap in (160, 280)]
+        for target in targets:
+            target.hp = target.max_hp = 500  # Survive all seven hits.
+        world.enemies = targets
+        world.stage.reinforcement_delays.clear()
         seen_reload = set()
-        # Hold a target still to measure the player's real input/animation/rounds,
-        # without an approaching target moving out of the reference shot lane.
-        with patch.object(enemy, "update"):
+        # Keep both targets in the shot lane for the entire magazine.
+        with patch.object(AxeEnemy, "update"):
             for shot in range(7):
                 press_fire_key()
                 tick(game, 8)
                 assert (player.state, player.sprite_row, player.animation.frame) == ("SHOOT", 5, 2)
                 assert player.pistol_ammo == 6 - shot
-                assert len([bullet for bullet in world.projectiles
-                            if isinstance(bullet, PlayerPistolBullet)]) == 1
+                fresh = [bullet for bullet in world.projectiles if isinstance(bullet, PlayerPistolBullet)
+                         and bullet.elapsed < 1 / 60]
+                assert len(fresh) == 1
                 if shot == 0:
                     capture(game, f"pistol_fire_{side}")
                 tick(game, 17)
-                assert enemy.hp == 400 - (shot + 1) * 50, (side, shot, enemy.hp)
-                assert world.damage_numbers[-1].damage == 50
+                assert [target.hp for target in targets] == [500 - (shot + 1) * 70] * 2
+                assert [number.damage for number in world.damage_numbers[-2:]] == [70, 70]
                 assert player.hp == 500
                 if shot == 0:
                     capture(game, f"pistol_hit_{side}")
@@ -233,11 +237,11 @@ def check_seven_shots_reload_and_hits(game):
                 if index < 59:
                     assert player.state == "RELOAD" and player.pistol_ammo == 0
             assert seen_reload == set(range(8))
-            assert (player.state, player.pistol_ammo, enemy.hp) == ("IDLE", 7, 50)
+            assert (player.state, player.pistol_ammo) == ("IDLE", 7)
             tick(game, 30)
             assert player.pistol_ammo == 7 and not world.projectiles
-    print("PASS: SDL A presses emit once at row-5 flash frame 2; seven real rounds deal 50 each "
-          "on both sides (axe HP400 -> 50), then all eight row-6 frames play for 1s; "
+    print("PASS: SDL A presses emit once at row-5 flash frame 2; seven rounds each deal 70 "
+          "to both targets in either direction, then all eight row-6 frames play for 1s; "
           "A presses during reload never fire or queue a shot and completion restores seven rounds.")
 
 

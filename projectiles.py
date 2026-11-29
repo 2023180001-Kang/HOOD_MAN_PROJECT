@@ -38,7 +38,7 @@ class ResearcherBullet:
     flight_height = 0.0
     hit_depth = config.ATTACK_DEPTH_TOLERANCE
     world_width = config.WORLD_WIDTH
-    hit_targets = None  # Piercing projectiles keep a set for the lifetime of the throw.
+    hit_targets = None  # Piercing projectiles remember targets for their entire flight.
     deflectable = True
     staggers_player = False
     ricochet_peak_time = 0.04
@@ -284,8 +284,10 @@ class PlayerProjectile(ResearcherBullet):
         return enemies
 
 
+@dataclass
 class PlayerPistolBullet(PlayerProjectile):
     damage = config.PLAYER_PISTOL_DAMAGE
+    hit_targets: set = field(default_factory=set, init=False, repr=False, compare=False)
 
 
 @dataclass

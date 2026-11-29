@@ -29,10 +29,11 @@ SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_C
 
 class World:
     def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None,
-                 on_reload_started=None):
+                 on_reload_started=None, on_projectile_deflected=None):
         self.controls = Controls()
         self.on_projectile_fired = on_projectile_fired
         self.on_reload_started = on_reload_started
+        self.on_projectile_deflected = on_projectile_deflected
         self.spawn_rng = rng
         self.traffic_rng = traffic_rng
         self.item_rng = item_rng
@@ -474,7 +475,7 @@ class World:
         for shot in projectiles:
             targets = self.enemies if isinstance(shot, PlayerProjectile) else self.player
             shot.update(dt, targets, return_targets=self.enemies, on_impact=self.projectile_impact,
-                        stop_at=stops.get(id(shot), float("inf")))
+                        on_deflect=self.on_projectile_deflected, stop_at=stops.get(id(shot), float("inf")))
 
     def notify_reload_start(self, actor, previous_state):
         if self.on_reload_started is not None and actor.state == "RELOAD" and previous_state != "RELOAD":
@@ -506,7 +507,7 @@ class World:
                     self.advance_projectiles([axe for axe in self.projectiles
                                               if isinstance(axe, EnemyAxeProjectile)], 0)
                 else:
-                    bullet.update(0, self.player, return_targets=self.enemies, on_impact=self.projectile_impact)
+                    self.advance_projectiles((bullet,), 0)
                 if not self.player.alive:
                     break
         for bullet in self.projectiles:

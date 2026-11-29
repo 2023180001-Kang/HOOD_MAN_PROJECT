@@ -107,7 +107,7 @@ class ResearcherBullet:
         self.range_limited = True
         self.deflected = True
 
-    def update(self, dt, targets, *, return_targets=(), on_impact=None,
+    def update(self, dt, targets, *, return_targets=(), on_impact=None, on_deflect=None,
                stop_at=float("inf"), on_travel=None):
         if self.finished:
             return False
@@ -171,6 +171,8 @@ class ResearcherBullet:
                 self.facing *= -1
                 self._start_return_flight()
                 self.elapsed = 0.0
+                if on_deflect is not None:
+                    on_deflect(self)
                 offset += travel
                 continue
             if self.spent:

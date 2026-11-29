@@ -1,8 +1,9 @@
 import unittest
 from math import hypot
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 import config
+from assets import Assets
 from axe_enemy import AxeEnemy
 from enemy import Enemy
 from main_menu import MainMenu
@@ -268,6 +269,29 @@ class PlayerSwordTests(unittest.TestCase):
                 self.assertEqual(shots[-1].display_scale, kind.scale)
                 self.assertFalse(world.projectiles)
 
+    def test_parry_sound_plays_once_for_each_bullet_that_reverses(self):
+        world = equipped_world("sword")
+        player = world.player
+        assets = Assets.__new__(Assets)
+        assets.sword_bullet_parry = Mock()
+        world.on_projectile_deflected = assets.play_deflection_sound
+        with patch("assets.backend.Mix_GroupAvailable", side_effect=[0, 1, 2]), \
+                patch("assets.backend.Mix_PlayChannel") as play:
+            world.controls.press("combat_s")
+            world.step(config.FIXED_DT)
+            play.assert_not_called()
+            for kind in (ResearcherBullet, RifleBullet, SniperBullet, EnemyAxeProjectile):
+                world.projectiles.append(kind(player.x, player.ground_y, 80, 1))
+            world.update_projectiles(config.FIXED_DT)
+            self.assertTrue(all(shot.deflected for shot in world.projectiles))
+            expected = [call(channel, assets.sword_bullet_parry.wav, 0) for channel in (0, 1, 2)]
+            self.assertEqual(play.call_args_list, expected)
+            world.controls.release("combat_s")
+            world.step(config.FIXED_DT)
+            world.projectiles.append(RifleBullet(player.x, player.ground_y, 80, 1))
+            advance(world, 0.1)
+            self.assertEqual(play.call_args_list, expected)
+
     def test_returning_volley_hits_first_enemy_in_lane_once_with_each_rounds_damage(self):
         for side in (-1, 1):
             for steps in (1, 60):
@@ -296,6 +320,7 @@ class PlayerSwordTests(unittest.TestCase):
 
     def test_point_blank_parry_hits_an_overlapping_enemy_on_the_emission_tick(self):
         world = equipped_world("sword")
+        world.on_projectile_deflected = Mock()
         player = world.player
         player.invincible = False
         world.controls.press("combat_s")
@@ -311,6 +336,7 @@ class PlayerSwordTests(unittest.TestCase):
         self.assertEqual((victim.hp, player.hp), (victim.max_hp - 40, player.max_hp))
         self.assertEqual([number.damage for number in world.damage_numbers], [40])
         self.assertFalse(world.projectiles)
+        world.on_projectile_deflected.assert_called_once()
 
     def test_falling_bullet_reverses_its_contact_velocity_across_update_sizes(self):
         world = equipped_world("sword")

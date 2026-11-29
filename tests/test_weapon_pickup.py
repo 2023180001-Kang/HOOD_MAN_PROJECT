@@ -322,7 +322,7 @@ class WeaponPickupTests(unittest.TestCase):
             self.assertGreaterEqual(item.x - half_width, exit_width)
             self.assertLessEqual(item.x + half_width, right - exit_width)
 
-    def test_manual_drops_keep_floor_exit_and_city_sidewalk_limits_at_all_stage_corners(self):
+    def test_manual_drops_stay_on_the_floor_and_clear_of_exits_at_stage_corners(self):
         for index in range(len(config.STAGE_IMAGES)):
             for side in (-1, 1):
                 world = World()
@@ -344,10 +344,7 @@ class WeaponPickupTests(unittest.TestCase):
                         self.assertTrue(world.stage.drop_spawn_area.contains(x, y))
                 self.assertGreaterEqual(item.x, 206)
                 self.assertLessEqual(item.x, config.WORLD_WIDTH - 206)
-                if world.stage.image_name == config.CITY_STAGE_IMAGES[0]:
-                    self.assertGreaterEqual(item.ground_y - config.DROP_ITEM_SHADOW_HALF_DEPTH,
-                                             203)
-                    self.assertLessEqual(item.ground_y + config.DROP_ITEM_HEIGHT, 241)
+                self.assertEqual(item.ground_y + item.display_height, world.stage.walkable.bounds[3])
                 player.x, player.ground_y = item.x, item.ground_y
                 self.assertIs(world.pickup_item, item)
 

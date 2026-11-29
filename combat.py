@@ -110,18 +110,18 @@ WEAPON_LOADOUTS["ar_rifle"] = WEAPON_LOADOUTS["pistol"]
 BOSS_RIFLE_THROW = replace(KNIFE_THROW, name="소총 던지기", row=9, damage=config.BOSS_RIFLE_THROW_DAMAGE,
                            image_name=config.PLAYER_BOSS_RIFLE_IMAGE)
 WEAPON_LOADOUTS["boss_rifle"] = {**WEAPON_LOADOUTS["ar_rifle"], "combat_s": BOSS_RIFLE_THROW}
-STEEL_CLUB_SWING = Move("a", "쇠몽둥이 휘두르기", 5, 40, 130.0, 146.0, 16.0,
+STEEL_CLUB_SWING = Move("a", "쇠몽둥이 휘두르기", 5, 40, 160.0, 146.0, 16.0,
                        image_name=config.PLAYER_STEEL_CLUB_IMAGE, active_frames=(4, 5),
                        hit_image=config.CLUB_HIT_IMAGE)
 STEEL_CLUB_THROW = Move("s", "쇠몽둥이 던지기", 6, config.STEEL_CLUB_THROW_DAMAGE, 0, 0, 16.0,
                        image_name=config.PLAYER_STEEL_CLUB_IMAGE, active_frames=())
 WEAPON_LOADOUTS["steel_club"] = {**MOVES, "combat_a": STEEL_CLUB_SWING, "combat_s": STEEL_CLUB_THROW}
-STEEL_CLUB_DIVE = replace(MOVES["combat_d"], name="쇠몽둥이 내려찍기", damage=50, reach=140.0,
+STEEL_CLUB_DIVE = replace(MOVES["combat_d"], name="쇠몽둥이 내려찍기", damage=50, reach=170.0,
                           image_name=STEEL_CLUB_SWING.image_name, row=STEEL_CLUB_SWING.row,
                           active_frames=STEEL_CLUB_SWING.active_frames,
                           hit_image=STEEL_CLUB_SWING.hit_image, jump_attack=True)
 
-AXE_SWING = Move("a", "도끼 휘두르기", 5, 60, 130.0, 146.0, 16.0,
+AXE_SWING = Move("a", "도끼 휘두르기", 5, 60, 160.0, 146.0, 16.0,
                  image_name=config.PLAYER_AXE_IMAGE, active_frames=(4, 5), hit_image=config.CLUB_HIT_IMAGE)
 AXE_THROW = Move("s", "도끼 던지기", 6, config.AXE_THROW_DAMAGE, 0, 0, 16.0,
                  image_name=config.PLAYER_AXE_IMAGE, active_frames=())
@@ -131,7 +131,7 @@ SWORD_SLASH = Move("a", "검 베기", 5, 70, 140.0, 146.0, 16.0, image_name=conf
                    active_frames=(3, 4, 5), hit_image=config.CLUB_HIT_IMAGE)
 SWORD_DIVE = replace(SWORD_SLASH, key="d", name="검 급강하 베기", jump_attack=True, strike_during_dive=True)
 WEAPON_LOADOUTS["sword"] = {"combat_a": SWORD_SLASH, "combat_d": MOVES["combat_d"], "combat_f": MOVES["combat_f"]}
-SHIELD_BASH = replace(STEEL_CLUB_SWING, name="방패 밀치기", damage=40, reach=110.0,
+SHIELD_BASH = replace(STEEL_CLUB_SWING, name="방패 밀치기", damage=40, reach=140.0,
                       image_name=config.PLAYER_SHIELD_IMAGE, active_frames=(3, 4, 5))
 SHIELD_DIVE = replace(SHIELD_BASH, key="d", name="방패 내려찍기", row=7, damage=60,
                       active_frames=(5, 6), jump_attack=True)

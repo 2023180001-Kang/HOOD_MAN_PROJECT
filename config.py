@@ -407,11 +407,11 @@ WEAPON_HIT_IMAGES = {"combat_knife": PUNCH_KICK_HIT_IMAGE, "steel_pipe": CLUB_HI
 # Impact windows follow the source strike poses; jump attacks hit on their downswing.
 WEAPON_MOVE_SPECS = {
     "combat_knife": (
-        ("a", "단검 찌르기", 5, 10, 120.0, 146.0, COMBAT_JAB_FPS, (3, 4)),
+        ("a", "단검 찌르기", 5, 10, 150.0, 146.0, COMBAT_JAB_FPS, (3, 4)),
     ),
     "steel_pipe": (
-        ("a", "쇠파이프 내려치기", 5, 40, 130.0, 146.0, 16.0, (4, 5)),
-        ("d", "쇠파이프 도약 내려찍기", 7, 60, 140.0, 146.0, COMBAT_KICK_FPS, (5, 6)),
+        ("a", "쇠파이프 내려치기", 5, 40, 160.0, 146.0, 16.0, (4, 5)),
+        ("d", "쇠파이프 도약 내려찍기", 7, 60, 170.0, 146.0, COMBAT_KICK_FPS, (5, 6)),
     ),
 }
 # Retired H/J/K/L art is preserved but never loaded by normal gameplay.
@@ -707,10 +707,6 @@ STAGE_WALKABLE_POLYGONS = {}
 STAGE_ENEMY_SPAWN_BOUNDS = {
     CITY_STAGE_IMAGES[0]: (0.0, 200.0, WORLD_WIDTH, 247.0),
     CITY_STAGE_IMAGES[1]: (0.0, 208.0, WORLD_WIDTH, 279.0),
-}
-# Weapons discarded with G land on the first city's sidewalk (source rows 657..689).
-STAGE_DROP_ITEM_SPAWN_BOUNDS = {
-    CITY_STAGE_IMAGES[0]: (0.0, 208.0, WORLD_WIDTH, 240.0),
 }
 
 # State: (one-based source row, frames per second, loop).

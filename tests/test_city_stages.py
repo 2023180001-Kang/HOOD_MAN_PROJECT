@@ -127,8 +127,10 @@ class CityStageTests(unittest.TestCase):
                     item = world.stage.drop_items[0]
                     advance(world, 1)
                     self.assertTrue(item.grounded)
-                    self.assertTrue(world.stage.drop_spawn_area.contains(item.x, item.ground_y))
-                    player.x, player.ground_y = item.x, item.ground_y
+                    expected_y = (-44 + config.DROP_ITEM_SHADOW_HALF_DEPTH if depth == -44
+                                  else top - config.DROP_ITEM_HEIGHT)
+                    self.assertEqual(item.ground_y, expected_y)
+                    self.assertIs(world.pickup_item, item)
                     tap(world.controls, "weapon_interact")
                     world.step(config.FIXED_DT)
                     self.assertEqual(player.weapon, weapon)

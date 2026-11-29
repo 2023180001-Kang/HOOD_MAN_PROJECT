@@ -77,10 +77,8 @@ class Stage:
         self.upper_walkable = (WalkableArea.rectangle(*upper_bounds) if upper_bounds else None)
         self.stairs = [Staircase(path, lower_area=self.walkable)
                        for path in config.STAGE_STAIR_PATHS.get(self.image_name, ())]
-        drop_bounds = config.STAGE_DROP_ITEM_SPAWN_BOUNDS.get(self.image_name)
-        self.drop_spawn_area = (WalkableArea.rectangle(*drop_bounds) if drop_bounds is not None
-                                else self.walkable)
-        self.drop_items = (spawn_drop_items(self.walkable, kinds=self.initial_drop_kinds, rng=item_rng,
+        self.drop_spawn_area = self.walkable
+        self.drop_items = (spawn_drop_items(self.drop_spawn_area, kinds=self.initial_drop_kinds, rng=item_rng,
                                            upper_walkable=self.upper_walkable)
                            if drop_items is None else drop_items)
         spawn_bounds = config.STAGE_ENEMY_SPAWN_BOUNDS.get(self.image_name)

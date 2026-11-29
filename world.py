@@ -240,10 +240,9 @@ class World:
         if not self.training:
             x = clamp(x, max(left, exit_edge) + half_width,
                       min(right, self.stage.width - exit_edge) - half_width)
+        ground_y = clamp(ground_y, bottom, max(bottom, top - height))
         item = DropItem(kind, x, ground_y, player.facing, floor=player.floor, pistol_ammo=pistol_ammo,
                         rifle_ammo=rifle_ammo)
-        # A tall rifle may overhang the narrow city sidewalk. Its base stays on it.
-        item.ground_y = clamp(ground_y, bottom, max(bottom, top - height))
         item.jump_height = max(0.0, player.y + config.WEAPON_DROP_HAND_HEIGHT - item.ground_y)
         self.stage.drop_items.append(item)
         return item

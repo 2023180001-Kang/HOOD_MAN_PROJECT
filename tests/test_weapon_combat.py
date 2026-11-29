@@ -39,10 +39,11 @@ def double_jump(world):
 class WeaponCombatTests(unittest.TestCase):
     def test_weapon_strikes_hit_one_pixel_inside_their_forward_reach_and_miss_outside(self):
         reaches = {
-            "combat_knife": {"a": 120},
-            "steel_pipe": {"a": 130, "d": 140},
-            "steel_club": {"a": 130, "d": 140},
-            "axe": {"a": 130, "d": 130},
+            "combat_knife": {"a": 150},
+            "steel_pipe": {"a": 160, "d": 170},
+            "steel_club": {"a": 160, "d": 170},
+            "axe": {"a": 160, "d": 160},
+            "shield_item": {"a": 140, "d": 140},
         }
         for kind, attacks in reaches.items():
             for key, reach in attacks.items():

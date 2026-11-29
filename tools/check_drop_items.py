@@ -37,23 +37,6 @@ def tap(game, key):
     game.handle_events()
 
 
-def check_city_sidewalk_pixels(game, image, baseline):
-    # Measure against the artwork's paving, independently of the spawn bounds:
-    # New source rows 656..694 exclude the buildings, curb lip and roadway.
-    name = config.CITY_STAGE_IMAGES[0]
-    source = game.assets.images[name]
-    anchor = config.STAGE_GROUND_ANCHORS.get(name, config.STAGE_GROUND_Y)
-    bottom = config.GROUND_Y - anchor * config.STAGE_SCALE - game.world.camera.render_y
-    sidewalk_bottom = bottom + (source.h - 694) * config.STAGE_SCALE
-    sidewalk_top = bottom + (source.h - 656) * config.STAGE_SCALE
-    delta = difference(image, baseline)
-    assert delta.getbbox() is not None
-    assert delta.crop((0, 0, config.SCREEN_WIDTH,
-                       floor(config.SCREEN_HEIGHT - sidewalk_top) - 1)).getbbox() is None
-    assert delta.crop((0, ceil(config.SCREEN_HEIGHT - sidewalk_bottom) + 1,
-                       config.SCREEN_WIDTH, config.SCREEN_HEIGHT)).getbbox() is None
-
-
 def check_city_road_pixels(game, delta):
     # World y=180 is below the sidewalk and curb in the first city's artwork.
     road_row = ceil(config.SCREEN_HEIGHT - 180 + game.world.camera.render_y)

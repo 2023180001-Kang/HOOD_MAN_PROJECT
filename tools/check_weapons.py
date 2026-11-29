@@ -15,7 +15,7 @@ import pico2d
 import config
 from drop_items import DropItem
 from game import Game
-from tools.check_drop_items import check_city_sidewalk_pixels, without_items
+from tools.check_drop_items import check_city_road_pixels, difference, without_items
 from tools.check_render import capture, render_image
 from tools.check_runtime import push_key, ready_enemy, tick
 from world import World
@@ -200,21 +200,21 @@ def check_air_drop_and_lifetime(game):
     world.select_stage(2)
     world.stage.traffic = None
     world.stage.drop_items.clear()
-    world.player.weapon = "steel_pipe"
-    world.player.ground_y = config.CAR_GROUND_Y
+    world.player.equip_weapon("steel_pipe")
+    world.player.ground_y = world.stage.walkable.bounds[1]
     tap(game, pico2d.SDLK_g)
     item = world.stage.drop_items[0]
-    assert item.ground_y - config.DROP_ITEM_SHADOW_HALF_DEPTH >= 203
-    assert item.ground_y + config.DROP_ITEM_HEIGHT <= 241
+    assert item.ground_y == world.player.ground_y + config.DROP_ITEM_SHADOW_HALF_DEPTH
     tick(game, 60)
-    assert item.grounded
+    assert item.grounded and world.pickup_item is item
+    world.player.x += 120  # Leave the landed pipe visible for the pixel check.
     baseline = without_items(game)
-    image = capture(game, "weapon_city_discard_keeps_sidewalk")
-    check_city_sidewalk_pixels(game, image, baseline)
+    image = capture(game, "weapon_city_discard_on_road")
+    check_city_road_pixels(game, difference(image, baseline))
     print("PASS: SDL Space + G releases both weapons in midair, gravity lands them without "
           "automatic reacquisition; the nearby pickup hint works with help hidden, equipped travel/loading "
           "persists, loading G is consumed, F5 clears equipment/falling drops with texture "
-          "reuse, and city road discards still land on the sidewalk.")
+          "reuse, and city road discards land at the player's depth.")
 
 
 def main():

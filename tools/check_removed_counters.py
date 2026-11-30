@@ -30,19 +30,19 @@ def encounter(game, index=0, side=1, gap=80):
 
 
 def check_ignored_keys_and_hud(game):
-    for key in "hjkl":
+    for key in "jkl":
         assert getattr(pico2d, f"SDLK_{key}") not in KEYS
     retired = {name for path in config.ARCHIVED_COUNTER_IMAGES
                for name in (path, (config.ROOT / path).name)}
     assert not retired & game.assets.images.keys()
     assert not retired & game.assets.frames.keys()
-    assert len(game.assets.frames) == 28
-    assert sum(len(row) for rows in game.assets.frames.values() for row in rows) == 1656
+    assert len(game.assets.frames) == 29
+    assert sum(len(row) for rows in game.assets.frames.values() for row in rows) == 1712
     for index in range(len(config.STAGE_IMAGES)):
         game.world = World(item_rng=random.Random(23))
         game.world.select_stage(index)
         baseline = render_image(game).tobytes()
-        for key in "hjkl":
+        for key in "jkl":
             keycode = getattr(pico2d, f"SDLK_{key}")
             push_key(keycode)
             game.handle_events()
@@ -60,7 +60,7 @@ def check_ignored_keys_and_hud(game):
         assert not any(word in label for label in labels
                        for word in ("반격", "제압 유지", "후속 공격", "쳐내고 연타", "잡아 메치기", "회전 발차기"))
         assert any("적 공격" in label or "적 권총" in label for label in labels)
-    print("PASS: all 12 maps ignore fresh/held/repeated H/J/K/L without changing rendered pixels "
+    print("PASS: all 12 maps ignore fresh/held/repeated J/K/L without changing rendered pixels "
           "or buffering actions; counter HUD/art/64 clips are absent, enemy damage help remains.")
 
 

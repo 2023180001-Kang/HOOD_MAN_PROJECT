@@ -47,6 +47,7 @@ KEYS = {
     pico2d.SDLK_c: "sword_spawn",
     pico2d.SDLK_v: "sniper_spawn",
     pico2d.SDLK_b: "boss_spawn",
+    pico2d.SDLK_h: "hammer_spawn",
     pico2d.SDLK_PLUS: "training_target",
     pico2d.SDLK_KP_PLUS: "training_target",
 }

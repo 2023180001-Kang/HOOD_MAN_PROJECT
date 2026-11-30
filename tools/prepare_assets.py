@@ -26,6 +26,7 @@ SHEETS = {
     config.PLAYER_AXE_IMAGE: 8,
     config.ENEMY_IMAGE: 6,
     config.AXE_ENEMY_IMAGE: 7,
+    config.HAMMER_ENEMY_IMAGE: 7,
     config.AXE_ENEMY_UNARMED_IMAGE: 7,
     config.RESEARCHER_IMAGE: 11,
     config.SHIELD_SOLDIER_IMAGE: 7,

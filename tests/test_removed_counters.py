@@ -53,12 +53,12 @@ def send_keys(game, keys="hjkl", *, down=True, repeat=False):
 
 
 class RemovedCounterTests(unittest.TestCase):
-    def test_hjkl_have_no_key_bindings_or_pending_actions_even_when_held_or_repeated(self):
+    def test_jkl_have_no_key_bindings_or_pending_actions_even_when_held_or_repeated(self):
         game = scene()
-        for key in "hjkl":
+        for key in "jkl":
             self.assertNotIn(getattr(pico2d, f"SDLK_{key}"), KEYS)
         for down, repeat in ((True, False), (True, True), (True, False), (False, False)):
-            send_keys(game, down=down, repeat=repeat)
+            send_keys(game, "jkl", down=down, repeat=repeat)
             self.assertFalse(game.world.controls.held)
             self.assertFalse(game.world.controls.pressed)
         advance(game.world, 2)
@@ -110,7 +110,7 @@ class RemovedCounterTests(unittest.TestCase):
             game.world.step(config.FIXED_DT)
             self.assertEqual(game.world.player.air_kick_phase, "WAIT")
             self.assertEqual(game.world.time_scale, config.AIR_KICK_TIME_SCALE)
-        self.assertFalse(game.world.controls.pressed)
+        self.assertEqual(game.world.controls.pressed, ["hammer_spawn"])
 
     def test_hjkl_during_loading_death_and_restart_never_buffer_a_later_action(self):
         for mode in ("loading", "dead", "restart"):
@@ -155,8 +155,8 @@ class RemovedCounterTests(unittest.TestCase):
                    for name in (path, (config.ROOT / path).name)}
         self.assertFalse(retired & assets.images.keys())
         self.assertFalse(retired & assets.frames.keys())
-        self.assertEqual(len(assets.frames), 28)
-        self.assertEqual(sum(len(row) for rows in assets.frames.values() for row in rows), 1656)
+        self.assertEqual(len(assets.frames), 29)
+        self.assertEqual(sum(len(row) for rows in assets.frames.values() for row in rows), 1712)
 
     def test_hud_has_no_counter_keys_techniques_hold_or_followup_help_on_any_stage(self):
         game = scene()

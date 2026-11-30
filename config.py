@@ -448,6 +448,7 @@ ARCHIVED_COUNTER_IMAGES = (
 )
 ENEMY_IMAGE = "HoodMan_StreetThug_FINAL_2048x1536.png"
 AXE_ENEMY_IMAGE = "HoodMan_AxeEnemy_8x7.png"
+HAMMER_ENEMY_IMAGE = "HoodMan_HammerEnemy_8x7.png"
 AXE_ENEMY_UNARMED_IMAGE = "HoodMan_AxeEnemy_Unarmed_HitFallFix_8x7.png"
 ARCHIVED_AXE_ENEMY_IMAGE = "before_sheets/axe_enemy_pico2d_256x256.png"
 AXE_ENEMY_MAX_HP = 400

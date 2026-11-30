@@ -5,7 +5,8 @@ from math import hypot
 import config
 
 
-SPAWN_PREFIXES = {"sword_spawn": "sword", "sniper_spawn": "sniper", "boss_spawn": "boss"}
+SPAWN_PREFIXES = {"sword_spawn": "sword", "sniper_spawn": "sniper", "boss_spawn": "boss",
+                  "hammer_spawn": "hammer"}
 
 
 class Controls:

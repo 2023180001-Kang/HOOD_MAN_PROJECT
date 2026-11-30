@@ -6,6 +6,7 @@ import config
 from assets import Assets
 from combat import MOVES, STEEL_CLUB_DIVE, STEEL_CLUB_SWING, STEEL_CLUB_THROW
 from enemy import Enemy
+from enemy02 import Enemy02
 from main_menu import MainMenu
 from projectiles import SteelClubProjectile
 from tests.helpers import advance, tap
@@ -76,6 +77,7 @@ class SteelClubCombatTests(unittest.TestCase):
             with self.subTest(side=side):
                 world = equipped_world("steel_club")
                 player = world.player
+                swing = world.on_steel_club_swing = Mock()
                 double_jump(world)
                 tap(world.controls, "combat_d")
                 advance(world, 0.6)  # Holding D keeps aiming until a fresh press.
@@ -91,10 +93,12 @@ class SteelClubCombatTests(unittest.TestCase):
                 for _ in range(60):
                     if player.grounded:
                         break
+                    swing.assert_not_called()
                     self.assertIsNone(player.attack_box)
                     self.assertEqual(enemy.hp, enemy.max_hp)
                     world.update(config.FIXED_DT)
                 self.assertEqual(player.weapon_leap_phase, "LANDING")
+                swing.assert_called_once_with()
                 self.assertGreaterEqual(len(world.afterimages), 2)
                 for echo in world.afterimages:
                     self.assertEqual((echo.image_name, echo.row, echo.facing),
@@ -102,8 +106,34 @@ class SteelClubCombatTests(unittest.TestCase):
                 self.assertEqual([number.damage for number in world.damage_numbers], [50])
                 self.assertEqual(world.effects[-1].image_name, config.CLUB_HIT_IMAGE)
                 advance(world, 0.6)
+                swing.assert_called_once_with()
                 self.assertEqual((enemy.hp, player.weapon, world.time_scale), (enemy.max_hp - 50, "steel_club", 1))
                 self.assertFalse(world.projectiles or world.afterimages)
+
+    def test_player_and_thug_sound_separately_when_their_swings_coincide(self):
+        world = equipped_world("steel_club")
+        swing = world.on_steel_club_swing = Mock()
+        player = world.player
+        # Match the player's cadence and miss each other so neither attack is interrupted.
+        speed = STEEL_CLUB_SWING.fps / config.ENEMY_ANIMATIONS["ATTACK"][1]
+        thug = Enemy(player.x + 300, -1, ground_y=player.ground_y, attack_speed=speed)
+        dual = Enemy02(player.x - 300, 1, ground_y=player.ground_y)
+        world.enemies = [thug, dual]
+        tap(world.controls, "combat_a")
+        thug.start_attack()
+        dual.start_attack()
+        advance(world, 0.175, fps=120)
+        swing.assert_not_called()
+        advance(world, 0.025, fps=120)
+        self.assertEqual((player.animation.frame, thug.animation.frame, swing.call_count), (3, 3, 2))
+        advance(world, 0.4)
+        self.assertEqual(swing.call_count, 2)
+
+        thug.start_attack()
+        advance(world, 0.1)
+        thug.take_damage(1)
+        advance(world, 0.4)
+        self.assertEqual(swing.call_count, 2)
 
     def test_a_uses_swing_row_and_damages_each_target_once(self):
         enemy = Enemy(self.player.x + 82, -1, ground_y=self.player.ground_y)

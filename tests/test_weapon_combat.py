@@ -38,9 +38,16 @@ def double_jump(world):
 
 
 class WeaponCombatTests(unittest.TestCase):
-    def test_picked_up_pipe_sounds_once_per_swing_on_a_miss_or_multiple_hits(self):
-        world = equipped_world("steel_pipe")
-        sound = world.on_steel_pipe_swing = Mock()
+    def test_picked_up_pipe_and_club_sound_once_per_swing_on_a_miss_or_multiple_hits(self):
+        for weapon in ("steel_pipe", "steel_club"):
+            with self.subTest(weapon=weapon):
+                self.check_swing_sound(weapon)
+
+    def check_swing_sound(self, weapon):
+        world = equipped_world(weapon)
+        pipe = world.on_steel_pipe_swing = Mock()
+        club = world.on_steel_club_swing = Mock()
+        sound, other = (pipe, club) if weapon == "steel_pipe" else (club, pipe)
         for swings, targets in ((1, []), (2, [Enemy, Enemy02])):
             enemies = [target(world, kind) for kind in targets]
             tap(world.controls, "combat_a")
@@ -59,6 +66,7 @@ class WeaponCombatTests(unittest.TestCase):
         advance(world, 0.5)
         self.assertIsNone(world.player.weapon)
         self.assertEqual(sound.call_count, 2)
+        other.assert_not_called()
 
     def test_pipe_dive_sounds_once_on_landing(self):
         world = equipped_world("steel_pipe")

@@ -29,12 +29,14 @@ SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_C
 
 class World:
     def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None,
-                 on_reload_started=None, on_projectile_deflected=None, on_steel_pipe_swing=None):
+                 on_reload_started=None, on_projectile_deflected=None, on_steel_pipe_swing=None,
+                 on_steel_club_swing=None):
         self.controls = Controls()
         self.on_projectile_fired = on_projectile_fired
         self.on_reload_started = on_reload_started
         self.on_projectile_deflected = on_projectile_deflected
         self.on_steel_pipe_swing = on_steel_pipe_swing
+        self.on_steel_club_swing = on_steel_club_swing
         self.spawn_rng = rng
         self.traffic_rng = traffic_rng
         self.item_rng = item_rng
@@ -378,10 +380,9 @@ class World:
             self.stage.constrain_actor(enemy)
         stair_moved = self.stage.update_navigation(dt, self.player, self.controls)
         if self.player not in stair_moved:
-            was_swinging_pipe = self.player.swinging_steel_pipe
+            previous_swing = self.player.swinging_weapon
             self.player.update(dt, self.controls, self.stage.area_for(self.player), process_input=False)
-            if self.on_steel_pipe_swing is not None and not was_swinging_pipe and self.player.swinging_steel_pipe:
-                self.on_steel_pipe_swing()
+            self.notify_swing(self.player, previous_swing)
             self.stage.try_player_stair_catch(self.player)
             self.stage.resolve_player_platforms(self.player, self.controls)
         self.notify_reload_start(self.player, previous_player_state)
@@ -399,7 +400,9 @@ class World:
         for enemy in self.enemies:
             if enemy not in stair_moved:
                 previous_state = enemy.state
+                previous_swing = enemy.swinging_weapon
                 enemy.update(dt, self.player, self.stage.area_for(enemy))
+                self.notify_swing(enemy, previous_swing)
                 self.stage.resolve_enemy_drop(enemy, self.player)
                 self.notify_reload_start(enemy, previous_state)
         self.enemies[:] = [enemy for enemy in self.enemies if not enemy.faded_out]
@@ -480,6 +483,15 @@ class World:
             targets = self.enemies if isinstance(shot, PlayerProjectile) else self.player
             shot.update(dt, targets, return_targets=self.enemies, on_impact=self.projectile_impact,
                         on_deflect=self.on_projectile_deflected, stop_at=stops.get(id(shot), float("inf")))
+
+    def notify_swing(self, actor, previous_swing):
+        weapon = actor.swinging_weapon
+        if weapon == previous_swing:
+            return
+        if weapon == "steel_pipe" and self.on_steel_pipe_swing is not None:
+            self.on_steel_pipe_swing()
+        elif weapon == "steel_club" and self.on_steel_club_swing is not None:
+            self.on_steel_club_swing()
 
     def notify_reload_start(self, actor, previous_state):
         if self.on_reload_started is not None and actor.state == "RELOAD" and previous_state != "RELOAD":

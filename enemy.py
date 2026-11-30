@@ -244,6 +244,14 @@ class Enemy:
     def attack_active_frames(self):
         return config.ENEMY_ACTIVE_FRAMES
 
+    @property
+    def swinging_weapon(self):
+        if (self.state == "ATTACK" and self.death_drop_kind == "steel_club"
+                and self.staircase is None and not self.falling_from_upper
+                and self.animation.frame >= self.attack_active_frames[0] - 1):
+            return "steel_club"
+        return None
+
     def start_attack(self):
         self.animation.set_state("ATTACK")
         self.animation.elapsed = 0.0

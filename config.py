@@ -256,6 +256,7 @@ SHIELD_IMPACT_AREA_SIZE = (72, 36)  # Source pixels, directly above the rim.
 PLAYER_AXE_IMAGE = "HoodMan_Axe_2048x2048.png"
 AXE_PROJECTILE_IMAGE = "HoodMan_Axe_Projectile_256.png"
 STEEL_CLUB_PROJECTILE_IMAGE = "HoodMan_SteelClub_Projectile_256.png"
+STEEL_CLUB_SWING_SOUND = "steel_club_heavy_hit_pico2d.wav"
 STEEL_CLUB_THROW_DAMAGE = 50
 KNIFE_THROW_DAMAGE = 40
 KNIFE_PROJECTILE_IMAGE = "hoodman_throw_combat_knife.png"

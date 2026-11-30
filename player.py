@@ -7,7 +7,8 @@ import config
 from animation import Animation
 from collision import Rect, attack_hits_body
 from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
-                    STEEL_CLUB_THROW, STRONG_MOVES, WEAPON_MOVES, CrowdEscape, moves_for_weapon)
+                    STEEL_CLUB_DIVE, STEEL_CLUB_SWING, STEEL_CLUB_THROW, STRONG_MOVES, WEAPON_MOVES,
+                    CrowdEscape, moves_for_weapon)
 from physics import approach, approach_vector
 from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
                          ShieldProjectile, SteelClubProjectile, SteelPipeProjectile)
@@ -18,6 +19,8 @@ from walkable import default_area
 THROW_PROJECTILES = {KNIFE_THROW: KnifeProjectile, PIPE_THROW: SteelPipeProjectile,
                      STEEL_CLUB_THROW: SteelClubProjectile, AXE_THROW: AxeProjectile,
                      SHIELD_THROW: ShieldProjectile, BOSS_RIFLE_THROW: BossRifleProjectile}
+SWING_MOVES = {"steel_pipe": tuple(WEAPON_MOVES["steel_pipe"].values()),
+               "steel_club": (STEEL_CLUB_SWING, STEEL_CLUB_DIVE)}
 
 
 class Player:
@@ -485,13 +488,15 @@ class Player:
                     self.x + config.PLAYER_HALF_WIDTH, base + config.PLAYER_HEIGHT)
 
     @property
-    def swinging_steel_pipe(self):
+    def swinging_weapon(self):
         move = self.active_move
-        if self.weapon != "steel_pipe" or move not in WEAPON_MOVES["steel_pipe"].values():
-            return False
-        # The clip leads into the impact, so start it one pose before contact.
-        return (self.animation.frame >= move.active_frames[0] - 1
-                and (not move.jump_attack or self.weapon_leap_phase == "LANDING"))
+        if move is None or move not in SWING_MOVES.get(self.weapon, ()):
+            return None
+        # The swing sounds lead into the impact. A dive strikes on landing.
+        if (self.animation.frame >= move.active_frames[0] - 1
+                and (not move.jump_attack or self.weapon_leap_phase == "LANDING")):
+            return self.weapon
+        return None
 
     @property
     def attack_box(self):

@@ -5,6 +5,7 @@ import pico2d
 from sdl2 import SDL_BUTTON_RIGHT
 
 import config
+from ar_soldier import ARSoldier
 from combat import AXE_THROW, MOVES, STRONG_MOVES
 from enemy import Enemy
 from projectiles import PlayerPistolBullet, SteelClubProjectile
@@ -286,7 +287,6 @@ class TrainingRoomTests(unittest.TestCase):
             2: (config.ENEMY02_IMAGE, 30, 200, 6),
             3: (config.AXE_ENEMY_IMAGE, 40, 400, 5),
             4: (config.RESEARCHER_IMAGE, 40, 200, 6),
-            6: (config.AR_SOLDIER_IMAGE, 50, 300, 5),
             7: (config.SWORD_ENEMY_IMAGE, 30, 200, 6),
         }
         for number, (image, damage, hp, hit_row) in cases.items():
@@ -432,7 +432,7 @@ class TrainingRoomTests(unittest.TestCase):
         player.hp = 2
         player.equip_weapon("shield_item")
         self.press("combat_s")
-        self.press("spawn_6")
+        self.press("spawn_4")
         self.press("training_target")
         advance(self.world, 2)
         self.assertEqual((player.hp, player.state), (2, "GUARD"))
@@ -461,6 +461,16 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertIsNone(self.world.stage.target)
         self.press("training_target")
         self.assertEqual(self.world.stage.target.sprite_image, config.ENEMY_IMAGE)
+
+    def test_six_on_either_keyboard_leaves_the_training_selection_alone(self):
+        self.press("spawn_7")
+        for key in (pico2d.SDLK_6, pico2d.SDLK_KP_6):
+            process_menu_events(self.game, key_event(key), key_event(key, down=False), menu_screen=False)
+            self.world.update(config.FIXED_DT)
+            self.assertIs(self.world.stage.selected_opponent, OPPONENTS[7])
+            self.assertIsNone(self.world.stage.target)
+        self.press("training_target")
+        self.assertEqual(self.world.stage.target.sprite_image, config.SWORD_ENEMY_IMAGE)
 
     def test_repeated_melee_and_projectile_hits_show_full_damage_and_never_kill(self):
         self.press("training_target")
@@ -506,7 +516,8 @@ class TrainingRoomTests(unittest.TestCase):
             self.game.ui.draw(assets, self.world)
         self.assertEqual(assets.damage_font.draw.call_args.args[2], "-70")
         texts = " ".join(call.args[2] for call in assets.font.draw.call_args_list)
-        for word in ("조작법 익히기", "1~9", "7  검병", "8  최종 인간 병기", "9  저격수", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  800 / 800",
+        self.assertNotIn("6  AR 소총", texts)
+        for word in ("조작법 익히기", "1~5·7~9 선택", "7  검병", "8  최종 인간 병기", "9  저격수", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  800 / 800",
                      "소환된 적  ·  쇠몽둥이", "공격력   20", "현재 HP  130", "최대 HP  200", "-10", "+10",
                      "HP 전체 복구", "적용", "시작 HP  800 / 800"):
             self.assertIn(word, texts)
@@ -586,14 +597,14 @@ class TrainingRoomTests(unittest.TestCase):
     def test_applied_enemy_hp_follows_each_type_through_campaign_spawns_and_restart(self):
         plus = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 410)
         apply = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 368)
-        expected = {ShieldSoldier: (ShieldSoldier.max_hp, ShieldSoldier.max_hp)}
-        for number in range(1, len(OPPONENTS) + 1):
+        expected = {kind: (kind.max_hp, kind.max_hp) for kind in (ARSoldier, ShieldSoldier)}
+        for number in OPPONENTS:
             self.press(f"spawn_{number}")
             self.press("training_target")
             target = self.world.stage.target
             base = target.max_hp
             target.take_damage(number)
-            self.press(f"spawn_{number % len(OPPONENTS) + 1}")  # Only the next summon changes.
+            self.press("spawn_2" if number == 1 else "spawn_1")  # Only the next summon changes.
             process_menu_events(self.game, *([plus] * number), apply, plus, menu_screen=False)
             expected[target.opponent.enemy_type] = (base + 9 * number, base + 10 * number)
 
@@ -720,7 +731,7 @@ class TrainingRoomTests(unittest.TestCase):
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1100, 368)
         process_menu_events(self.game, click, menu_screen=False)
         self.assertIsNone(self.world.stage.target)
-        for number in range(1, 8):
+        for number in OPPONENTS:
             with self.subTest(number=number):
                 self.press(f"spawn_{number}")
                 self.press("training_target")
@@ -731,7 +742,7 @@ class TrainingRoomTests(unittest.TestCase):
                                     menu_screen=False)
                 self.assertNotEqual(target.max_hp, original_hp)
                 target.take_damage(original_hp * 2)
-                self.press(f"spawn_{number % 7 + 1}")
+                self.press("spawn_2" if number == 1 else "spawn_1")
                 process_menu_events(self.game, mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1100, 368, SDL_BUTTON_RIGHT),
                                     menu_screen=False)
                 self.assertEqual(target.hp, 1)
@@ -748,7 +759,7 @@ class TrainingRoomTests(unittest.TestCase):
         self.press("training_target")
         target = self.world.stage.target
         target.take_damage(30)
-        self.press("spawn_6")
+        self.press("spawn_4")
         process_menu_events(self.game, plus, plus, minus, menu_screen=False)
         self.assertEqual((target.hp, target.max_hp), (180, 210))
         for event in (mouse_event(pico2d.SDL_MOUSEMOTION, 1190, 410),
@@ -774,4 +785,4 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 2)  # Let the piercing club fly past the summon point.
         self.press("training_target")
         target = self.world.stage.target
-        self.assertEqual((target.opponent.name, target.hp, target.max_hp), ("AR 소총", 300, 300))
+        self.assertEqual((target.opponent.name, target.hp, target.max_hp), ("권총", 200, 200))

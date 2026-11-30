@@ -27,7 +27,7 @@ ATTACK_BUTTONS = (("previous", "◀ 이전", 12, 106), ("next", "다음 ▶", 11
                   (-1, "-1", 220, 286), (1, "+1", 294, 360),
                   ("reset", "기본값", 374, 480), ("apply", "적용", 488, 606))
 PLAYER_EDITOR_X, ENEMY_EDITOR_X = 12, 646
-OPPONENT_SLOT_EDGES = (207, 303, 399, 462, 525, 588, 680, 742, 883, 958)
+OPPONENT_SLOT_EDGES = (207, 314, 421, 495, 569, 644, 718, 871, 958)
 
 
 def firearm_ammo_label(player):
@@ -261,7 +261,7 @@ class UI:
         font.draw(help_x, 637, "방향키  이동     Shift + 방향키  달리기", body)
         font.draw(help_x, 609, "Space  점프 · 두 번 눌러 이단 점프", body)
         font.draw(help_x, 581, "G  무기 줍기 · 교체 · 내려놓기 (책상 앞에서 반납)", body)
-        font.draw(help_x, 555, "1~9 선택 · + 소환  H → 1~9 망치  J → 1~9 자이언트  Esc 메뉴", body)
+        font.draw(help_x, 555, "1~5·7~9 선택  + 소환  H→1~9 망치  J→1~9 자이언트  Esc 메뉴", body)
         weapon = config.WEAPON_NAMES.get(player.weapon, "맨손")
         font.draw(text_left, 671, f"주인공 공격력  ·  {weapon}", heading)
         moves = moves_for_weapon(player.weapon)
@@ -288,14 +288,14 @@ class UI:
             font.draw(text_left, 555, f"R 재장전     탄약  {firearm_ammo_label(player)}", body)
         pico2d.draw_rectangle(panel_left, 496, 958, 534, 17, 22, 29, filled=True)
         opponent = world.stage.selected_opponent
-        selection = "다음 소환" if opponent in OPPONENTS else opponent.name
+        selection = "다음 소환" if opponent in OPPONENTS.values() else opponent.name
         font.draw(text_left, 515, selection, heading)
-        for index, opponent in enumerate(OPPONENTS):
+        for index, (number, opponent) in enumerate(OPPONENTS.items()):
             selected = opponent == world.stage.selected_opponent
             left, right = OPPONENT_SLOT_EDGES[index:index + 2]
             if selected:
                 pico2d.draw_rectangle(left, 502, right - 1, 528, 56, 74, 86, filled=True)
-            font.draw(left + 2, 515, f"{index + 1}  {opponent.name}", heading if selected else body)
+            font.draw(left + 2, 515, f"{number}  {opponent.name}", heading if selected else body)
 
         pico2d.draw_rectangle(panel_left, 443, 958, 489, 17, 22, 29, filled=True)
         font.draw(text_left, 465, f"주인공 HP  {player.hp:g} / {player.max_hp}", heading)

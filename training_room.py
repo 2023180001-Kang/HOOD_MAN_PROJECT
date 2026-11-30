@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 
 import config
-from ar_soldier import ARSoldier
 from axe_enemy import AxeEnemy
 from combat import STRONG_MOVES, moves_for_weapon
 from drop_items import DropItem
@@ -178,24 +177,16 @@ class TrainingAxe(TrainingTarget, AxeEnemy):
             super()._update_ai(dt, player)
 
 
-class TrainingGunner(TrainingTarget):
-    practice_reach = 200
+class TrainingResearcher(TrainingTarget, Researcher):
+    @property
+    def practice_reach(self):
+        return TrainingTarget.practice_reach if self.attack_kind == "punch" else 200
 
     def _update_ai(self, dt, player):
         # Keep a point-blank shot from starting on the far side of the player.
         gap = abs(player.x - self.x)
         self.muzzle_x = min(type(self).muzzle_x, max(0, gap - self.projectile_type.half_width))
         super()._update_ai(dt, player)
-
-
-class TrainingResearcher(TrainingGunner, Researcher):
-    @property
-    def practice_reach(self):
-        return TrainingTarget.practice_reach if self.attack_kind == "punch" else TrainingGunner.practice_reach
-
-
-class TrainingARSoldier(TrainingGunner, ARSoldier):
-    pass
 
 
 class TrainingFinalBoss(TrainingTarget, FinalBoss):
@@ -230,21 +221,20 @@ GIANT_OPPONENT = PracticeOpponent("자이언트", GiantEnemy, TrainingGiant, (("
 GROUP_SUMMONS = {f"spawn_{kind}_{n}": (opponent, n)
                  for kind, opponent in (("hammer", HAMMER_OPPONENT), ("giant", GIANT_OPPONENT))
                  for n in config.SPAWN_COUNTS}
-OPPONENTS = (
-    PracticeOpponent("쇠몽둥이", Enemy, TrainingThug, (("basic", "몽둥이 타격"),)),
-    PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
-    PracticeOpponent("도끼", AxeEnemy, TrainingAxe, (("swing", "휘두르기"), ("throw", "투척"),
-                                                   ("punch", "주먹"), ("kick", "발차기"))),
-    PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"), ("punch", "맨주먹"))),
-    HAMMER_OPPONENT,
-    PracticeOpponent("AR 소총", ARSoldier, TrainingARSoldier, (("shot", "소총 사격"),)),
-    PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),
-    PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss,
-                     (("shot", "소총 사격"), ("punch", "주먹"), ("kick", "발차기"), ("stab", "단검 찌르기"),
-                      ("throw", "단검 투척"), ("slam", "도약 내려찍기"), ("air_slam", "공중 타격"))),
-    PracticeOpponent("저격수", Sniper, TrainingSniper, (("shot", "저격"),)),
-)
-SELECTION_KEYS = {f"spawn_{i}": opponent for i, opponent in enumerate(OPPONENTS, 1)}
+OPPONENTS = {
+    1: PracticeOpponent("쇠몽둥이", Enemy, TrainingThug, (("basic", "몽둥이 타격"),)),
+    2: PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
+    3: PracticeOpponent("도끼", AxeEnemy, TrainingAxe, (("swing", "휘두르기"), ("throw", "투척"),
+                                                      ("punch", "주먹"), ("kick", "발차기"))),
+    4: PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"), ("punch", "맨주먹"))),
+    5: HAMMER_OPPONENT,
+    7: PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),
+    8: PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss,
+                        (("shot", "소총 사격"), ("punch", "주먹"), ("kick", "발차기"), ("stab", "단검 찌르기"),
+                         ("throw", "단검 투척"), ("slam", "도약 내려찍기"), ("air_slam", "공중 타격"))),
+    9: PracticeOpponent("저격수", Sniper, TrainingSniper, (("shot", "저격"),)),
+}
+SELECTION_KEYS = {f"spawn_{number}": opponent for number, opponent in OPPONENTS.items()}
 
 
 class TrainingRoom(Stage):
@@ -257,7 +247,7 @@ class TrainingRoom(Stage):
     def __init__(self, *, enemy_starting_hp=None, enemy_starting_damage=None):
         super().__init__(walkable=WalkableArea.rectangle(*config.TRAINING_FLOOR), drop_items=[],
                          enemy_starting_hp=enemy_starting_hp, enemy_starting_damage=enemy_starting_damage)
-        self.selected_opponent = OPPONENTS[0]
+        self.selected_opponent = OPPONENTS[1]
         for kind in self.table_slots:
             self.place_on_table(kind)
 

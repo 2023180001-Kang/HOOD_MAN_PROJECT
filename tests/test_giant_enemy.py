@@ -75,10 +75,11 @@ class GiantEnemyTests(unittest.TestCase):
             if world.player.hp < hp:
                 break
         giant, = world.enemies
-        self.assertEqual((giant.image_name, giant.animation.row), (config.GIANT_ENEMY_IMAGE, 4))
+        self.assertEqual((giant.sprite_image, giant.state, giant.animation.row),
+                         (config.GIANT_ENEMY_IMAGE, "ATTACK", 3))
         self.assertEqual(world.player.hp, hp - 80)
 
-    def test_fourth_row_melee_attack_hits_once_for_eighty(self):
+    def test_third_row_melee_attack_hits_once_for_eighty(self):
         for side in (-1, 1):
             with self.subTest(side=side):
                 player = Player()
@@ -86,7 +87,7 @@ class GiantEnemyTests(unittest.TestCase):
                 self.assertEqual((giant.hp, giant.max_hp), (500, 500))
                 hp = player.hp
                 giant.update(config.FIXED_DT, player)
-                self.assertEqual((giant.state, giant.animation.row), ("ATTACK", 4))
+                self.assertEqual((giant.state, giant.animation.row), ("ATTACK", 3))
                 self.assertFalse(giant.try_hit(player))
                 for _ in range(90):
                     giant.update(config.FIXED_DT, player)
@@ -95,6 +96,13 @@ class GiantEnemyTests(unittest.TestCase):
                         break
                 self.assertEqual(player.hp, hp - 80)
                 self.assertTrue(giant.has_hit)
+
+    def test_getting_hit_interrupts_the_attack_with_the_fourth_row(self):
+        giant = GiantEnemy(500)
+        giant.start_attack()
+        giant.take_damage(10)
+        self.assertEqual((giant.state, giant.animation.row), ("HIT", 4))
+        self.assertIsNone(giant.attack_box)
 
     def test_damage_and_vehicle_deaths_use_the_giants_own_final_row(self):
         for vehicle in (False, True):

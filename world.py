@@ -65,7 +65,7 @@ class World:
             self.stages = [self._new_stage(index, attack_sequence) for index in range(len(config.STAGE_IMAGES))]
         self._map_clears_pending_heal = set()
         self.elapsed = 0.0
-        self._start_attempt(stage_index)
+        self._start_attempt(stage_index, starting_weapon=self.starting_weapon)
 
     def _new_stage(self, index, attack_sequence):
         return Stage(index, rng=self.spawn_rng, attack_sequence=attack_sequence,
@@ -79,9 +79,9 @@ class World:
         self.stage.release_actor(self.player)
         self.stages[self.stage_index] = self._new_stage(self.stage_index, self.spawner.attack_sequence)
         self._map_clears_pending_heal.discard(self.stage_index)
-        self._start_attempt(self.stage_index)
+        self._start_attempt(self.stage_index, starting_weapon=None)
 
-    def _start_attempt(self, stage_index):
+    def _start_attempt(self, stage_index, *, starting_weapon):
         self.stage_index = stage_index
         self.controls.reset_for_restart()
         if self.training:
@@ -92,7 +92,7 @@ class World:
             self.player = Player()
             self.player.hp = self.starting_hp
             self.player.max_hp = self.starting_max_hp
-            self.player.equip_weapon(self.starting_weapon)
+            self.player.equip_weapon(starting_weapon)
             self.player.damage_overrides.update(self.player_starting_damage)
         self.stage.constrain_actor(self.player)
         self.camera = Camera(self.player.x, self.stage.width)

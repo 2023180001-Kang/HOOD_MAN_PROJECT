@@ -57,11 +57,12 @@ class DeathScreenTests(unittest.TestCase):
             self.assertGreater(idle[1], hovered[1])  # RETRY uses the upper source row.
             self.assertEqual(hovered[4:6], (self.menu.x, self.menu.y))
 
-    def test_retry_rebuilds_the_dead_map_with_starting_gear_and_keeps_other_maps(self):
+    def test_retry_rebuilds_the_dead_map_empty_handed_and_keeps_other_maps(self):
         previous = self.world.stages[2]
         self.world.cleared_stages.add(2)
         before = self.world.stage
         before.arrows_visible = True
+        self.assertEqual(self.player.weapon, "sword")
         self.game.update(1.2)
         self.events(mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, self.retry.x, self.retry.y, SDL_BUTTON_RIGHT))
         self.assertIs(self.world.player, self.player)
@@ -72,10 +73,14 @@ class DeathScreenTests(unittest.TestCase):
         self.assertIs(self.world.stages[2], previous)
         self.assertIn(2, self.world.cleared_stages)
         self.assertEqual((self.world.player.hp, self.world.player.max_hp, self.world.player.weapon),
-                         (370, 550, "sword"))
+                         (370, 550, None))
         self.assertEqual(len(self.world.enemies), 4)
         self.assertFalse(self.world.stage.arrows_visible or self.world.controls.pressed)
         self.assertEqual(self.screen.elapsed, 0)
+
+        self.events(key_event(pico2d.SDLK_F5))
+        self.game.update(0)
+        self.assertEqual(self.world.player.weapon, "sword")
 
     def test_main_menu_click_requests_menu_without_retrying(self):
         self.game.update(1.2)

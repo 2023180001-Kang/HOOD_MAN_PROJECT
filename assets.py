@@ -9,8 +9,10 @@ import pico2d
 from pico2d import pico2d as backend
 
 import config
+from final_boss import FinalBoss
 from player import Player
-from projectiles import PlayerPistolBullet, ResearcherBullet, SniperBullet, ThrownWeaponProjectile
+from projectiles import (PlayerPistolBullet, PlayerRifleBullet, ResearcherBullet, RifleBullet,
+                         SniperBullet, ThrownWeaponProjectile)
 from researcher import Researcher
 
 
@@ -67,11 +69,16 @@ class Assets:
                               if backend.audio_on else None)
         self.sword_bullet_parry = (pico2d.load_wav(str(config.ROOT / config.SWORD_BULLET_PARRY_SOUND))
                                    if backend.audio_on else None)
+        self.rifle_shot = (pico2d.load_wav(str(config.ROOT / config.RIFLE_SHOT_SOUND))
+                           if backend.audio_on else None)
 
     def play_shot_sound(self, projectile):
         # Rifles and thrown weapons also inherit ResearcherBullet's flight physics.
         if type(projectile) in (PlayerPistolBullet, ResearcherBullet):
             self._play_sound(self.pistol_shot)
+        elif (isinstance(projectile, PlayerRifleBullet) or
+              (type(projectile) is RifleBullet and isinstance(projectile.shooter, FinalBoss))):
+            self._play_sound(self.rifle_shot)
 
     def play_reload_sound(self, actor):
         if ((isinstance(actor, Player) and actor.weapon == "pistol") or
@@ -115,7 +122,7 @@ class Assets:
     def release(self):
         # Destroy textures before pico2d destroys the renderer.
         self.images.clear()
-        self.pistol_shot = self.pistol_reload = self.sword_bullet_parry = None
+        self.pistol_shot = self.pistol_reload = self.sword_bullet_parry = self.rifle_shot = None
         for font in (self.font, self.damage_font):
             if font is not None:
                 pico2d.TTF_CloseFont(font.font)

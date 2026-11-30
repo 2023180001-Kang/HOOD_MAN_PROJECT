@@ -43,6 +43,7 @@ class PistolShootingTests(unittest.TestCase):
     def test_player_and_enemy_pistols_sound_once_each_on_release(self):
         assets = Assets.__new__(Assets)
         assets.pistol_shot = Mock()
+        assets.rifle_shot = None
         world = World(on_projectile_fired=assets.play_shot_sound)
         player = world.player
         player.equip_weapon("pistol")

@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 import config
 from assets import Assets
@@ -10,6 +10,32 @@ from tests.test_final_boss import arena
 
 
 class BossRifleTests(unittest.TestCase):
+    def test_player_and_final_boss_sound_once_per_rifle_round(self):
+        for weapon in config.PLAYER_RIFLES:
+            with self.subTest(weapon=weapon):
+                world, boss = arena()
+                player = world.player
+                player.invincible = True
+                player.equip_weapon(weapon)
+                player.rifle_ammo = boss.ammo = 2
+                assets = Assets.__new__(Assets)
+                assets.rifle_shot = Mock()
+                world.on_projectile_fired = assets.play_shot_sound
+                with patch.object(assets, "_play_sound") as play:
+                    world.step(config.FIXED_DT)
+                    advance(world, boss.aim_duration - config.FIXED_DT, fps=120)
+                    play.assert_not_called()
+                    tap(world.controls, "combat_a")
+                    for rounds_left, shots_fired in ((1, 2), (0, 4)):
+                        world.step(config.FIXED_DT)
+                        self.assertEqual((player.rifle_ammo, boss.ammo), (rounds_left, rounds_left))
+                        expected = [call(assets.rifle_shot)] * shots_fired
+                        self.assertEqual(play.call_args_list, expected)
+                        advance(world, config.PLAYER_RIFLE_FIRE_INTERVAL - config.FIXED_DT, fps=120)
+                        self.assertEqual(play.call_args_list, expected)
+                    advance(world, 0.3)
+                    self.assertEqual(play.call_count, 4)
+
     def loot_rifle(self, *, rounds=20, knife=True):
         world, boss = arena()
         boss.ammo = rounds

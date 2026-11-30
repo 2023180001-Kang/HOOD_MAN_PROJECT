@@ -6,7 +6,8 @@ import pico2d
 
 import config
 from assets import Assets
-from hammer_enemy import DASH_DISTANCE, DASH_DURATION, DASH_WARNING, HammerEnemy
+from combat import STRONG_MOVES
+from hammer_enemy import DASH_COOLDOWN, DASH_DISTANCE, DASH_DURATION, DASH_WARNING, HammerEnemy
 from player import Player
 from tests.helpers import ManualSpawnWorld, advance
 from tests.test_main_menu import process_menu_events
@@ -153,19 +154,48 @@ class HammerEnemyTests(unittest.TestCase):
                     (lane.left + lane.right) / 2 - 120, (lane.bottom + lane.top) / 2 - 15,
                     lane.right - lane.left, lane.top - lane.bottom)
 
-    def test_hitting_a_charging_hammer_cancels_the_dash(self):
-        world = ManualSpawnWorld()
-        player = world.player
-        hammer = HammerEnemy(player.x + 240, ground_y=player.ground_y)
-        hammer.has_swung = True
-        world.enemies = [hammer]
-        world.update(config.FIXED_DT)
-        self.assertEqual(hammer.state, "DASH_READY")
-        hammer.take_damage(10)
-        self.assertEqual((hammer.state, hammer.animation.row, hammer.dash_charge), ("HIT", 6, 0))
-        advance(world, 1.5)
-        self.assertNotIn(hammer.state, ("DASH_READY", "DASH"))
-        self.assertEqual(player.hp, player.max_hp)
+    def test_interrupted_windup_requires_a_melee_swing_before_the_next_dash(self):
+        for training in (False, True):
+            for strong in (False, True):
+                with self.subTest(training=training, strong=strong):
+                    world = ManualSpawnWorld()
+                    world.training = training
+                    world.reset()
+                    world.controls.press("hammer_spawn")
+                    world.controls.press("spawn_1")
+                    world.update(config.FIXED_DT)
+                    hammer, = world.enemies
+                    player = world.player
+                    hammer.x, hammer.ground_y = player.x + 240, player.ground_y
+                    hammer.has_swung = True
+                    world.update(config.FIXED_DT)
+                    advance(world, DASH_WARNING - 2 * config.FIXED_DT, fps=120)
+                    self.assertEqual(hammer.state, "DASH_READY")
+                    if strong:
+                        hammer.take_strong_hit(STRONG_MOVES["combat_q"], 1)
+                    else:
+                        hammer.take_damage(10)
+                    self.assertIn(hammer.state, ("HIT", "STRONG_HIT"))
+                    self.assertEqual((hammer.animation.row, hammer.dash_charge, hammer.dash_lane), (6, 0, None))
+
+                    # Keep the hammer staggered until the cooldown has fully elapsed.
+                    for _ in range(int(DASH_COOLDOWN / 0.5) + 1):
+                        advance(world, 0.5, fps=120)
+                        hammer.take_damage(1)
+                    self.assertEqual(hammer.dash_cooldown, 0)
+                    hp = player.hp
+                    for _ in range(600):
+                        world.update(config.FIXED_DT)
+                        self.assertNotIn(hammer.state, ("DASH_READY", "DASH"))
+                        if player.hp < hp:
+                            break
+                    self.assertEqual((hammer.state, hammer.animation.row, hp - player.hp), ("ATTACK", 4, 50))
+                    player.x = hammer.x - 240
+                    for _ in range(240):
+                        world.update(config.FIXED_DT)
+                        if hammer.state == "DASH_READY":
+                            break
+                    self.assertEqual(hammer.state, "DASH_READY")
 
     def test_training_h_and_number_summon_a_batch_with_native_attacks_and_editable_damage(self):
         game = scene()

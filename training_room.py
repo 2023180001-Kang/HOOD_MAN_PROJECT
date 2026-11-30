@@ -219,6 +219,10 @@ class TrainingSniper(TrainingTarget, Sniper):
 class TrainingHammer(TrainingTarget, HammerEnemy):
     _update_ai = HammerEnemy._update_ai
 
+    def take_damage(self, damage):
+        self.interrupt_dash_windup()
+        return super().take_damage(damage)
+
 
 class TrainingGiant(TrainingTarget, GiantEnemy):
     _update_ai = GiantEnemy._update_ai

@@ -113,6 +113,15 @@ class HammerEnemy(Enemy):
         if self.state == "ATTACK" and self.animation.frame >= self.attack_active_frames[0]:
             self.has_swung = True
 
+    def interrupt_dash_windup(self):
+        if self.state == "DASH_READY":
+            self.dash_lane = None
+            self.has_swung = False  # Earn the next dash by swinging again after recovery.
+
+    def take_damage(self, damage):
+        self.interrupt_dash_windup()
+        return super().take_damage(damage)
+
     def take_strong_hit(self, move, direction):
         if not super().take_strong_hit(move, direction):
             return False

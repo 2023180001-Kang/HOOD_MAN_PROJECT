@@ -13,7 +13,7 @@ from sword_enemy import SwordEnemy
 from tests.helpers import advance, tap
 from tests.test_main_menu import mouse_event, process_menu_events
 from tests.test_menu_return import click_event, key_event, scene
-from training_room import OPPONENTS
+from training_room import HAMMER_OPPONENT, OPPONENTS
 
 
 class TrainingRoomTests(unittest.TestCase):
@@ -362,6 +362,34 @@ class TrainingRoomTests(unittest.TestCase):
         self.press("combat_q")
         advance(self.world, 0.25)
         self.assertEqual((target.hp, target.last_hit_damage, target.state), (1, 35, "HIT"))
+
+    def test_five_selects_the_hammer_and_plus_summons_it_on_both_keyboards(self):
+        for digit, plus in ((pico2d.SDLK_5, pico2d.SDLK_EQUALS),
+                            (pico2d.SDLK_KP_5, pico2d.SDLK_KP_PLUS)):
+            with self.subTest(digit=digit):
+                self.press("restart")
+                self.press("training_target")
+                self.world.controls.release("training_target")
+                previous = self.world.stage.target
+                process_menu_events(self.game, key_event(digit), key_event(digit, down=False), menu_screen=False)
+                self.world.update(config.FIXED_DT)
+                self.assertIs(self.world.stage.selected_opponent, HAMMER_OPPONENT)
+                self.assertIs(self.world.stage.target, previous)
+
+                event = key_event(plus)
+                if plus == pico2d.SDLK_EQUALS:
+                    event.key.keysym.mod = pico2d.KMOD_SHIFT
+                process_menu_events(self.game, event, key_event(plus, down=False), menu_screen=False)
+                self.world.update(config.FIXED_DT)
+                target, = self.world.enemies
+                self.assertIs(target.opponent, HAMMER_OPPONENT)
+                assets = Mock()
+                with patch("pico2d.draw_rectangle"):
+                    self.game.ui.draw(assets, self.world)
+                labels = [call.args[2] for call in assets.font.draw.call_args_list]
+                self.assertIn("5  망치", labels)
+                self.assertIn("소환된 적  ·  망치", labels)
+                self.assertIn("공격력   휘두르기 50 / 대시 60", labels)
 
     def test_hitting_practice_axe_during_windup_cancels_the_throw(self):
         self.press("spawn_3")

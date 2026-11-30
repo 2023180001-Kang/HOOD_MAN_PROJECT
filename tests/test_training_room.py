@@ -462,6 +462,27 @@ class TrainingRoomTests(unittest.TestCase):
         self.press("training_target")
         self.assertEqual(self.world.stage.target.sprite_image, config.ENEMY_IMAGE)
 
+    def test_training_numbers_select_the_listed_sprite_before_plus_summons_one(self):
+        roster = (
+            ("쇠몽둥이", config.ENEMY_IMAGE), ("검병", config.SWORD_ENEMY_IMAGE),
+            ("도끼", config.AXE_ENEMY_IMAGE), ("연구원", config.RESEARCHER_IMAGE),
+            ("자이언트", config.GIANT_ENEMY_IMAGE), ("망치", config.HAMMER_ENEMY_IMAGE),
+            ("최종 인간 병기", config.FINAL_BOSS_IMAGE), ("저격수", config.SNIPER_IMAGE),
+        )
+        for prefix, plus in (("", pico2d.SDLK_PLUS), ("KP_", pico2d.SDLK_KP_PLUS)):
+            for number, (name, sprite) in enumerate(roster, 1):
+                with self.subTest(keyboard=prefix, number=number):
+                    previous = self.world.stage.target
+                    digit = getattr(pico2d, f"SDLK_{prefix}{number}")
+                    process_menu_events(self.game, key_event(digit), key_event(digit, down=False), menu_screen=False)
+                    self.world.update(config.FIXED_DT)
+                    self.assertEqual(self.world.stage.selected_opponent.name, name)
+                    self.assertIs(self.world.stage.target, previous)
+                    process_menu_events(self.game, key_event(plus), key_event(plus, down=False), menu_screen=False)
+                    self.world.update(config.FIXED_DT)
+                    target, = self.world.enemies
+                    self.assertEqual(target.sprite_image, sprite)
+
     def test_nine_on_either_keyboard_leaves_the_training_selection_alone(self):
         self.press("spawn_2")
         for key in (pico2d.SDLK_9, pico2d.SDLK_KP_9):

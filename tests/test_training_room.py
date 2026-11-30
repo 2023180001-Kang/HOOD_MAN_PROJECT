@@ -160,8 +160,9 @@ class TrainingRoomTests(unittest.TestCase):
 
     def test_table_items_are_visible_at_table_height_and_reachable_from_the_floor(self):
         items = list(self.world.stage.drop_items)
-        self.assertCountEqual([i.kind for i in items],
-                              [kind for kind, _ in config.TRAINING_TABLE_ITEMS])
+        self.assertEqual([item.kind for item in sorted(items, key=lambda item: item.x)],
+                         ["steel_pipe", "combat_knife", "steel_club", "axe",
+                          "pistol", "boss_rifle", "shield_item", "sword"])
         for item in items:
             self.assertTrue(item.grounded)
             self.assertLess(376, item.surface_y)
@@ -208,7 +209,7 @@ class TrainingRoomTests(unittest.TestCase):
 
     def test_g_away_from_the_table_still_drops_the_weapon_onto_the_floor(self):
         for kind, x, y in (("steel_pipe", 200, 135), ("axe", 606, 135),
-                           ("ar_rifle", 1120, config.TRAINING_TABLE_APPROACH_Y)):
+                           ("boss_rifle", 1120, config.TRAINING_TABLE_APPROACH_Y)):
             with self.subTest(kind=kind, x=x, y=y):
                 self.press("restart")
                 player = self.world.player
@@ -603,10 +604,12 @@ class TrainingRoomTests(unittest.TestCase):
                 self.press("weapon_interact")
                 text = attack_text()
                 self.assertIn(f"주인공 공격력  ·  {config.WEAPON_NAMES[item.kind]}", text)
-                if item.kind in config.FIREARM_MAGAZINE_SIZES:
-                    damage = config.PLAYER_PISTOL_DAMAGE if item.kind == "pistol" else config.PLAYER_RIFLE_DAMAGE
-                    self.assertIn(f"{damage} / 발", text)
+                if item.kind == "pistol":
+                    self.assertIn(f"{config.PLAYER_PISTOL_DAMAGE} / 발", text)
                     self.assertIn("S 방향 고정", text)
+                elif item.kind == "boss_rifle":
+                    self.assertIn("A 유지 연사  40 / 발", text)
+                    self.assertIn("S 소총 던지기 (20)", text)
                 else:
                     for move in player.moves.values():
                         self.assertIn(f"{move.key.upper()}  {move.name}  {move.damage}", text)

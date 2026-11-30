@@ -150,7 +150,7 @@ TRAINING_ROOM_IMAGE = "training_room_1280x720_v2.png"
 TRAINING_FLOOR = (0, 0, 1280, 300)
 TRAINING_TABLE_X_BOUNDS = (90, 972)
 TRAINING_TABLE_ITEMS = (("steel_pipe", 150), ("combat_knife", 270), ("steel_club", 375),
-                        ("axe", 485), ("pistol", 588), ("ar_rifle", 692),
+                        ("axe", 485), ("pistol", 588), ("boss_rifle", 692),
                         ("shield_item", 806), ("sword", 916))
 TRAINING_TABLE_APPROACH_Y = 280
 TRAINING_TABLE_SURFACE_Y = 383

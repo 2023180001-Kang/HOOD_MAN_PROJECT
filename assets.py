@@ -52,6 +52,7 @@ class Assets:
                          config.STRONG_ATTACK_IMAGE, config.STRONG_HIT_IMAGE,
                          config.ENEMY_IMAGE, config.ENEMY02_IMAGE, config.AXE_ENEMY_IMAGE,
                          config.AXE_ENEMY_UNARMED_IMAGE, config.HAMMER_ENEMY_IMAGE, config.GIANT_ENEMY_IMAGE,
+                         config.HAMMER_DASH_AREA_IMAGE,
                          config.RESEARCHER_IMAGE, config.RESEARCHER_BULLET_IMAGE,
                          config.AR_SOLDIER_IMAGE, config.FINAL_BOSS_IMAGE, config.RIFLE_BULLET_IMAGE,
                          config.SNIPER_IMAGE, config.SNIPER_BULLET_IMAGE,
@@ -238,10 +239,14 @@ class Assets:
                     and -radius <= y < config.SCREEN_HEIGHT + radius):
                 pico2d.draw_circle(x, y, radius, *config.RESEARCHER_AIM_COLOR, filled=True)
 
-    def draw_dash_warning(self, lane, camera_x, camera_y):
-        rect = lane.translated(-camera_x, -camera_y)
-        draw_translucent_rectangle(rect.left, rect.bottom, rect.right, rect.top, (235, 35, 43, 75))
-        pico2d.draw_rectangle(rect.left, rect.bottom, rect.right, rect.top, 255, 60, 63)
+    def draw_dash_warning(self, hammer, camera_x, camera_y):
+        rect = hammer.dash_lane.translated(-camera_x, -camera_y)
+        image = self.images[config.HAMMER_DASH_AREA_IMAGE]
+        frame = min(7, int(hammer.dash_charge * 8))
+        # Fit the visible arrow to the lane, excluding the padding in each 512 x 128 cell.
+        image.clip_composite_draw(frame * 512 + 16, 28, 480, 72, 0, "h" if hammer.facing < 0 else "",
+                                  (rect.left + rect.right) / 2, (rect.bottom + rect.top) / 2,
+                                  rect.right - rect.left, rect.top - rect.bottom)
 
     def draw_stage_door(self, door, background, tile_x, bottom, scale, *, mirrored=False):
         image = self.images[door.image_name]

@@ -5,7 +5,8 @@ from unittest.mock import Mock, patch
 import pico2d
 
 import config
-from hammer_enemy import DASH_DISTANCE, DASH_DURATION, HammerEnemy
+from assets import Assets
+from hammer_enemy import DASH_DISTANCE, DASH_DURATION, DASH_WARNING, HammerEnemy
 from player import Player
 from tests.helpers import ManualSpawnWorld, advance
 from tests.test_main_menu import process_menu_events
@@ -129,6 +130,28 @@ class HammerEnemyTests(unittest.TestCase):
         advance(world, 1.5 + DASH_DURATION, fps=120)
         self.assertAlmostEqual(hammer.x, right_limit)
         self.assertEqual(player.hp, player.max_hp)
+
+    def test_warning_draws_all_eight_arrows_in_the_locked_lane_in_both_directions(self):
+        world = ManualSpawnWorld()
+        assets = Assets.__new__(Assets)
+        texture = Mock()
+        assets.images = {config.HAMMER_DASH_AREA_IMAGE: texture}
+        for start, target in ((2230, 2400), (330, 130)):
+            player = world.player
+            player.x, player.ground_y = target, 100
+            hammer = HammerEnemy(start, ground_y=100)
+            hammer.has_swung = True
+            world.enemies = [hammer]
+            world.update(config.FIXED_DT)
+            lane = hammer.dash_lane
+            self.assertLess(lane.right - lane.left, DASH_DISTANCE)
+            for frame in range(8):
+                hammer.animation.elapsed = (frame + 0.5) * DASH_WARNING / 8
+                assets.draw_dash_warning(hammer, 120, 15)
+                texture.clip_composite_draw.assert_called_with(
+                    frame * 512 + 16, 28, 480, 72, 0, "h" if target < start else "",
+                    (lane.left + lane.right) / 2 - 120, (lane.bottom + lane.top) / 2 - 15,
+                    lane.right - lane.left, lane.top - lane.bottom)
 
     def test_hitting_a_charging_hammer_cancels_the_dash(self):
         world = ManualSpawnWorld()

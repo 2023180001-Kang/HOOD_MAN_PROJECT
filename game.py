@@ -305,7 +305,7 @@ class Game:
             self.assets.draw_researcher_aim(player, camera_x, camera_y)
         for enemy in self.world.enemies:
             if isinstance(enemy, HammerEnemy) and enemy.state == "DASH_READY":
-                self.assets.draw_dash_warning(enemy.dash_lane, camera_x, camera_y)
+                self.assets.draw_dash_warning(enemy, camera_x, camera_y)
             if isinstance(enemy, (Researcher, FinalBoss)) and not isinstance(enemy, Sniper):
                 self.assets.draw_researcher_aim(enemy, camera_x, camera_y)
             if isinstance(enemy, (AxeEnemy, FinalBoss)):

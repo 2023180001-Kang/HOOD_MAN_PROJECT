@@ -205,9 +205,14 @@ def check_wait_start_and_restart(game):
     assert len(world.enemies) == config.STAGE_ENCOUNTER_SIZE
     assert all(not stage.enemies for stage in world.stages[1:])
     assert all(len(stage.drop_items) == 15 for stage in world.stages)
-    assert game.ui.details_visible
+    assert not game.ui.details_visible
     assert all(game.assets.images[name] is image for name, image in textures.items())
     capture(game, "main_menu_started")
+    for visible in (True, False):
+        push_key(pico2d.SDLK_u)
+        tick(game)
+        assert game.ui.details_visible == visible
+        release(game, pico2d.SDLK_u)
     assert game.intro_elapsed is None
     push_key(pico2d.SDLK_SPACE)
     tick(game)

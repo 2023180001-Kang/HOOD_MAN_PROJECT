@@ -302,6 +302,7 @@ class MainMenuFlowTests(unittest.TestCase):
             game.show_main_menu()
 
         self.assertIsNone(game.intro_elapsed)
+        self.assertFalse(game.ui.details_visible)
         self.assertFalse(game.world.stage_loading)
         self.assertEqual(game.world.stage_index, 0)
         jump = SDL_Event()

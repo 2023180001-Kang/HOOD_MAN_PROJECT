@@ -144,7 +144,7 @@ def check_return_states(game):
         assert world.player is not player and world.player.jump_count == 0
         assert world.stage_index == 0 and world.player.hp == config.MAX_HP
         assert all(not stage.enemies and len(stage.drop_items) == 15 for stage in world.stages)
-        assert game.ui.details_visible and not world.controls.held and not world.controls.pressed
+        assert not game.ui.details_visible and not world.controls.held and not world.controls.pressed
         assert all(game.assets.images[name] is image for name, image in textures.items())
         if scenario == "idle":
             capture(game, "menu_escape_restarted")

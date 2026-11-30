@@ -397,7 +397,7 @@ def check_bag_wait_return_and_start(game):
     assert world.player is not player
     assert (world.stage_index, world.player.hp, world.player.state, world.elapsed) == (0, config.MAX_HP, "IDLE", 0)
     assert all(not stage.enemies and len(stage.drop_items) == 15 for stage in world.stages)
-    assert not world.controls.held and not world.controls.pressed and game.ui.details_visible
+    assert not world.controls.held and not world.controls.pressed and not game.ui.details_visible
     capture(game, "bag_ui_started_after_return")
     push_key(pico2d.SDLK_SPACE)
     tick(game)

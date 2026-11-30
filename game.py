@@ -214,7 +214,9 @@ class Game:
                 self.world.starting_weapon = self.menu.equipped_weapon
                 self.world.reset(stage_index=self.menu.launch_stage)
                 self.ui.update(0, self.world.player)
-                if self.menu.launch_action == "stage_progress":
+                if self.menu.launch_action == "game_start":
+                    self.ui.details_visible = False
+                elif self.menu.launch_action == "stage_progress":
                     self.intro_elapsed = 0.0
                 return
             if self.running:

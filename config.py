@@ -5,6 +5,7 @@ from typing import NamedTuple
 
 
 ROOT = Path(__file__).resolve().parent
+SOUND_EFFECTS_ENABLED = False
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 TARGET_FPS = 60

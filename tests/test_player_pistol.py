@@ -54,7 +54,17 @@ class PistolEquipmentTests(unittest.TestCase):
                                                    right - left, bottom - top])
                     self.assertEqual(tile["offset_x"], (left + right) / 2 - 128)
 
-    def test_pistol_texture_and_combat_sounds_are_shared_and_loaded_once(self):
+    def test_combat_sounds_are_not_loaded_by_default(self):
+        with patch("assets.pico2d.load_image"), patch("assets.pico2d.load_font", return_value=None), \
+                patch("assets.backend.audio_on", True), patch("assets.pico2d.load_wav") as load_wav, \
+                patch("assets.backend.Mix_PlayChannel") as play:
+            assets = Assets()
+            assets.play_sword_swing()
+            load_wav.assert_not_called()
+            play.assert_not_called()
+            assets.release()
+
+    def test_pistol_texture_and_enabled_combat_sounds_are_shared_and_loaded_once(self):
         sounds = {
             "pistol_shot": config.PISTOL_SHOT_SOUND,
             "pistol_reload": config.PISTOL_RELOAD_SOUND,
@@ -69,6 +79,7 @@ class PistolEquipmentTests(unittest.TestCase):
         samples = {str(config.ROOT / name): Mock() for name in sounds.values()}
         with patch("assets.pico2d.load_image", side_effect=lambda path: Mock()) as load, \
                 patch("assets.pico2d.load_font", return_value=None), \
+                patch.object(config, "SOUND_EFFECTS_ENABLED", True), \
                 patch("assets.backend.audio_on", True), \
                 patch("assets.pico2d.load_wav", side_effect=samples.__getitem__) as load_wav:
             assets = Assets()

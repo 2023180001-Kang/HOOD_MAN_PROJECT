@@ -18,6 +18,12 @@ from projectiles import (PlayerPistolBullet, PlayerRifleBullet, ResearcherBullet
 from researcher import Researcher
 
 
+def _load_sound(filename):
+    if config.SOUND_EFFECTS_ENABLED and backend.audio_on:
+        return pico2d.load_wav(str(config.ROOT / filename))
+    return None
+
+
 def draw_translucent_rectangle(left, bottom, right, top, color):
     previous_mode = ctypes.c_int()
     SDL_GetRenderDrawBlendMode(backend.renderer, ctypes.byref(previous_mode))
@@ -72,24 +78,15 @@ class Assets:
         self.font = pico2d.load_font(str(font_path), 17) if font_path.is_file() else None
         self.damage_font = (pico2d.load_font(str(font_path), config.DAMAGE_NUMBER_FONT_SIZE)
                             if font_path.is_file() else None)
-        self.pistol_shot = (pico2d.load_wav(str(config.ROOT / config.PISTOL_SHOT_SOUND))
-                            if backend.audio_on else None)
-        self.pistol_reload = (pico2d.load_wav(str(config.ROOT / config.PISTOL_RELOAD_SOUND))
-                              if backend.audio_on else None)
-        self.sword_bullet_parry = (pico2d.load_wav(str(config.ROOT / config.SWORD_BULLET_PARRY_SOUND))
-                                   if backend.audio_on else None)
-        self.sword_swing = (pico2d.load_wav(str(config.ROOT / config.SWORD_SWING_SOUND))
-                            if backend.audio_on else None)
-        self.rifle_shot = (pico2d.load_wav(str(config.ROOT / config.RIFLE_SHOT_SOUND))
-                           if backend.audio_on else None)
-        self.rifle_reload = (pico2d.load_wav(str(config.ROOT / config.RIFLE_RELOAD_SOUND))
-                             if backend.audio_on else None)
-        self.steel_pipe_swing = (pico2d.load_wav(str(config.ROOT / config.STEEL_PIPE_SWING_SOUND))
-                                 if backend.audio_on else None)
-        self.steel_club_swing = (pico2d.load_wav(str(config.ROOT / config.STEEL_CLUB_SWING_SOUND))
-                                 if backend.audio_on else None)
-        self.final_boss_punch = (pico2d.load_wav(str(config.ROOT / config.FINAL_BOSS_PUNCH_SOUND))
-                                 if backend.audio_on else None)
+        self.pistol_shot = _load_sound(config.PISTOL_SHOT_SOUND)
+        self.pistol_reload = _load_sound(config.PISTOL_RELOAD_SOUND)
+        self.sword_bullet_parry = _load_sound(config.SWORD_BULLET_PARRY_SOUND)
+        self.sword_swing = _load_sound(config.SWORD_SWING_SOUND)
+        self.rifle_shot = _load_sound(config.RIFLE_SHOT_SOUND)
+        self.rifle_reload = _load_sound(config.RIFLE_RELOAD_SOUND)
+        self.steel_pipe_swing = _load_sound(config.STEEL_PIPE_SWING_SOUND)
+        self.steel_club_swing = _load_sound(config.STEEL_CLUB_SWING_SOUND)
+        self.final_boss_punch = _load_sound(config.FINAL_BOSS_PUNCH_SOUND)
 
     def play_steel_pipe_swing(self):
         self._play_sound(self.steel_pipe_swing)

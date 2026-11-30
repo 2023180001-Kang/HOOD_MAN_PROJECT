@@ -27,6 +27,7 @@ SWING_MOVES = {"steel_pipe": tuple(WEAPON_MOVES["steel_pipe"].values()),
 class Player:
     stair_following = False
     boundary_padding = config.PLAYER_BOUNDARY_PADDING
+    unlimited_magazines = False
 
     def __init__(self):
         self.x = config.START_X
@@ -268,7 +269,9 @@ class Player:
 
     @property
     def can_reload_firearm(self):
-        return self.reserve_magazines > 0 and self.firearm_ammo < config.FIREARM_MAGAZINE_SIZES[self.weapon]
+        return (self.weapon in config.FIREARM_MAGAZINE_SIZES
+                and (self.unlimited_magazines or self.reserve_magazines > 0)
+                and self.firearm_ammo < config.FIREARM_MAGAZINE_SIZES[self.weapon])
 
     def start_firearm_reload(self):
         if not self.can_reload_firearm:
@@ -356,12 +359,13 @@ class Player:
             return
         if self.animation.elapsed + 1e-9 < 8 / self.animation.definitions[self.state][1]:
             return
-        if self.state == "SHOOT" and self.pistol_ammo == 0 and self.reserve_magazines:
+        if self.state == "SHOOT" and self.pistol_ammo == 0 and self.can_reload_firearm:
             self.start_pistol_reload()
         else:
             if self.state == "RELOAD":
                 self.firearm_ammo = config.FIREARM_MAGAZINE_SIZES[self.weapon]
-                self.reserve_magazines -= 1
+                if not self.unlimited_magazines:
+                    self.reserve_magazines -= 1
                 self.pistol_reload_interrupted = False
             self.pistol_shot_pending = False
             self.animation.set_state(self.firearm_gait)
@@ -727,7 +731,7 @@ class Player:
                 combat_pressed = None  # Only movement and jumping can interrupt the reload.
             elif self.state in ("SHOOT", "RELOAD"):
                 return
-            elif self.pistol_ammo == 0 and self.reserve_magazines:
+            elif self.pistol_ammo == 0 and self.can_reload_firearm:
                 self.start_pistol_reload()
                 return
             elif combat_pressed == "combat_a":

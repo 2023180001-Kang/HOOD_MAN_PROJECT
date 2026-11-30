@@ -30,8 +30,9 @@ OPPONENT_SLOT_EDGES = (207, 303, 399, 462, 525, 588, 680, 742, 883, 958)
 
 
 def firearm_ammo_label(player):
+    reserves = "무제한" if player.unlimited_magazines else f"{player.reserve_magazines}개"
     return (f"{player.firearm_ammo} / {config.FIREARM_MAGAZINE_SIZES[player.weapon]}"
-            f" · 예비 탄창 {player.reserve_magazines}개")
+            f" · 예비 탄창 {reserves}")
 
 
 def firearm_controls(player):

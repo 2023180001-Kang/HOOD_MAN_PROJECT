@@ -184,7 +184,6 @@ class TrainingRoomTests(unittest.TestCase):
                 self.assertEqual(player.weapon, item.kind)
                 if item.kind in config.FIREARM_MAGAZINE_SIZES:
                     self.assertEqual(player.firearm_ammo, config.FIREARM_MAGAZINE_SIZES[item.kind])
-                    self.assertEqual(player.reserve_magazines + 1, config.FIREARM_MAGAZINE_COUNTS[item.kind])
                     self.press("combat_a")
                     self.world.controls.release("combat_a")
                     advance(self.world, 0.5)
@@ -203,9 +202,38 @@ class TrainingRoomTests(unittest.TestCase):
                 self.assertEqual(player.weapon, item.kind)
                 if item.kind in config.FIREARM_MAGAZINE_SIZES:
                     self.assertEqual(player.firearm_ammo, config.FIREARM_MAGAZINE_SIZES[item.kind] - 1)
-                    self.assertEqual(player.reserve_magazines, config.FIREARM_MAGAZINE_COUNTS[item.kind] - 2)
+                    self.assertTrue(player.can_reload_firearm)
                 self.press("weapon_interact")
                 self.assertEqual(len(self.world.stage.drop_items), 8)
+
+    def test_practice_guns_can_reload_five_empty_magazines_without_spares(self):
+        player = self.world.player
+        for kind, size in (("pistol", 7), ("boss_rifle", 20)):
+            with self.subTest(kind=kind):
+                item = next(drop for drop in self.world.stage.drop_items if drop.kind == kind)
+                item.reserve_magazines = 0
+                player.x, player.ground_y = item.x, item.ground_y
+                self.press("weapon_interact")
+                shots = []
+                self.world.on_projectile_fired = shots.append
+                for magazine in range(1, 6):
+                    self.assertEqual(player.firearm_ammo, size)
+                    if kind == "pistol":
+                        for _ in range(size):
+                            self.press("combat_a")
+                            self.world.controls.release("combat_a")
+                            advance(self.world, 0.6)
+                    else:
+                        self.world.controls.press("combat_a")
+                        advance(self.world, 2.2)
+                        self.world.controls.release("combat_a")
+                        self.assertEqual(player.state, "IDLE")
+                        self.press("combat_r")
+                    self.assertEqual(len(shots), magazine * size)
+                    self.assertEqual((player.state, player.firearm_ammo), ("RELOAD", 0))
+                    advance(self.world, 1)
+                self.assertEqual(player.firearm_ammo, size)
+                self.press("weapon_interact")
 
     def test_g_away_from_the_table_still_drops_the_weapon_onto_the_floor(self):
         for kind, x, y in (("steel_pipe", 200, 135), ("axe", 606, 135),
@@ -607,9 +635,11 @@ class TrainingRoomTests(unittest.TestCase):
                 if item.kind == "pistol":
                     self.assertIn(f"{config.PLAYER_PISTOL_DAMAGE} / 발", text)
                     self.assertIn("S 방향 고정", text)
+                    self.assertIn("7 / 7 · 예비 탄창 무제한", text)
                 elif item.kind == "boss_rifle":
                     self.assertIn("A 유지 연사  40 / 발", text)
                     self.assertIn("S 소총 던지기 (20)", text)
+                    self.assertIn("20 / 20 · 예비 탄창 무제한", text)
                 else:
                     for move in player.moves.values():
                         self.assertIn(f"{move.key.upper()}  {move.name}  {move.damage}", text)

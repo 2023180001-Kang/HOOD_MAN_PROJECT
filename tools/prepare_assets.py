@@ -47,7 +47,7 @@ SHEETS = {
 }
 AIRBORNE_WEAPON_ROWS = {config.WEAPON_POSE_IMAGES[kind]: row
                         for kind, row in config.WEAPON_AIRBORNE_ROWS.items()}
-CELL_SIZES = {config.ENEMY02_IMAGE: 384, config.GIANT_ENEMY_IMAGE: 1024}
+CELL_SIZES = {config.ENEMY02_IMAGE: 384, config.GIANT_ENEMY_IMAGE: 405}
 
 
 def main():

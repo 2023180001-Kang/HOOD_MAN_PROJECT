@@ -382,12 +382,12 @@ def check_g_pistol_drop_and_pickup(game):
     tick(game)
     release(game, pico2d.SDLK_F5)
     assert all(len(stage.drop_items) == 15 and
-               all(drop.kind in ("combat_knife", "steel_pipe") for drop in stage.drop_items)
+               {drop.kind for drop in stage.drop_items} == set(stage.initial_drop_kinds)
                for stage in world.stages)
     assert all(game.assets.images[name] is image for name, image in textures.items())
     print("PASS: real G drops a falling collectible pistol, a static complete icon/G prompt "
           "appears after landing, and a fresh G re-equips with the SAME ammo and can fire; "
-          "empty guns keep zero/restart full reload, F5 clears drops, initial 15 melee items/textures stay unchanged.")
+          "empty guns keep zero/restart full reload, F5 restores each stage's 15 initial weapons and reuses textures.")
 
 
 def main():

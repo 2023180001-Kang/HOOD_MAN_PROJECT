@@ -69,6 +69,17 @@ class DropItem:
                 self.vy = 0.0
 
 
+def drop_placement_extents(kind):
+    """Horizontal clearance on each side and vertical clearance above the floor."""
+    half_width, height = config.DROP_ITEM_HALF_WIDTH, config.DROP_ITEM_HEIGHT
+    if kind in config.STATIC_DROP_SPRITES:
+        width, height = config.STATIC_DROP_SPRITES[kind].display_size(grounded=True)
+        half_width = max(half_width, width / 2)
+    elif kind in config.THROWN_WEAPON_SPRITES:
+        height = max(height, config.THROWN_WEAPON_SPRITES[kind].rest_height)
+    return half_width, height
+
+
 def spawn_drop_items(walkable, *, kinds=None, rng=None, upper_walkable=None):
     """Share the stage's initial item total across its available floors."""
     rng = random.Random() if rng is None else rng
@@ -89,10 +100,11 @@ def spawn_drop_items(walkable, *, kinds=None, rng=None, upper_walkable=None):
         # Separate strips on each floor keep weapons from piling up.
         strip_width = (right - left) / floor_count
         for index, kind in enumerate(choices):
-            x = rng.uniform(left + index * strip_width + config.DROP_ITEM_HALF_WIDTH,
-                            left + (index + 1) * strip_width - config.DROP_ITEM_HALF_WIDTH)
+            half_width, height = drop_placement_extents(kind)
+            x = rng.uniform(left + index * strip_width + half_width,
+                            left + (index + 1) * strip_width - half_width)
             ground_y = rng.uniform(bottom + config.DROP_ITEM_SHADOW_HALF_DEPTH,
-                                   top - config.DROP_ITEM_HEIGHT)
+                                   top - height)
             items.append(DropItem(kind, x, ground_y, rng.choice((-1, 1)),
                                   rng.random() * config.DROP_ITEM_FRAMES / config.DROP_ITEM_FPS,
                                   floor=floor))

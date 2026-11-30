@@ -370,6 +370,25 @@ class FinalBossTests(unittest.TestCase):
         self.assertEqual(set(rows), {4, 5, 10})
         self.assertGreaterEqual(rows.count(10), 2)
 
+    def test_disarmed_boss_ignores_other_weapons_even_when_closer_than_a_knife(self):
+        world, boss = arena(800)
+        boss.has_knife = False
+        boss.ammo = boss.reserve_magazines = 0
+        other_weapons = [DropItem(kind, boss.x, boss.ground_y) for kind in config.WEAPON_NAMES
+                         if kind != "combat_knife"]
+        world.stage.drop_items.extend(other_weapons)
+        world.step(config.FIXED_DT)
+        self.assertEqual(world.stage.drop_items, other_weapons)
+        self.assertIsNone(boss.navigation_target)
+        self.assertFalse(boss.has_knife)
+
+        knife = DropItem("combat_knife", boss.x + config.WEAPON_PICKUP_RANGE / 2, boss.ground_y)
+        world.stage.drop_items.append(knife)
+        world.step(config.FIXED_DT)
+        self.assertTrue(boss.has_knife)
+        self.assertEqual(world.stage.drop_items, other_weapons)
+        self.assertFalse(boss.has_rifle_ammo)
+
     def test_distant_bosses_split_pursuit_and_recovery_until_player_returns(self):
         splits = set()
         for seed in range(6):

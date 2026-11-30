@@ -316,7 +316,7 @@ class PistolDropPickupTests(unittest.TestCase):
                     self.assertGreaterEqual(item.ground_y, bottom)
                     self.assertLessEqual(item.ground_y + item.display_height, top + 1e-9)
 
-    def test_inactive_stage_and_loading_pause_drops_and_f5_restores_only_initial_melee_items(self):
+    def test_inactive_stage_and_loading_pause_drops_and_f5_restores_each_stage_weapon_pool(self):
         world = armed_world()
         world.stage.drop_items.clear()
         world.player.pistol_ammo = 3
@@ -335,7 +335,7 @@ class PistolDropPickupTests(unittest.TestCase):
         self.assertEqual((world.player.weapon, world.player.pistol_ammo), ("pistol", 7))
         for stage in world.stages:
             self.assertEqual(len(stage.drop_items), 15)
-            self.assertTrue(all(drop.kind in ("combat_knife", "steel_pipe") for drop in stage.drop_items))
+            self.assertEqual({drop.kind for drop in stage.drop_items}, set(stage.initial_drop_kinds))
 
     def test_pistol_is_a_static_full_icon_with_correct_camera_height_and_horizontal_flip(self):
         image = Mock()
@@ -365,13 +365,13 @@ class PistolDropPickupTests(unittest.TestCase):
             item.x - 605, item.ground_y - 50 + item.display_height + config.WEAPON_PROMPT_GAP,
             "G", (255, 224, 110))
 
-    def test_initial_random_drops_never_include_the_pistol(self):
+    def test_only_boss_maps_start_with_pistols_on_the_floor(self):
         for seed in range(5):
             world = World(item_rng=random.Random(seed))
             for stage in world.stages:
                 self.assertEqual(len(stage.drop_items), 15)
                 self.assertEqual({item.kind for item in stage.drop_items}, set(stage.initial_drop_kinds))
-                self.assertNotIn("pistol", stage.initial_drop_kinds)
+                self.assertEqual("pistol" in stage.initial_drop_kinds, stage.image_name in config.BOSS_STAGE_IMAGES)
 
 
 if __name__ == "__main__":

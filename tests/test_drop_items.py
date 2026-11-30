@@ -52,19 +52,36 @@ class DropItemTests(unittest.TestCase):
                         length *= (right - left) / image.width
                 self.assertAlmostEqual(length, held_length * config.SPRITE_SCALE, delta=1)
 
-    def test_every_stage_has_fifteen_random_items_with_only_pipes_on_boss_maps(self):
+    def test_every_stage_has_fifteen_random_items_from_its_own_weapon_pool(self):
         counts, layouts = set(), set()
         for seed in range(32):
             world = World(item_rng=random.Random(seed))
             for stage in world.stages:
                 self.assertEqual(len(stage.drop_items), 15)
-                expected = ({"steel_pipe"} if stage.image_name in config.BOSS_STAGE_IMAGES
+                expected = ({"sword", "pistol", "boss_rifle"} if stage.image_name in config.BOSS_STAGE_IMAGES
                             else {"combat_knife", "steel_pipe"})
                 self.assertEqual({item.kind for item in stage.drop_items}, expected)
                 counts.add(len(stage.drop_items))
                 layouts.add(tuple(layout(stage)))
         self.assertEqual(counts, {15})
         self.assertEqual(len(layouts), 32 * len(config.STAGE_IMAGES))
+
+    def test_generated_boss_stage_weapons_can_be_equipped_and_guns_start_full(self):
+        world = World(item_rng=random.Random(12))
+        for image in config.BOSS_STAGE_IMAGES:
+            world.select_stage(config.STAGE_IMAGES.index(image))
+            for kind in ("sword", "pistol", "boss_rifle"):
+                with self.subTest(stage=image, weapon=kind):
+                    item = next(item for item in world.stage.drop_items if item.kind == kind)
+                    player = world.player
+                    player.x, player.ground_y = item.x, item.ground_y
+                    tap(world.controls, "weapon_interact")
+                    world.step(config.FIXED_DT)
+                    self.assertEqual(player.weapon, kind)
+                    self.assertNotIn(item, world.stage.drop_items)
+                    if kind != "sword":
+                        self.assertEqual((player.firearm_ammo, player.reserve_magazines),
+                                         (7, 3) if kind == "pistol" else (20, 2))
 
     def test_flat_first_stage_places_all_fifteen_items_on_its_only_floor(self):
         for seed in range(32):
@@ -178,8 +195,14 @@ class DropItemTests(unittest.TestCase):
                                         config.DROP_ITEM_SHADOW_TOP
                                         + config.DROP_ITEM_SHADOW_HEIGHT)).getbbox()
                     self.assertEqual((body[1], body[3]), (0, height))
-                    bounds[kind].append(((body, height),
-                                         (shadow, config.DROP_ITEM_SHADOW_HEIGHT / 2)))
+                    parts = ((body, height), (shadow, config.DROP_ITEM_SHADOW_HEIGHT / 2))
+                    for (left, top, right, bottom), anchor in parts:
+                        scale = config.DROP_ITEM_SCALE
+                        bounds[kind].append(((left - 128) * scale, (anchor - bottom) * scale,
+                                             (right - 128) * scale, (anchor - top) * scale))
+        for kind, sprite in config.STATIC_DROP_SPRITES.items():
+            width, height = sprite.display_size(grounded=True)
+            bounds[kind] = [(-width / 2, 0, width / 2, height)]
         arrow_edge = (config.STAGE_EXIT_MARGIN + config.STAGE_ARROW_WIDTH / 2
                       + config.STAGE_ARROW_SWAY_AMPLITUDE)
         for seed in range(16):
@@ -190,23 +213,22 @@ class DropItemTests(unittest.TestCase):
                 for item in stage.drop_items:
                     area = stage.floor_areas[item.floor]
                     self.assertTrue(area.contains(item.x, item.ground_y))
-                    for parts in bounds[item.kind]:
-                        for (left, top, right, bottom), anchor in parts:
-                            xs = [(left - 128) * config.DROP_ITEM_SCALE * item.facing,
-                                  (right - 128) * config.DROP_ITEM_SCALE * item.facing]
-                            visible_left, visible_right = item.x + min(xs), item.x + max(xs)
-                            visible_bottom = item.ground_y + (anchor - bottom) * config.DROP_ITEM_SCALE
-                            visible_top = item.ground_y + (anchor - top) * config.DROP_ITEM_SCALE
-                            for x in (visible_left, visible_right):
-                                for y in (visible_bottom, visible_top):
-                                    self.assertTrue(area.contains(x, y))
-                            self.assertGreaterEqual(visible_left, arrow_edge + config.DROP_ITEM_EXIT_GAP)
-                            self.assertLessEqual(visible_right,
-                                                 config.WORLD_WIDTH - arrow_edge - config.DROP_ITEM_EXIT_GAP)
+                    occupied_left = item.x - config.DROP_ITEM_HALF_WIDTH
+                    occupied_right = item.x + config.DROP_ITEM_HALF_WIDTH
+                    for left, bottom, right, top in bounds[item.kind]:
+                        xs = (left * item.facing, right * item.facing)
+                        visible_left, visible_right = item.x + min(xs), item.x + max(xs)
+                        occupied_left = min(occupied_left, visible_left)
+                        occupied_right = max(occupied_right, visible_right)
+                        for x in (visible_left, visible_right):
+                            for y in (item.ground_y + bottom, item.ground_y + top):
+                                self.assertTrue(area.contains(x, y))
+                        self.assertGreaterEqual(visible_left, arrow_edge + config.DROP_ITEM_EXIT_GAP)
+                        self.assertLessEqual(visible_right,
+                                             config.WORLD_WIDTH - arrow_edge - config.DROP_ITEM_EXIT_GAP)
                     if item.floor in previous_right:
-                        self.assertGreater(item.x - config.DROP_ITEM_HALF_WIDTH,
-                                           previous_right[item.floor])
-                    previous_right[item.floor] = item.x + config.DROP_ITEM_HALF_WIDTH
+                        self.assertGreater(occupied_left, previous_right[item.floor])
+                    previous_right[item.floor] = occupied_right
                 original = layout(stage)
                 stage.arrows_visible = True
                 self.assertEqual(layout(stage), original)

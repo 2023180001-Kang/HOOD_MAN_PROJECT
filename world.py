@@ -7,7 +7,7 @@ from axe_collisions import axe_clash_times
 from camera import Camera
 from collision import resolve_bodies, same_floor, transit_target, world_rect
 from controls import Controls
-from drop_items import DropItem
+from drop_items import DropItem, drop_placement_extents
 from effects import DamageNumber, HitEffect, SpriteAfterimage, position_shield_impacts
 from final_boss import FinalBoss, update_knife_recovery
 from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_enemy_spacing
@@ -234,14 +234,9 @@ class World:
                                              reserve_magazines=reserves)
         area = (self.stage.drop_spawn_area if player.floor == 0 else self.stage.area_for(player))
         left, bottom, right, top = area.bounds
-        half_width, height = config.DROP_ITEM_HALF_WIDTH, config.DROP_ITEM_HEIGHT
-        if kind in config.STATIC_DROP_SPRITES:
-            width, height = config.STATIC_DROP_SPRITES[kind].display_size(grounded=True)
-            half_width = max(half_width, width / 2)
-        else:
+        half_width, height = drop_placement_extents(kind)
+        if kind not in config.STATIC_DROP_SPRITES:
             bottom += config.DROP_ITEM_SHADOW_HALF_DEPTH
-            if kind in config.THROWN_WEAPON_SPRITES:
-                height = max(height, config.THROWN_WEAPON_SPRITES[kind].rest_height)
         x, ground_y = area.project(player.x, player.ground_y, half_width)
         exit_edge = (config.STAGE_EXIT_MARGIN + config.STAGE_ARROW_WIDTH / 2
                      + config.STAGE_ARROW_SWAY_AMPLITUDE + config.DROP_ITEM_EXIT_GAP)

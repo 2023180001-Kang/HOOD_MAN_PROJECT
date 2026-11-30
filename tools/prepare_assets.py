@@ -47,6 +47,7 @@ SHEETS = {
 }
 AIRBORNE_WEAPON_ROWS = {config.WEAPON_POSE_IMAGES[kind]: row
                         for kind, row in config.WEAPON_AIRBORNE_ROWS.items()}
+CELL_SIZES = {config.ENEMY02_IMAGE: 384, config.GIANT_ENEMY_IMAGE: 1024}
 
 
 def main():
@@ -54,7 +55,7 @@ def main():
     metadata = {}
     for name, row_count in SHEETS.items():
         with Image.open(ROOT / name) as image:
-            cell_size = 384 if name == config.ENEMY02_IMAGE else 256
+            cell_size = CELL_SIZES.get(name, 256)
             expected_size = (config.PLAYER_BOSS_RIFLE_SHEET_SIZE if name == config.PLAYER_BOSS_RIFLE_IMAGE
                              else (8 * cell_size, row_count * cell_size))
             if name == config.PLAYER_BOSS_RIFLE_FIRE_IMAGE:

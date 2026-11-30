@@ -163,6 +163,7 @@ class TrainingSwordEnemy(TrainingTarget, SwordEnemy):
 
 class TrainingAxe(TrainingTarget, AxeEnemy):
     def take_damage(self, damage):
+        self.interrupt_throw_windup()
         self.abandon_axe_recovery()
         return super().take_damage(damage)
 

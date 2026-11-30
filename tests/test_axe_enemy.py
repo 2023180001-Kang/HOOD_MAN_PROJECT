@@ -14,7 +14,7 @@ from combat import STRONG_MOVES
 from drop_items import DropItem
 from enemy import Enemy
 from player import Player
-from projectiles import EnemyAxeProjectile
+from projectiles import EnemyAxeProjectile, PlayerPistolBullet
 from tests.helpers import advance, spawn_encounter, tap
 from tests.test_strong_attacks import strike
 from ui import UI
@@ -82,10 +82,16 @@ class AxeEnemyTests(unittest.TestCase):
         self.assertEqual((enemy.animation.row, enemy.facing), (7, -1))
         enemy.animation.elapsed = config.AXE_ENEMY_THROW_WARNING - config.FIXED_DT
         self.assertIsNone(enemy.take_projectile())
-        enemy.take_damage(10)
+        bullet = PlayerPistolBullet(enemy.x, enemy.ground_y, 60, 1, shooter=player)
+        world.spawn_projectile(bullet)
+        world.step(config.FIXED_DT)
+        self.assertEqual(enemy.state, "HIT")
         self.assertFalse(list(enemy.throw_warning_points(world.stage.width)))
-        self.assertIsNone(enemy.take_projectile())
+        self.assertFalse(any(isinstance(shot, EnemyAxeProjectile) for shot in world.projectiles))
         self.assertTrue(enemy.armed)
+        self.advance_until(world, lambda: enemy.state == "IDLE")
+        world.step(config.FIXED_DT)
+        self.assertFalse(enemy.preparing_throw)
 
     def test_closing_in_before_release_cancels_the_warning_and_resumes_swings(self):
         for side in (-1, 1):

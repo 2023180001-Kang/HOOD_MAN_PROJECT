@@ -361,6 +361,20 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 0.25)
         self.assertEqual((target.hp, target.last_hit_damage, target.state), (1, 17.5, "HIT"))
 
+    def test_hitting_practice_axe_during_windup_cancels_the_throw(self):
+        self.press("spawn_3")
+        self.press("training_target")
+        enemy = self.world.stage.target
+        advance(self.world, 0.55)
+        self.world.player.x = enemy.x - 350
+        advance(self.world, 0.8)
+        self.assertTrue(enemy.preparing_throw)
+        enemy.take_strong_hit(STRONG_MOVES["combat_q"], 1)
+        advance(self.world, 2)
+        self.assertTrue(enemy.armed)
+        self.assertFalse(self.world.projectiles)
+        self.assertEqual(enemy.state, "IDLE")
+
     def test_practice_axe_throws_after_retreat_and_shows_unarmed_damage_until_recovery(self):
         self.press("spawn_3")
         self.press("training_target")

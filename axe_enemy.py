@@ -126,7 +126,13 @@ class AxeEnemy(Enemy):
             self.recovery_target = None
             self.navigation_target = None
 
+    def interrupt_throw_windup(self):
+        if self.preparing_throw:
+            self.has_swung = False
+            self.attack_kind = "swing"
+
     def take_damage(self, damage):
+        self.interrupt_throw_windup()
         if not super().take_damage(damage):
             return False
         self.abandon_axe_recovery()

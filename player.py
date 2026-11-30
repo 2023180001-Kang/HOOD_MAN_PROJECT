@@ -303,7 +303,7 @@ class Player:
             rifle = config.PLAYER_RIFLES[self.weapon]
             if self.weapon == "boss_rifle":
                 forward, height = rifle.muzzle_offsets[self.firearm_gait][self.animation.frame]
-                forward -= config.BOSS_RIFLE_RECOIL_STEPS[-1]
+                forward -= config.BOSS_RIFLE_RECOIL_STEPS[-1] + config.BOSS_RIFLE_BODY_RECOIL_STEPS[-1]
                 scale = config.BOSS_RIFLE_SCALE
             else:
                 flash = self.rifle_ammo % 2

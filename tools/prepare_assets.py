@@ -82,6 +82,9 @@ def main():
                                  right - left, bottom - top],
                         "offset_x": columns[col] + (left + right) / 2 - (col + 0.5) * image.width / 8,
                     }
+                    if name == config.PLAYER_BOSS_RIFLE_FIRE_IMAGE:
+                        steps = config.BOSS_RIFLE_BODY_RECOIL_STEPS
+                        frame["offset_x"] -= steps[row % len(steps)]
                     if ((name in (config.ENEMY02_IMAGE, config.SWORD_ENEMY_IMAGE) and row == 4)
                             or row + 1 == AIRBORNE_WEAPON_ROWS.get(name)):
                         # The leap controller supplies the lift. Only pixels

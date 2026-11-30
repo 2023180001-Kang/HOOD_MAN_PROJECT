@@ -71,6 +71,7 @@ SHAKE_DURATION = 0.2
 SHAKE_STRENGTH = 8.0
 BOSS_RIFLE_RECOIL_DURATION = 0.08
 BOSS_RIFLE_RECOIL_STEPS = (0, 2, 4, 6)  # Source pixels, from settled to full recoil.
+BOSS_RIFLE_BODY_RECOIL_STEPS = tuple(shift / 2 for shift in BOSS_RIFLE_RECOIL_STEPS)
 PLAYER_HIT_SHAKE_STRENGTH = 16.0
 WEAPON_DIVE_SHAKE_STRENGTH = 16.0  # Successful double-jump D landing hits only.
 CAMERA_PLAYER_HEIGHT = 192.0  # Covers every current player/weapon/attack sprite.

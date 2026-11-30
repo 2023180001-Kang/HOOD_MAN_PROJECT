@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import Mock, call, patch
 
@@ -121,7 +122,7 @@ class BossRifleTests(unittest.TestCase):
                     advance(world, 0.2)
                     self.assertEqual((player.state, player.firearm_ammo), ("IDLE", 20))
 
-    def test_each_round_recoils_and_recovers_while_the_idle_body_and_camera_stay_still(self):
+    def test_each_round_recoils_and_recovers_without_moving_the_player_anchor_or_camera(self):
         for facing in (-1, 1):
             with self.subTest(facing=facing):
                 world = self.loot_rifle(rounds=2)
@@ -133,13 +134,19 @@ class BossRifleTests(unittest.TestCase):
                 world.controls.press("combat_a")
                 for rounds_left in (1, 0):
                     rows = []
-                    for _ in range(12):
+                    for tick in range(12):
                         world.step(config.FIXED_DT)
                         self.assertEqual(player.firearm_ammo, rounds_left)
                         self.assertEqual((player.x, player.y, player.animation.frame), body)
                         self.assertEqual((camera.render_x, camera.render_y), view)
                         self.assertEqual(player.sprite_image, config.PLAYER_BOSS_RIFLE_FIRE_IMAGE)
                         rows.append(player.sprite_row)
+                        if tick == 0:
+                            bullet = world.projectiles[-1]
+                            forward, up = config.PLAYER_RIFLES["boss_rifle"].muzzle_offsets["IDLE"][body[2]]
+                            self.assertAlmostEqual((bullet.x - player.x) * facing - bullet.half_width,
+                                                   (forward - 6 - 3) * config.BOSS_RIFLE_SCALE)
+                            self.assertAlmostEqual(bullet.height, up * config.BOSS_RIFLE_SCALE)
                     self.assertEqual(set(rows), {1, 2, 3, 4})
                     self.assertEqual(rows, sorted(rows, reverse=True))
                 advance(world, 0.2)
@@ -188,11 +195,13 @@ class BossRifleTests(unittest.TestCase):
                 gaits.add(a.state)
         self.assertEqual(gaits, {"WALK", "RUN", "JUMP"})
 
-    def test_recoil_frames_change_only_the_rifle_region_of_each_body_pose(self):
+    def test_recoil_shifts_each_pose_only_horizontally_and_animates_the_rifle(self):
         from PIL import Image, ImageChops
 
         steps = config.BOSS_RIFLE_RECOIL_STEPS
         height = config.BOSS_RIFLE_FIRE_CELL_HEIGHT
+        with (config.ROOT / "assets/frames.json").open(encoding="utf-8") as stream:
+            frames = json.load(stream)
         with (Image.open(config.ROOT / config.PLAYER_BOSS_RIFLE_IMAGE) as source,
               Image.open(config.ROOT / config.PLAYER_BOSS_RIFLE_FIRE_IMAGE) as atlas):
             for gait, offsets in config.PLAYER_RIFLES["boss_rifle"].muzzle_offsets.items():
@@ -207,8 +216,14 @@ class BossRifleTests(unittest.TestCase):
                         muzzle_x, muzzle_y = round(tile.width / 2 + forward) - 1, height - up
                         muzzle_band = (muzzle_x - 15, muzzle_y - 3, tile.width, muzzle_y + 4)
                         tip = rest.crop(muzzle_band).getbbox()[2]
+                        base = frames[config.PLAYER_BOSS_RIFLE_IMAGE][row][col]
                         for phase, shift in enumerate(steps):
-                            top = (row * len(steps) + phase) * height
+                            fire_row = row * len(steps) + phase
+                            frame = frames[config.PLAYER_BOSS_RIFLE_FIRE_IMAGE][fire_row][col]
+                            self.assertEqual(frame["offset_x"] - base["offset_x"], -shift / 2)
+                            self.assertEqual(frame.get("offset_y", 0), base.get("offset_y", 0))
+                            self.assertEqual(frame["clip"][2:], base["clip"][2:])
+                            top = fire_row * height
                             pose = atlas.crop((left, top, right, top + height)).convert("RGBa")
                             changed = ImageChops.difference(rest, pose).getbbox(alpha_only=False)
                             if not shift:

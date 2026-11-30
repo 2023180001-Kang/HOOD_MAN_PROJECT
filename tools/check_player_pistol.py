@@ -186,7 +186,7 @@ def check_aim_and_ammo_pixels(game):
         game.ui.details_visible = False
         with patch.object(game.assets.font, "draw", wraps=game.assets.font.draw) as draw:
             hidden = render_image(game).convert("RGB")
-        assert any("권총 7 / 7" == call.args[2] for call in draw.call_args_list)
+        assert any("권총 7 / 7 · 예비 탄창 3개" == call.args[2] for call in draw.call_args_list)
         assert all(hidden.getpixel(point) == config.RESEARCHER_AIM_COLOR for point in red_pixels)
         game.ui.details_visible = True
     print("PASS: real red dotted horizontal aiming matches researcher color/radius/spacing "

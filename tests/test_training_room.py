@@ -183,6 +183,12 @@ class TrainingRoomTests(unittest.TestCase):
                 self.assertEqual(player.weapon, item.kind)
                 if item.kind in config.FIREARM_MAGAZINE_SIZES:
                     self.assertEqual(player.firearm_ammo, config.FIREARM_MAGAZINE_SIZES[item.kind])
+                    self.assertEqual(player.reserve_magazines + 1, config.FIREARM_MAGAZINE_COUNTS[item.kind])
+                    self.press("combat_a")
+                    self.world.controls.release("combat_a")
+                    advance(self.world, 0.5)
+                    self.press("combat_r")
+                    advance(self.world, 1)
                     self.press("combat_a")
                     self.world.controls.release("combat_a")
                     advance(self.world, 0.5)
@@ -196,6 +202,7 @@ class TrainingRoomTests(unittest.TestCase):
                 self.assertEqual(player.weapon, item.kind)
                 if item.kind in config.FIREARM_MAGAZINE_SIZES:
                     self.assertEqual(player.firearm_ammo, config.FIREARM_MAGAZINE_SIZES[item.kind] - 1)
+                    self.assertEqual(player.reserve_magazines, config.FIREARM_MAGAZINE_COUNTS[item.kind] - 2)
                 self.press("weapon_interact")
                 self.assertEqual(len(self.world.stage.drop_items), 8)
 

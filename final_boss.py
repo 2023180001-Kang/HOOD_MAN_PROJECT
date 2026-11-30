@@ -1,4 +1,4 @@
-"""Final boss with two rifle magazines, a recoverable knife and a leaping strike."""
+"""Final boss with a limited rifle supply, a recoverable knife and a leaping strike."""
 
 from itertools import cycle
 from math import hypot
@@ -37,8 +37,8 @@ class FinalBoss(Enemy02):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.ammo = config.AR_SOLDIER_MAGAZINE_SIZE
-        self.reserve_magazines = 1
+        self.ammo = config.FIREARM_MAGAZINE_SIZES["boss_rifle"]
+        self.reserve_magazines = config.FIREARM_MAGAZINE_COUNTS["boss_rifle"] - 1
         self.reload_elapsed = 0.0
         self.fire_remaining = 0.0
         self.aim_remaining = 0.0
@@ -123,7 +123,8 @@ class FinalBoss(Enemy02):
                 self.animation.elapsed = self.reload_elapsed
                 if self.animation.finished:
                     self.reserve_magazines -= 1
-                    self.ammo = config.AR_SOLDIER_MAGAZINE_SIZE
+                    self.ammo = config.FIREARM_MAGAZINE_SIZES["boss_rifle"]
+                    self.reload_elapsed = 0.0
                     self.animation.set_state("IDLE")
             return
         if (same_floor(self, player) and abs(player.x - self.x) <= config.AR_SOLDIER_SHOOT_RANGE
@@ -204,7 +205,7 @@ class FinalBoss(Enemy02):
             bullet = RifleBullet(x + facing * RifleBullet.half_width, lane, height, facing, self.floor, shooter=self)
             bullet.damage = self.damage_for("shot")
             bullet.range_limited = False  # Use the shared gravity arc after the rifle's straight range.
-            shots_fired = config.AR_SOLDIER_MAGAZINE_SIZE - self.ammo
+            shots_fired = config.FIREARM_MAGAZINE_SIZES["boss_rifle"] - self.ammo
             self.animation.elapsed = (4 + shots_fired % 4 + 1e-9) / self.animations["FIRE"][1]
             self.ammo -= 1
             self.fire_remaining += config.AR_SOLDIER_FIRE_INTERVAL

@@ -15,6 +15,7 @@ class ARSoldier(Researcher):
     image_name = config.AR_SOLDIER_IMAGE
     animations = config.AR_SOLDIER_ANIMATIONS
     magazine_size = config.AR_SOLDIER_MAGAZINE_SIZE
+    magazine_count = config.FIREARM_MAGAZINE_COUNTS["ar_rifle"]
     reload_fps = config.AR_SOLDIER_RELOAD_FPS
     shoot_range = config.AR_SOLDIER_SHOOT_RANGE
     shoot_frame = config.AR_SOLDIER_SHOOT_FRAME

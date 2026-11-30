@@ -165,6 +165,7 @@ class BossRifleTests(unittest.TestCase):
             with self.subTest(side=side):
                 world = self.loot_rifle(rounds=7, knife=False)
                 player = world.player
+                player.reserve_magazines = 1
                 player.x = player.previous_x = 1280
                 player.facing = side
                 world.controls.press("combat_a")
@@ -198,7 +199,7 @@ class BossRifleTests(unittest.TestCase):
                 player.x, player.ground_y = item.x, item.ground_y
                 tap(world.controls, "weapon_interact")
                 world.step(config.FIXED_DT)
-                self.assertEqual((player.weapon, player.firearm_ammo), ("boss_rifle", 6))
+                self.assertEqual((player.weapon, player.firearm_ammo, player.reserve_magazines), ("boss_rifle", 6, 1))
                 self.assertFalse(world.stage.drop_items or world.projectiles)
 
     def test_throw_sheet_cycles_all_eight_rotated_poses_in_each_direction(self):

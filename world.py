@@ -228,8 +228,10 @@ class World:
         player = self.player
         pistol_ammo = player.pistol_ammo if kind == "pistol" else None
         rifle_ammo = player.rifle_ammo if kind in config.PLAYER_RIFLES else None
+        reserves = player.reserve_magazines if kind in config.FIREARM_MAGAZINE_SIZES else None
         if self.training and self.stage.can_return_to_table(player, kind):
-            return self.stage.place_on_table(kind, pistol_ammo=pistol_ammo, rifle_ammo=rifle_ammo)
+            return self.stage.place_on_table(kind, pistol_ammo=pistol_ammo, rifle_ammo=rifle_ammo,
+                                             reserve_magazines=reserves)
         area = (self.stage.drop_spawn_area if player.floor == 0 else self.stage.area_for(player))
         left, bottom, right, top = area.bounds
         half_width, height = config.DROP_ITEM_HALF_WIDTH, config.DROP_ITEM_HEIGHT
@@ -248,7 +250,7 @@ class World:
                       min(right, self.stage.width - exit_edge) - half_width)
         ground_y = clamp(ground_y, bottom, max(bottom, top - height))
         item = DropItem(kind, x, ground_y, player.facing, floor=player.floor, pistol_ammo=pistol_ammo,
-                        rifle_ammo=rifle_ammo)
+                        rifle_ammo=rifle_ammo, reserve_magazines=reserves)
         item.jump_height = max(0.0, player.y + config.WEAPON_DROP_HAND_HEIGHT - item.ground_y)
         self.stage.drop_items.append(item)
         return item
@@ -264,6 +266,7 @@ class World:
                 jump_height=max(0.0, enemy.y + config.WEAPON_DROP_HAND_HEIGHT - ground_y),
                 pistol_ammo=enemy.ammo if kind == "pistol" else None,
                 rifle_ammo=enemy.ammo if kind in config.PLAYER_RIFLES else None,
+                reserve_magazines=enemy.reserve_magazines if kind in config.FIREARM_MAGAZINE_SIZES else None,
             ))
 
     def interact_weapon(self):
@@ -280,10 +283,7 @@ class World:
             if item.kind in config.FIREARM_MAGAZINE_SIZES and item.kind == player.weapon:
                 # Two guns of the same kind still have separate magazines and actions.
                 player.equip_weapon(None)
-            player.equip_weapon(item.kind)
-            if item.kind in config.FIREARM_MAGAZINE_SIZES:
-                player.firearm_ammo = (config.FIREARM_MAGAZINE_SIZES[item.kind]
-                                       if item.firearm_ammo is None else item.firearm_ammo)
+            player.equip_weapon(item.kind, ammo=item.firearm_ammo, reserve_magazines=item.reserve_magazines)
             return True
         if player.weapon is not None:
             self.drop_weapon(player.weapon)
@@ -530,6 +530,7 @@ class World:
                     item.axe_owner = bullet.shooter
                 if isinstance(bullet, BossRifleProjectile):
                     item.rifle_ammo = bullet.rifle_ammo
+                    item.reserve_magazines = bullet.reserve_magazines
                 if bullet.height > bullet.half_height:
                     # At the map edge or the end of a parried axe's flight, drop in place.
                     item.jump_height = bullet.height - item.display_height / 2

@@ -241,17 +241,20 @@ class PistolDropPickupTests(unittest.TestCase):
             world = armed_world()
             player = world.player
             player.pistol_ammo = 5 if state == "SHOOT" else 0
+            player.reserve_magazines = 1
             if state == "SHOOT":
                 player.start_pistol_shot()
             else:
                 player.start_pistol_reload()
-            item = DropItem("pistol", player.x, player.ground_y, pistol_ammo=2)
+            item = DropItem("pistol", player.x, player.ground_y, pistol_ammo=2, reserve_magazines=0)
             world.stage.drop_items = [item]
             world.interact_weapon()
             self.assertEqual((player.state, player.pistol_ammo), ("IDLE", 2))
+            self.assertEqual(player.reserve_magazines, 0)
             self.assertFalse(player.pistol_shot_pending)
             self.assertEqual(len(world.stage.drop_items), 1)
             self.assertEqual(world.stage.drop_items[0].pistol_ammo, 5 if state == "SHOOT" else 0)
+            self.assertEqual(world.stage.drop_items[0].reserve_magazines, 1)
 
     def test_held_g_never_automatically_reacquires_the_landed_pistol(self):
         world = armed_world()

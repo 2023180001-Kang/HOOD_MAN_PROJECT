@@ -29,6 +29,11 @@ PLAYER_EDITOR_X, ENEMY_EDITOR_X = 12, 646
 OPPONENT_SLOT_EDGES = (207, 303, 399, 462, 525, 588, 680, 742, 883, 958)
 
 
+def firearm_ammo_label(player):
+    return (f"{player.firearm_ammo} / {config.FIREARM_MAGAZINE_SIZES[player.weapon]}"
+            f" · 예비 탄창 {player.reserve_magazines}개")
+
+
 def firearm_controls(player):
     if player.weapon == "boss_rifle":
         return "A 유지 연사", f"S 소총 던지기 ({player.damage_for(player.moves['combat_s'])})"
@@ -272,8 +277,7 @@ class UI:
             strike = dive.name if dive.strike_during_dive else "내려찍기"
             font.draw(text_left, 555, f"이단 점프 후 D 조준 → D {strike}  {player.damage_for(dive)}", body)
         elif firearm:
-            font.draw(text_left, 555, f"R 재장전     탄약  {player.firearm_ammo} / "
-                      f"{config.FIREARM_MAGAZINE_SIZES[player.weapon]}", body)
+            font.draw(text_left, 555, f"R 재장전     탄약  {firearm_ammo_label(player)}", body)
         pico2d.draw_rectangle(panel_left, 496, 958, 534, 17, 22, 29, filled=True)
         font.draw(text_left, 515, "다음 소환", heading)
         for index, opponent in enumerate(OPPONENTS):
@@ -403,7 +407,7 @@ class UI:
             if world.player.weapon in config.FIREARM_MAGAZINE_SIZES:
                 gun = world.player.weapon
                 assets.font.draw(status_x, y + 8,
-                                 f"{config.WEAPON_NAMES[gun]} {world.player.firearm_ammo} / {config.FIREARM_MAGAZINE_SIZES[gun]}",
+                                 f"{config.WEAPON_NAMES[gun]} {firearm_ammo_label(world.player)}",
                                  (255, 224, 110))
             if world.player.alive and not world.player.invincible:
                 escape = world.player.crowd_escape

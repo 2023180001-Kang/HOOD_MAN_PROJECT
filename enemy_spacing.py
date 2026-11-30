@@ -226,7 +226,7 @@ def _approach_waypoint(enemy, goal, peers, player):
 def _prepare_ranged_approach(player, enemies):
     peers = [e for e in enemies if e.uses_ranged_spacing and e.alive and same_floor(e, player)
              and not e.falling_from_upper]
-    moving = [e for e in peers if e.state in ("IDLE", "WALK", "RUN")
+    moving = [e for e in peers if (e.ammo or e.reserve_magazines) and e.state in ("IDLE", "WALK", "RUN")
               and e.navigation_target is None and not e.knockback_started]
     if len(peers) < 2:
         for enemy in moving:

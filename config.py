@@ -332,6 +332,8 @@ PLAYER_RIFLES = {
 }
 FIREARM_MAGAZINE_SIZES = {"pistol": PLAYER_PISTOL_MAGAZINE_SIZE,
                           **dict.fromkeys(PLAYER_RIFLES, PLAYER_RIFLE_MAGAZINE_SIZE)}
+# Includes the magazine already in the gun.
+FIREARM_MAGAZINE_COUNTS = {"pistol": 4, **dict.fromkeys(PLAYER_RIFLES, 3)}
 PLAYER_PISTOL_RANGE = 480.0
 PLAYER_PISTOL_SHOOT_FRAME = 2  # First muzzle flash, zero-based column in each shooting row.
 # Barrel tip in source pixels (right of cell center, above cropped feet), by frame.
@@ -448,7 +450,7 @@ SHIELD_SOLDIER_GUARD_DAMAGE_SCALE = 0.5
 RESEARCHER_IMAGE = "hoodman_researcher_.png"  # Preserve the supplied filename.
 RESEARCHER_MAX_HP = 200
 RESEARCHER_DAMAGE = 40
-RESEARCHER_MAGAZINE_SIZE = 7
+RESEARCHER_MAGAZINE_SIZE = PLAYER_PISTOL_MAGAZINE_SIZE
 RESEARCHER_SHOOT_RANGE = 480.0
 RESEARCHER_SHOOT_FRAME = 3  # Muzzle flash in the fourth row, zero-based column.
 RESEARCHER_AIM_DURATION = 0.5  # Game-time warning, independent of attack-speed rolls.
@@ -477,7 +479,7 @@ ARCHIVED_AR_SOLDIER_IMAGES = (
 )
 AR_SOLDIER_MAX_HP = 300
 AR_SOLDIER_DAMAGE = 50
-AR_SOLDIER_MAGAZINE_SIZE = 20
+AR_SOLDIER_MAGAZINE_SIZE = PLAYER_RIFLE_MAGAZINE_SIZE
 AR_SOLDIER_RELOAD_FPS = 8.0
 AR_SOLDIER_FIRE_INTERVAL = 0.1  # Ten rounds/second on the shared gameplay clock.
 AR_SOLDIER_FIRE_FRAMES = (2, 3, 4, 5)  # Row-4 muzzle-flash/recoil loop, zero-based.

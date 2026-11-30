@@ -363,6 +363,7 @@ class BossRifleProjectile(ThrownWeaponProjectile, PlayerProjectile):
     half_width = 54 * config.SPRITE_SCALE
     half_height = config.STATIC_DROP_SPRITES[weapon_kind].display_size(grounded=True)[1] / 2
     rifle_ammo: int = field(default=0, kw_only=True)
+    reserve_magazines: int = field(default=0, kw_only=True)
 
 
 class SteelClubProjectile(ThrownWeaponProjectile, PlayerProjectile):

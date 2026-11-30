@@ -24,6 +24,7 @@ class DropItem:
     rifle_ammo: int | None = None
     axe_owner: object | None = None
     was_thrown: bool = False
+    reserve_magazines: int | None = None
 
     @property
     def firearm_ammo(self):

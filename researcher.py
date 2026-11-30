@@ -17,6 +17,7 @@ class Researcher(Enemy):
     image_name = config.RESEARCHER_IMAGE
     animations = config.RESEARCHER_ANIMATIONS
     magazine_size = config.RESEARCHER_MAGAZINE_SIZE
+    magazine_count = config.FIREARM_MAGAZINE_COUNTS["pistol"]
     reload_fps = config.RESEARCHER_RELOAD_FPS
     shoot_range = config.RESEARCHER_SHOOT_RANGE
     shoot_frame = config.RESEARCHER_SHOOT_FRAME
@@ -28,6 +29,7 @@ class Researcher(Enemy):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.ammo = self.magazine_size
+        self.reserve_magazines = self.magazine_count - 1 if self.magazine_count is not None else None
         self.aim_remaining = 0.0
 
     @property
@@ -56,6 +58,9 @@ class Researcher(Enemy):
         return muzzle_x, height, end_x, height
 
     def start_reload(self):
+        if self.reserve_magazines == 0:
+            self.stop()
+            return
         self.aim_remaining = 0.0
         self.vx = self.ground_vy = 0.0
         self.running = False
@@ -124,6 +129,8 @@ class Researcher(Enemy):
             self.animation.update(dt)
             if self.animation.elapsed + 1e-9 >= 8 / self.reload_fps:
                 self.ammo = self.magazine_size
+                if self.reserve_magazines is not None:
+                    self.reserve_magazines -= 1
                 self.animation.set_state("IDLE")
             return
         if self.state == "ATTACK":

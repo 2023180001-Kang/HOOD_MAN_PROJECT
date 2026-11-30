@@ -55,6 +55,7 @@ class Player:
         self.weapon = None
         self.pistol_ammo = config.PLAYER_PISTOL_MAGAZINE_SIZE
         self.rifle_ammo = config.PLAYER_RIFLE_MAGAZINE_SIZE
+        self.reserve_magazines = 0
         self.rifle_cooldown = 0.0
         self.rifle_trigger = False
         self.pistol_shot_pending = False
@@ -189,10 +190,16 @@ class Player:
         self.vx = self.ground_vy = 0.0
         self.animation.set_state("IDLE" if self.grounded else "JUMP")
 
-    def equip_weapon(self, weapon):
+    def equip_weapon(self, weapon, *, ammo=None, reserve_magazines=None):
         if weapon == self.weapon or (weapon is not None and weapon not in config.WEAPON_NAMES):
             return
         self.weapon = weapon
+        if weapon in config.FIREARM_MAGAZINE_SIZES:
+            self.firearm_ammo = config.FIREARM_MAGAZINE_SIZES[weapon] if ammo is None else ammo
+            self.reserve_magazines = (config.FIREARM_MAGAZINE_COUNTS[weapon] - 1
+                                      if reserve_magazines is None else reserve_magazines)
+        else:
+            self.reserve_magazines = 0
         self.firearm_facing_locked = False
         self.rifle_cooldown = 0.0
         self.pistol_reload_interrupted = False
@@ -255,7 +262,13 @@ class Player:
     def start_pistol_reload(self):
         self.start_firearm_reload()
 
+    @property
+    def can_reload_firearm(self):
+        return self.reserve_magazines > 0 and self.firearm_ammo < config.FIREARM_MAGAZINE_SIZES[self.weapon]
+
     def start_firearm_reload(self):
+        if not self.can_reload_firearm:
+            return
         if self.state in ("IDLE", "WALK", "RUN", "JUMP"):
             self.firearm_gait = self.state
         self.cancel_combat()
@@ -303,6 +316,8 @@ class Player:
                                          self.facing, self.floor)
             if isinstance(projectile, BossRifleProjectile):
                 projectile.rifle_ammo = self.rifle_ammo
+                projectile.reserve_magazines = self.reserve_magazines
+                self.reserve_magazines = 0
             return projectile
         if (self.weapon != "pistol" or self.state != "SHOOT"
                 or not self.pistol_shot_pending or self.pistol_ammo <= 0
@@ -337,11 +352,12 @@ class Player:
             return
         if self.animation.elapsed + 1e-9 < 8 / self.animation.definitions[self.state][1]:
             return
-        if self.state == "SHOOT" and self.pistol_ammo == 0:
+        if self.state == "SHOOT" and self.pistol_ammo == 0 and self.reserve_magazines:
             self.start_pistol_reload()
         else:
             if self.state == "RELOAD":
                 self.firearm_ammo = config.FIREARM_MAGAZINE_SIZES[self.weapon]
+                self.reserve_magazines -= 1
                 self.pistol_reload_interrupted = False
             self.pistol_shot_pending = False
             self.animation.set_state(self.firearm_gait)
@@ -685,8 +701,7 @@ class Player:
             combat_pressed = None
             can_reload = self.state in ("IDLE", "WALK", "RUN", "JUMP") or (
                 self.weapon in config.PLAYER_RIFLES and self.state == "SHOOT")
-            if (self.active_move is None and can_reload
-                    and self.firearm_ammo < config.FIREARM_MAGAZINE_SIZES[self.weapon]):
+            if self.active_move is None and can_reload and self.can_reload_firearm:
                 if jump_pressed:
                     self.start_jump(controls)
                 self.pistol_reload_interrupted = False
@@ -708,7 +723,7 @@ class Player:
                 combat_pressed = None  # Only movement and jumping can interrupt the reload.
             elif self.state in ("SHOOT", "RELOAD"):
                 return
-            elif self.pistol_ammo == 0:
+            elif self.pistol_ammo == 0 and self.reserve_magazines:
                 self.start_pistol_reload()
                 return
             elif combat_pressed == "combat_a":

@@ -16,6 +16,7 @@ class Sniper(Researcher):
     max_hp = config.SNIPER_MAX_HP
     base_damage = config.SNIPER_DAMAGE
     magazine_size = config.SNIPER_MAGAZINE_SIZE
+    magazine_count = None
     reload_fps = 8 / config.SNIPER_RELOAD_TIME
     projectile_type = SniperBullet
     shoot_range = 1000.0

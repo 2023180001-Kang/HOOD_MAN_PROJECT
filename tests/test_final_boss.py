@@ -54,27 +54,28 @@ class FinalBossTests(unittest.TestCase):
         boss = world.stage.target
         self.assertIsInstance(boss, FinalBoss)
         self.assertEqual((boss.animation.row, boss.hp), (6, 400))
-        advance(world, 7)
-        self.assertEqual((world.player.hp, boss.ammo, boss.reserve_magazines), (config.MAX_HP - 400, 0, 0))
+        advance(world, 11)
+        self.assertEqual((world.player.hp, boss.ammo, boss.reserve_magazines), (config.MAX_HP - 600, 0, 0))
 
-    def test_two_magazines_fire_in_locked_lanes_with_one_reload_then_melee(self):
+    def test_three_magazines_fire_in_locked_lanes_with_two_full_reloads_then_melee(self):
         for facing in (-1, 1):
             world, boss = arena(360 * facing)
             player = world.player
             world.step(config.FIXED_DT)
-            for magazine in range(2):
+            for magazine in range(3):
+                direction = facing if magazine % 2 == 0 else -facing
                 if magazine:
-                    # Let the second magazine acquire a target in the opposite direction.
-                    player.x, player.ground_y = boss.x + 360 * -facing, boss.ground_y
-                    for _ in range(121):
+                    player.x, player.ground_y = boss.x + 360 * direction, boss.ground_y
+                    for reload_ticks in range(1, 122):
+                        world.step(config.FIXED_DT)
                         if boss.state != "RELOAD":
                             break
-                        world.step(config.FIXED_DT)
-                    self.assertEqual(boss.state, "IDLE")
+                        self.assertEqual(boss.ammo, 0)
+                    self.assertAlmostEqual(reload_ticks * config.FIXED_DT, 1, delta=config.FIXED_DT + 1e-9)
+                    self.assertEqual((boss.state, boss.reserve_magazines), ("IDLE", 2 - magazine))
                     world.step(config.FIXED_DT)
                 line = boss.aim_line
                 self.assertIsNotNone(line)
-                direction = facing if magazine == 0 else -facing
                 self.assertEqual((boss.animation.row, boss.ammo, boss.facing), (6, 20, direction))
                 # Leave the depth lane and cross behind the shooter during the warning.
                 player.ground_y -= 80
@@ -99,7 +100,7 @@ class FinalBossTests(unittest.TestCase):
                         self.assertEqual(boss.ammo, 19 - round_number)
                 world.step(config.FIXED_DT)
                 self.assertEqual((boss.state, boss.animation.row),
-                                 ("RELOAD", 7) if magazine == 0 else ("IDLE", 1))
+                                 ("RELOAD", 7) if magazine < 2 else ("IDLE", 1))
             self.assertEqual((boss.reserve_magazines, player.hp), (0, config.MAX_HP))
             player.x, player.ground_y = boss.x + 85, boss.ground_y
             advance(world, 0.3)
@@ -130,10 +131,10 @@ class FinalBossTests(unittest.TestCase):
                 self.assertNotIn(bullet, world.projectiles)
                 self.assertFalse(world.stage.drop_items)
 
-    def test_hit_stun_resumes_the_single_reload_without_extra_ammo(self):
+    def test_hit_stun_resumes_the_same_reload_without_extra_ammo(self):
         world, boss = arena()
         advance(world, 3.5)
-        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("RELOAD", 0, 1))
+        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("RELOAD", 0, 2))
         reload_frame = boss.animation.frame
         boss.take_damage(10)
         self.assertEqual((boss.animation.row, boss.hp), (11, 390))
@@ -143,7 +144,7 @@ class FinalBossTests(unittest.TestCase):
                 break
         self.assertEqual((boss.state, boss.animation.frame), ("RELOAD", reload_frame))
         advance(world, 0.6)
-        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("AIM", 20, 0))
+        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("AIM", 20, 1))
         boss.take_damage(400)
         advance(world, 1)
         self.assertEqual((boss.state, boss.animation.row, boss.ammo), ("DEAD", 12, 20))
@@ -182,7 +183,7 @@ class FinalBossTests(unittest.TestCase):
             if boss.aim_line is not None:
                 break
         self.assertIsNotNone(boss.aim_line)
-        self.assertEqual((boss.facing, boss.ammo, boss.reserve_magazines), (1, ammo, 1))
+        self.assertEqual((boss.facing, boss.ammo, boss.reserve_magazines), (1, ammo, 2))
         for _ in range(119):
             world.step(config.FIXED_DT)
             self.assertEqual(boss.ammo, ammo)
@@ -194,16 +195,16 @@ class FinalBossTests(unittest.TestCase):
         player = world.player
         player.invincible = True
         advance(world, 3.5)
-        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("RELOAD", 0, 1))
+        self.assertEqual((boss.state, boss.ammo, boss.reserve_magazines), ("RELOAD", 0, 2))
         progress = boss.reload_elapsed
         player.x = boss.x + 240
         boss.take_damage(10)
         advance(world, 1.5)
         self.assertIsNone(boss.aim_line)
         self.assertTrue(boss.uses_melee_slots)
-        self.assertEqual((boss.ammo, boss.reserve_magazines, boss.reload_elapsed), (0, 1, progress))
+        self.assertEqual((boss.ammo, boss.reserve_magazines, boss.reload_elapsed), (0, 2, progress))
         player.x = boss.x + 350
-        advance(world, 5)
+        advance(world, 9)
         self.assertEqual((boss.ammo, boss.reserve_magazines), (0, 0))
         player.x = boss.x - 400
         for _ in range(360):

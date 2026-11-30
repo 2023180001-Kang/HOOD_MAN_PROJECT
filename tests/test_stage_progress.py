@@ -221,7 +221,7 @@ class StageClearHealthTests(unittest.TestCase):
                 self.assertEqual((world.stage_index, player.hp), (first + 1, 73))
                 self.clear_current_map(world)
                 self.take_arrow(world)
-                self.assertEqual(world.stage_loading_remaining, 2.0)
+                self.assertEqual(world.stage_loading_remaining, 1.0)
                 loading_image = Mock()
                 game.assets = Mock(images={config.STAGE_LOADING_IMAGE: loading_image})
                 with patch("game.pico2d.clear_canvas"):

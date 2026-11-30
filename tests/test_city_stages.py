@@ -255,13 +255,13 @@ class CityStageTests(unittest.TestCase):
         self.assertEqual(player.jump_count, 2)
         self.assertFalse(destination.arrows_visible)
 
-    def test_city_loading_waits_two_seconds_without_simulation_catchup(self):
+    def test_city_loading_waits_one_second_without_simulation_catchup(self):
         world = self.at_exit()
         world.update(config.MAX_FRAME_DT)
         self.assertTrue(world.stage_loading)
         self.assertEqual(world.accumulator, 0)
         self.assertEqual(world.elapsed, config.FIXED_DT)
-        world.update(1.75)
+        world.update(0.75)
         self.assertEqual(world.stage_loading_remaining, 0.25)
         world.update(0.249)
         self.assertEqual(world.stage_index, 1)
@@ -305,7 +305,8 @@ class CityStageTests(unittest.TestCase):
             stage.effects.append(HitEffect(500, 180, 1))
             stage.damage_numbers.append(DamageNumber(500, 250, 10))
         self.assertTrue(world.try_stage_transition())
-        world.update(1)
+        world.update(config.STAGE_LOADING_DURATION / 2)
+        self.assertTrue(world.stage_loading)
         tap(world.controls, "restart")
         world.update(1 / 60)
         self.assertFalse(world.stage_loading)

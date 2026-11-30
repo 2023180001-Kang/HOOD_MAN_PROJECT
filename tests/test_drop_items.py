@@ -276,7 +276,7 @@ class DropItemTests(unittest.TestCase):
         world.controls.press("right")
         self.assertTrue(world.try_stage_transition())
         current_clocks = [item.elapsed for item in world.stage.drop_items]
-        world.update(1.0)
+        world.update(config.STAGE_LOADING_DURATION / 2)
         self.assertTrue(world.stage_loading)
         self.assertEqual([item.elapsed for item in world.stage.drop_items], current_clocks)
 

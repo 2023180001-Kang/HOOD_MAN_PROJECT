@@ -179,7 +179,8 @@ class FactoryStageTests(unittest.TestCase):
                 stage.arrows_visible = True
                 stage.enemies.extend(stage.spawner.spawn(2, 0))
             self.assertTrue(world.try_stage_transition())
-            world.update(1)
+            world.update(config.STAGE_LOADING_DURATION / 2)
+            self.assertTrue(world.stage_loading)
             world.controls.press("restart")
             world.update(1 / 60)
             self.assertEqual((world.stage_index, world.player.hp, len(world.stages)), (0, config.MAX_HP, 12))

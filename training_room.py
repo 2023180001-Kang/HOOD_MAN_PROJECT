@@ -17,7 +17,6 @@ from physics import clamp
 from player import Player
 from projectiles import PlayerProjectile
 from researcher import Researcher
-from shield_soldier import ShieldSoldier
 from sniper import Sniper
 from stage import Stage
 from sword_enemy import SwordEnemy
@@ -179,10 +178,6 @@ class TrainingAxe(TrainingTarget, AxeEnemy):
             super()._update_ai(dt, player)
 
 
-class TrainingShield(ShieldSoldier, TrainingTarget):
-    pass
-
-
 class TrainingGunner(TrainingTarget):
     practice_reach = 200
 
@@ -241,7 +236,7 @@ OPPONENTS = (
     PracticeOpponent("도끼", AxeEnemy, TrainingAxe, (("swing", "휘두르기"), ("throw", "투척"),
                                                    ("punch", "주먹"), ("kick", "발차기"))),
     PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"), ("punch", "맨주먹"))),
-    PracticeOpponent("방패", ShieldSoldier, TrainingShield, (("basic", "방패 타격"),)),
+    HAMMER_OPPONENT,
     PracticeOpponent("AR 소총", ARSoldier, TrainingARSoldier, (("shot", "소총 사격"),)),
     PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),
     PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss,

@@ -8,6 +8,7 @@ import config
 from combat import AXE_THROW, MOVES, STRONG_MOVES
 from enemy import Enemy
 from projectiles import PlayerPistolBullet, SteelClubProjectile
+from shield_soldier import ShieldSoldier
 from sword_enemy import SwordEnemy
 from tests.helpers import advance, tap
 from tests.test_main_menu import mouse_event, process_menu_events
@@ -61,7 +62,7 @@ class TrainingRoomTests(unittest.TestCase):
             self.click_control(264, 28)
         self.assertEqual((self.world.player.damage_for(straight), self.world.player.damage_for(jab)), (1, 10))
 
-    def test_weapon_shots_throws_and_guarded_strong_hits_use_their_own_edits(self):
+    def test_weapon_shots_throws_and_strong_hits_use_their_own_edits(self):
         player = self.world.player
         player.equip_weapon("pistol")
         self.click_control(340, 28)
@@ -79,14 +80,13 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual(player.take_projectile().damage, AXE_THROW.damage - 1)
         self.assertEqual(player.damage_for(MOVES["combat_s"]), MOVES["combat_s"].damage)
         player.cancel_combat()
-        self.press("spawn_5")
         self.press("training_target")
         for _ in range(4):  # Unarmed A/S/D/F precede Q.
             self.click_control(173, 28)
         self.click_control(340, 28)
         self.press("combat_q")
         advance(self.world, 0.24)
-        self.assertEqual(self.world.stage.target.last_hit_damage, 18)
+        self.assertEqual(self.world.stage.target.last_hit_damage, 36)
         self.assertEqual(STRONG_MOVES["combat_q"].damage, 35)
 
     def test_applied_enemy_attack_survives_resummon_and_campaign_retry(self):
@@ -280,14 +280,16 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual((target.x, target.y, target.state), (*position, "IDLE"))
         self.assertEqual(player.hp, config.MAX_HP)
 
-    def test_number_then_plus_summons_the_matching_enemy_and_it_attacks_only_nearby(self):
-        cases = (
-            (config.ENEMY_IMAGE, 20, 200, 5), (config.ENEMY02_IMAGE, 30, 200, 6),
-            (config.AXE_ENEMY_IMAGE, 40, 400, 5), (config.RESEARCHER_IMAGE, 40, 200, 6),
-            (config.SHIELD_SOLDIER_IMAGE, 40, 400, 6), (config.AR_SOLDIER_IMAGE, 50, 300, 5),
-            (config.SWORD_ENEMY_IMAGE, 30, 200, 6),
-        )
-        for number, (image, damage, hp, hit_row) in enumerate(cases, 1):
+    def test_number_then_plus_summons_each_stationary_opponent_and_it_attacks_only_nearby(self):
+        cases = {
+            1: (config.ENEMY_IMAGE, 20, 200, 5),
+            2: (config.ENEMY02_IMAGE, 30, 200, 6),
+            3: (config.AXE_ENEMY_IMAGE, 40, 400, 5),
+            4: (config.RESEARCHER_IMAGE, 40, 200, 6),
+            6: (config.AR_SOLDIER_IMAGE, 50, 300, 5),
+            7: (config.SWORD_ENEMY_IMAGE, 30, 200, 6),
+        }
+        for number, (image, damage, hp, hit_row) in cases.items():
             with self.subTest(number=number):
                 self.press("restart")
                 player = self.world.player
@@ -349,17 +351,17 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 0.6)
         self.assertEqual((player.hp, enemy.damage_for("shot")), (player.max_hp - 40 - 16, 40))
 
-    def test_practice_shield_guards_a_strong_attack_and_keeps_its_training_hp_floor(self):
+    def test_fifth_opponent_is_a_hammer_fighter_and_survives_a_strong_hit_in_training(self):
         self.press("spawn_5")
         self.press("training_target")
         target = self.world.stage.target
+        self.assertEqual((target.sprite_image, target.hp, target.max_hp), (config.HAMMER_ENEMY_IMAGE, 300, 300))
         target.hp = 2
         player = self.world.player
         player.x, player.ground_y, player.facing = target.x - 80, target.ground_y, 1
         self.press("combat_q")
-        self.assertTrue(target.guarding)
         advance(self.world, 0.25)
-        self.assertEqual((target.hp, target.last_hit_damage, target.state), (1, 17.5, "HIT"))
+        self.assertEqual((target.hp, target.last_hit_damage, target.state), (1, 35, "HIT"))
 
     def test_hitting_practice_axe_during_windup_cancels_the_throw(self):
         self.press("spawn_3")
@@ -556,7 +558,7 @@ class TrainingRoomTests(unittest.TestCase):
     def test_applied_enemy_hp_follows_each_type_through_campaign_spawns_and_restart(self):
         plus = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 410)
         apply = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 368)
-        expected = {}
+        expected = {ShieldSoldier: (ShieldSoldier.max_hp, ShieldSoldier.max_hp)}
         for number in range(1, len(OPPONENTS) + 1):
             self.press(f"spawn_{number}")
             self.press("training_target")
@@ -570,8 +572,7 @@ class TrainingRoomTests(unittest.TestCase):
         self.press("hammer_spawn")
         self.press("spawn_1")
         hammer = self.world.stage.target
-        process_menu_events(self.game, plus, apply, menu_screen=False)
-        expected[hammer.opponent.enemy_type] = (310, 310)
+        self.assertEqual((hammer.hp, hammer.max_hp), expected[hammer.opponent.enemy_type])
 
         self.launch("game_start")
         self.assertEqual((self.world.player.hp, self.world.player.max_hp), (800, 800))

@@ -136,7 +136,10 @@ class Staircase:
                 actor.animation.set_state("WALK")
             return
         before = self.occupants[actor]
-        travel = max(0.0, dt) * config.STAIR_SPEED
+        speed = config.STAIR_SPEED
+        if actor.stair_following and not actor.can_run:
+            speed = config.ENEMY_SPEED
+        travel = max(0.0, dt) * speed
         travel_direction = 1 if direction is None else direction * (1 if actor.floor == 0 else -1)
         if direction is None:
             progress = max(before, min(self.length, before + travel, limit))

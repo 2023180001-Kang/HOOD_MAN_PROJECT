@@ -6,6 +6,7 @@ from enemy import Enemy
 
 class GiantEnemy(Enemy):
     image_name = config.GIANT_ENEMY_IMAGE
+    can_run = False
     max_hp = 500
     base_damage = 80
     death_drop_kind = None

@@ -221,7 +221,7 @@ class TrainingHammer(TrainingTarget, HammerEnemy):
 
 
 class TrainingGiant(TrainingTarget, GiantEnemy):
-    pass
+    _update_ai = GiantEnemy._update_ai
 
 
 HAMMER_OPPONENT = PracticeOpponent("망치", HammerEnemy, TrainingHammer,

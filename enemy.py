@@ -16,6 +16,7 @@ class Enemy:
     attack_kind = "basic"
     base_damage = config.ENEMY_DAMAGE
     death_drop_kind = "steel_club"
+    can_run = True
     stair_following = True
     uses_melee_slots = True
     uses_ranged_spacing = False
@@ -51,7 +52,9 @@ class Enemy:
         self.cooldown = 0.0
         self.has_hit = False
         self.knockback_started = False
-        self.run_speed = config.ENEMY_RUN_SPEEDS[0] if run_speed is None else run_speed
+        if run_speed is None:
+            run_speed = config.ENEMY_RUN_SPEEDS[0]
+        self.run_speed = run_speed if self.can_run else config.ENEMY_SPEED
         self.running = False
         self.hp = self.max_hp
         self.damage_overrides = {}
@@ -408,7 +411,7 @@ class Enemy:
             dx, dy = self.navigation_target[0] - self.x, self.navigation_target[1] - self.ground_y
             distance = hypot(dx, dy)
             # Stair/queue waypoints are transit targets, not melee targets.
-            # Keep running up to entry; only stop once the waiting slot is reached.
+            # Keep moving up to entry; only stop once the waiting slot is reached.
             # Droppers must actually reach the edge, not stop just short of it.
             tolerance = 1e-9 if self.descent_route == "DROP" else config.ENEMY_SPACING_TOLERANCE
             moving = distance > tolerance
@@ -421,8 +424,9 @@ class Enemy:
                 self.ground_y += dy / distance * travel
                 if dx:
                     self.facing = 1 if dx > 0 else -1
-            self.running = moving
-            self.animation.set_state("RUN" if moving else "IDLE")
+            self.running = moving and self.can_run
+            moving_state = "RUN" if self.can_run else "WALK"
+            self.animation.set_state(moving_state if moving else "IDLE")
             self.animation.update(dt)
             return
         if not same_floor(self, player):
@@ -437,7 +441,7 @@ class Enemy:
             self.facing = 1 if distance > 0 else -1
         # Separate entry/exit thresholds prevent rapid WALK/RUN flickering.
         if gap >= config.ENEMY_RUN_START_DISTANCE:
-            self.running = True
+            self.running = self.can_run
         elif gap <= config.ENEMY_RUN_STOP_DISTANCE:
             self.running = False
         self.vx = 0.0

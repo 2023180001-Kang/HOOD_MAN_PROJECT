@@ -6,11 +6,36 @@ import config
 from combat import STRONG_MOVES
 from giant_enemy import GiantEnemy
 from player import Player
+from tests.helpers import ManualSpawnWorld
 from tests.test_main_menu import process_menu_events
 from tests.test_menu_return import key_event, scene
 
 
 class GiantEnemyTests(unittest.TestCase):
+    def test_giant_keeps_walking_when_player_sprints_away(self):
+        for training in (False, True):
+            with self.subTest(training=training):
+                world = ManualSpawnWorld()
+                world.training = training
+                world.reset()
+                world.controls.press("giant_spawn")
+                world.controls.press("spawn_1")
+                world.step(config.FIXED_DT)
+                giant, = world.enemies
+                player = world.player
+                start_x = giant.x = player.x - 260
+                giant.ground_y = player.ground_y
+                world.controls.press("right")
+                world.controls.press("left_shift")
+                for _ in range(60):
+                    world.step(config.FIXED_DT)
+                    self.assertEqual(giant.state, "WALK")
+                    self.assertFalse(giant.running)
+                    self.assertAlmostEqual(giant.vx, config.ENEMY_SPEED)
+                self.assertEqual(player.state, "RUN")
+                self.assertGreater(player.x - giant.x, config.ENEMY_RUN_START_DISTANCE)
+                self.assertAlmostEqual(giant.x - start_x, 60 * config.FIXED_DT * config.ENEMY_SPEED)
+
     def test_j_then_number_spawns_the_requested_count_on_every_map(self):
         game = scene()
         for index in range(len(game.world.stages)):

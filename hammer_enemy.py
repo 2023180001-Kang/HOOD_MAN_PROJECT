@@ -16,11 +16,13 @@ class HammerEnemy(Enemy):
     image_name = config.HAMMER_ENEMY_IMAGE
     max_hp = 300
     death_drop_kind = None
-    attacks = {"swing": (4, 50), "dash": (6, 60)}
+    attacks = {"swing": (4, 50), "dash": (5, 60)}
     animations = {
         **config.ENEMY_ANIMATIONS,
         "DASH_READY": (6, 0.0, True),  # Hold the first pose throughout the warning.
-        "DASH": (6, 8 / DASH_DURATION, False),
+        "DASH": (attacks["dash"][0], 8 / DASH_DURATION, False),
+        "HIT": (6, 12.0, False),
+        "KNOCKBACK": (6, 12.0, False),
         "DYING": (7, 10.0, False),
         "DEAD": (7, 10.0, False),
         "CAR_HIT": (7, config.CAR_HIT_FPS, False),

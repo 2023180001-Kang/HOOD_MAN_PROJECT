@@ -110,12 +110,13 @@ class World:
     def _spawn_encounter_wave(self):
         total = config.STAGE_ENCOUNTER_SIZE
         image = self.stage.image_name
-        primary = FinalBoss if image in config.BOSS_STAGE_IMAGES else enemy_type_for_stage(self.stage_index)
-        partner = None
         if image in config.CITY_STAGE_IMAGES:
-            partner = SwordEnemy
-        elif image == config.BOSS_STAGE_IMAGES[-1]:
-            partner = Sniper
+            primary = SwordEnemy
+        elif image in config.BOSS_STAGE_IMAGES:
+            primary = FinalBoss
+        else:
+            primary = enemy_type_for_stage(self.stage_index)
+        partner = Sniper if image == config.BOSS_STAGE_IMAGES[-1] else None
         partner_count = total // 2 if partner is not None else 0
         self.spawn_enemies(total - partner_count, primary, encounter=True)
         if partner_count:

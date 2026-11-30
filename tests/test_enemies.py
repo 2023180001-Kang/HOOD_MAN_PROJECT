@@ -5,7 +5,6 @@ import config
 from collision import bodies_overlap, resolve_bodies
 from combat import MOVES
 from enemy import Enemy
-from enemy02 import Enemy02
 from final_boss import FinalBoss
 from shield_soldier import ShieldSoldier
 from sniper import Sniper
@@ -44,7 +43,7 @@ class EnemyTests(unittest.TestCase):
             wave = list(world.enemies)
             expected = [world.spawner.enemy_type] * 4
             if index in (2, 3):
-                expected = [Enemy02, Enemy02, SwordEnemy, SwordEnemy]
+                expected = [SwordEnemy] * 4
             elif index == 10:
                 expected = [FinalBoss] * 4
             elif index == 11:
@@ -65,7 +64,7 @@ class EnemyTests(unittest.TestCase):
         world = World(rng=random.Random(42))
         expected_by_stage = {
             **dict.fromkeys((0, 1), [Enemy] * 4),
-            **dict.fromkeys((2, 3), [Enemy02, Enemy02, SwordEnemy, SwordEnemy]),
+            **dict.fromkeys((2, 3), [SwordEnemy] * 4),
             **dict.fromkeys((8, 9), [ShieldSoldier] * 4),
         }
         for index, expected in expected_by_stage.items():
@@ -390,8 +389,7 @@ class EnemyTests(unittest.TestCase):
         advance(world, 1 - 2 * config.FIXED_DT, fps=120)
         self.assertEqual((world.stage_index, len(world.enemies)), (2, 13))
         self.assertTrue(all(type(enemy) is Enemy for enemy in world.enemies[:9]))
-        self.assertCountEqual([type(enemy) for enemy in world.enemies[9:]],
-                              [Enemy02, Enemy02, SwordEnemy, SwordEnemy])
+        self.assertEqual([type(enemy) for enemy in world.enemies[9:]], [SwordEnemy] * 4)
 
     def test_distant_enemies_keep_independent_ai_before_melee_spacing(self):
         world = World()

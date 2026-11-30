@@ -69,8 +69,8 @@ ENEMY_ATTACK_SEPARATION_SLOP = 8.0
 ENEMY_SEPARATION_RATE = 10.0
 SHAKE_DURATION = 0.2
 SHAKE_STRENGTH = 8.0
-BOSS_RIFLE_RECOIL_DISTANCE = 12.0
 BOSS_RIFLE_RECOIL_DURATION = 0.08
+BOSS_RIFLE_RECOIL_STEPS = (0, 2, 4, 6)  # Source pixels, from settled to full recoil.
 PLAYER_HIT_SHAKE_STRENGTH = 16.0
 WEAPON_DIVE_SHAKE_STRENGTH = 16.0  # Successful double-jump D landing hits only.
 CAMERA_PLAYER_HEIGHT = 192.0  # Covers every current player/weapon/attack sprite.
@@ -235,6 +235,9 @@ PLAYER_PISTOL_IMAGE = "HoodMan_Pistol_MovingReload_2048x3072.png"
 PLAYER_RIFLE_IMAGE = "HoodMan_AR_2048x3072.png"
 PLAYER_BOSS_RIFLE_IMAGE = "HoodMan_Rifle_8x14.png"
 PLAYER_BOSS_RIFLE_SHEET_SIZE = (1365, 2389)
+PLAYER_BOSS_RIFLE_FIRE_IMAGE = "assets/boss_rifle_fire.png"
+BOSS_RIFLE_FIRE_CELL_HEIGHT = 160
+BOSS_RIFLE_SCALE = SPRITE_SCALE * 2048 / PLAYER_BOSS_RIFLE_SHEET_SIZE[0]
 PLAYER_STEEL_CLUB_IMAGE = "HoodMan_SteelClub_newChanged_version_8x8.png"
 PLAYER_SWORD_IMAGE = "HoodMan_Sword_Spin_Walk_Run_8x10_2048x2560.png"
 SWORD_PARRY_FPS = 24.0
@@ -321,15 +324,18 @@ PLAYER_RIFLE_FLASH_OFFSETS = {
 
 class RifleFire(NamedTuple):
     damage: int
-    flash_frames: tuple[int, int]
-    muzzle_offsets: dict[str, tuple[tuple[int, int], tuple[int, int]]]
+    flash_frames: tuple[int, ...]
+    muzzle_offsets: dict[str, tuple[tuple[int, int], ...]]
 
 
 PLAYER_RIFLES = {
     "ar_rifle": RifleFire(PLAYER_RIFLE_DAMAGE, (1, 4), PLAYER_RIFLE_FLASH_OFFSETS),
-    "boss_rifle": RifleFire(40, (1, 5), {
-        "SHOOT": ((77, 120), (73, 136)), "WALK_SHOOT": ((73, 134), (71, 136)),
-        "RUN_SHOOT": ((71, 132), (70, 140)), "JUMP_SHOOT": ((71, 125), (66, 128)),
+    # Native muzzle positions from the feet in each locomotion frame, before recoil.
+    "boss_rifle": RifleFire(40, (), {
+        "IDLE": ((57, 73), (56, 68), (56, 64), (56, 72), (55, 79), (56, 81), (55, 74), (56, 73)),
+        "WALK": ((55, 72), (56, 70), (55, 69), (53, 70), (53, 73), (54, 75), (55, 71), (54, 72)),
+        "RUN":  ((53, 65), (54, 63), (55, 64), (56, 68), (52, 70), (54, 69), (53, 60), (50, 63)),
+        "JUMP": ((54, 42), (54, 61), (52, 64), (51, 72), (50, 74), (52, 70), (52, 53), (52, 51)),
     }),
 }
 FIREARM_MAGAZINE_SIZES = {"pistol": PLAYER_PISTOL_MAGAZINE_SIZE,
@@ -383,7 +389,8 @@ AIR_KICK_MAX_COUNT = 2
 SPRITE_IMAGE_SCALES = {
     **dict.fromkeys(WEAPON_POSE_IMAGES.values(), WEAPON_POSE_SCALE),
     # The resized eight-column rifle sheet uses the same in-game proportions as 256px cells.
-    PLAYER_BOSS_RIFLE_IMAGE: SPRITE_SCALE * 2048 / PLAYER_BOSS_RIFLE_SHEET_SIZE[0],
+    PLAYER_BOSS_RIFLE_IMAGE: BOSS_RIFLE_SCALE,
+    PLAYER_BOSS_RIFLE_FIRE_IMAGE: BOSS_RIFLE_SCALE,
     STRONG_ATTACK_IMAGE: 1.0,
     STRONG_HIT_IMAGE: 1.0,
 }
@@ -762,7 +769,7 @@ PLAYER_RIFLE_ANIMATIONS = {
 }
 PLAYER_BOSS_RIFLE_ANIMATIONS = {
     **PLAYER_RIFLE_ANIMATIONS,
-    "WALK_SHOOT": (6, 30.0, False), "RUN_SHOOT": (7, 30.0, False), "JUMP_SHOOT": (8, 30.0, False),
+    "SHOOT": PLAYER_ANIMATIONS["IDLE"],  # Firing follows the player's current gait.
     "RELOAD": (10, 8.0, False), "WALK_RELOAD": (13, 8.0, False), "RUN_RELOAD": (14, 8.0, False),
 }
 EQUIPPED_ANIMATIONS = {"steel_club": ARMED_PLAYER_POSES, "axe": ARMED_PLAYER_POSES,

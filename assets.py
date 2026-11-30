@@ -38,7 +38,7 @@ class Assets:
                          *(image for _, image in config.MAIN_MENU_BUTTONS),
                          config.BAG_UI_IMAGE, config.BAG_BUTTON_IMAGE, *item_images,
                          config.PLAYER_IMAGE, *config.PLAYER_EQUIPPED_SHEETS.values(), config.COMBAT_IMAGE,
-                         config.BOSS_RIFLE_THROW_IMAGE,
+                         config.BOSS_RIFLE_THROW_IMAGE, config.PLAYER_BOSS_RIFLE_FIRE_IMAGE,
                          *(name for name, _, _ in config.CLIPPED_THROW_SPRITES.values()),
                          *(sprite.image for sprite in config.THROWN_WEAPON_SPRITES.values()),
                          config.STRONG_ATTACK_IMAGE, config.STRONG_HIT_IMAGE,

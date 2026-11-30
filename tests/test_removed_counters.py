@@ -155,8 +155,8 @@ class RemovedCounterTests(unittest.TestCase):
                    for name in (path, (config.ROOT / path).name)}
         self.assertFalse(retired & assets.images.keys())
         self.assertFalse(retired & assets.frames.keys())
-        self.assertEqual(len(assets.frames), 27)
-        self.assertEqual(sum(len(row) for rows in assets.frames.values() for row in rows), 1528)
+        self.assertEqual(len(assets.frames), 28)
+        self.assertEqual(sum(len(row) for rows in assets.frames.values() for row in rows), 1656)
 
     def test_hud_has_no_counter_keys_techniques_hold_or_followup_help_on_any_stage(self):
         game = scene()

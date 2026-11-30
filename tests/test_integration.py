@@ -94,6 +94,7 @@ class IntegrationTests(unittest.TestCase):
             metadata = json.load(file)
         row_counts = {config.PLAYER_IMAGE: 6, config.PLAYER_PISTOL_IMAGE: 12, config.PLAYER_STEEL_CLUB_IMAGE: 8,
                       config.PLAYER_AXE_IMAGE: 8, config.PLAYER_RIFLE_IMAGE: 12, config.PLAYER_BOSS_RIFLE_IMAGE: 14,
+                      config.PLAYER_BOSS_RIFLE_FIRE_IMAGE: 16,
                       config.PLAYER_SWORD_IMAGE: 10, config.PLAYER_SHIELD_IMAGE: 10, config.ENEMY_IMAGE: 6, config.ENEMY02_IMAGE: 7,
                       config.AXE_ENEMY_IMAGE: 7, config.AXE_ENEMY_UNARMED_IMAGE: 7,
                       config.SHIELD_SOLDIER_IMAGE: 7, config.SWORD_ENEMY_IMAGE: 7,

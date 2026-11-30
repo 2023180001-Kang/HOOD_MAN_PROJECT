@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import config
+from tools.prepare_boss_rifle_fire import prepare as prepare_boss_rifle_fire
 
 
 SHEETS = {
@@ -18,6 +19,7 @@ SHEETS = {
     config.PLAYER_PISTOL_IMAGE: 12,
     config.PLAYER_RIFLE_IMAGE: 12,
     config.PLAYER_BOSS_RIFLE_IMAGE: 14,
+    config.PLAYER_BOSS_RIFLE_FIRE_IMAGE: 4 * len(config.BOSS_RIFLE_RECOIL_STEPS),
     config.PLAYER_STEEL_CLUB_IMAGE: 8,
     config.PLAYER_SWORD_IMAGE: 10,
     config.PLAYER_SHIELD_IMAGE: 10,
@@ -46,12 +48,15 @@ AIRBORNE_WEAPON_ROWS = {config.WEAPON_POSE_IMAGES[kind]: row
 
 
 def main():
+    prepare_boss_rifle_fire()
     metadata = {}
     for name, row_count in SHEETS.items():
         with Image.open(ROOT / name) as image:
             cell_size = 384 if name == config.ENEMY02_IMAGE else 256
             expected_size = (config.PLAYER_BOSS_RIFLE_SHEET_SIZE if name == config.PLAYER_BOSS_RIFLE_IMAGE
                              else (8 * cell_size, row_count * cell_size))
+            if name == config.PLAYER_BOSS_RIFLE_FIRE_IMAGE:
+                expected_size = config.PLAYER_BOSS_RIFLE_SHEET_SIZE[0], row_count * config.BOSS_RIFLE_FIRE_CELL_HEIGHT
             if image.size != expected_size:
                 raise ValueError(f"Unexpected sprite grid: {name} {image.size}")
             # Round each grid edge separately so a resized sheet keeps its full last cell.
@@ -67,6 +72,11 @@ def main():
                 ground_anchor = (bounds[0][3] if name == config.SWORD_ENEMY_IMAGE
                                  else max(box[3] for box in bounds))
                 for col, (left, top, right, bottom) in enumerate(bounds):
+                    # Use the same horizontal sampling grid for the body throughout
+                    # recoil, even when the muzzle flash widens the visible pixels.
+                    if (name == config.PLAYER_BOSS_RIFLE_FIRE_IMAGE
+                            or (name == config.PLAYER_BOSS_RIFLE_IMAGE and row < 4)):
+                        left, right = 0, columns[col + 1] - columns[col]
                     frame = {
                         "clip": [columns[col] + left, image.height - row_top - bottom,
                                  right - left, bottom - top],

@@ -40,6 +40,7 @@ class ResearcherBullet:
     world_width = config.WORLD_WIDTH
     hit_targets = None  # Piercing projectiles remember targets for their entire flight.
     deflectable = True
+    shakes_camera_on_impact = True
     staggers_player = False
     ricochet_peak_time = 0.04
     ricochet_shrink_time = 0.12

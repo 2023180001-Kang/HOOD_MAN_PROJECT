@@ -1,7 +1,7 @@
 """Player state, movement and animation; graphics stay in the renderer."""
 
 from dataclasses import replace
-from math import hypot
+from math import ceil, hypot
 
 import config
 from animation import Animation
@@ -155,6 +155,8 @@ class Player:
             return config.PLAYER_CAR_HIT_IMAGE
         if self.active_move is not None:
             return self.active_move.image_name
+        if self.weapon == "boss_rifle" and self.state == "SHOOT":
+            return config.PLAYER_BOSS_RIFLE_FIRE_IMAGE
         if self.weapon in config.PLAYER_EQUIPPED_SHEETS:
             return config.PLAYER_EQUIPPED_SHEETS[self.weapon]
         if self.state in config.WEAPON_POSE_ROWS.get(self.weapon, {}):
@@ -167,6 +169,11 @@ class Player:
             return self.active_move.row
         if self.state == "SWORD_PARRY":
             return config.SWORD_PARRY_MOVING_ROWS.get(self.sword_parry_gait, self.animation.row)
+        if self.weapon == "boss_rifle" and self.state == "SHOOT":
+            steps = len(config.BOSS_RIFLE_RECOIL_STEPS)
+            since_shot = config.PLAYER_RIFLE_FIRE_INTERVAL - self.rifle_cooldown
+            phase = max(0, ceil((1 - since_shot / config.BOSS_RIFLE_RECOIL_DURATION) * (steps - 1)))
+            return (self.animation.row - 1) * steps + phase + 1
         if self.state in ("SHOOT", "RELOAD"):
             pose = self._firearm_pose_for_frame(self.animation.frame)
             return self.animation.definitions[pose][0]
@@ -221,8 +228,6 @@ class Player:
             self.animation.set_state("IDLE" if self.grounded else "JUMP")
 
     def _firearm_pose_for_frame(self, frame):
-        if self.weapon == "boss_rifle" and self.state == "SHOOT" and self.firearm_gait == "JUMP":
-            return "JUMP_SHOOT"
         if self.state in ("SHOOT", "RELOAD") and self.firearm_gait in ("WALK", "RUN"):
             # The moving shots flash again in column seven. Use the matching
             # non-firing stride there because one A press fires one round.
@@ -295,18 +300,23 @@ class Player:
         if self.weapon in config.PLAYER_RIFLES and self.state == "SHOOT":
             if not self.rifle_trigger or self.rifle_cooldown > 1e-9 or self.rifle_ammo == 0:
                 return None
-            # Alternate the sheet's two flash poses on successive rounds.
-            flash = self.rifle_ammo % 2
             rifle = config.PLAYER_RIFLES[self.weapon]
-            frame = rifle.flash_frames[flash]
-            self.animation.elapsed = (frame + 1e-9) / self.animation.definitions["SHOOT"][1]
-            pose = self._firearm_pose_for_frame(frame)
-            forward, height = rifle.muzzle_offsets[pose][flash]
+            if self.weapon == "boss_rifle":
+                forward, height = rifle.muzzle_offsets[self.firearm_gait][self.animation.frame]
+                forward -= config.BOSS_RIFLE_RECOIL_STEPS[-1]
+                scale = config.BOSS_RIFLE_SCALE
+            else:
+                flash = self.rifle_ammo % 2
+                frame = rifle.flash_frames[flash]
+                self.animation.elapsed = (frame + 1e-9) / self.animation.definitions["SHOOT"][1]
+                forward, height = rifle.muzzle_offsets[self._firearm_pose_for_frame(frame)][flash]
+                scale = config.SPRITE_SCALE
             self.rifle_ammo -= 1
             self.rifle_cooldown = config.PLAYER_RIFLE_FIRE_INTERVAL
-            return PlayerRifleBullet(
-                self.x + self.facing * (forward * config.SPRITE_SCALE + PlayerRifleBullet.half_width),
-                self.ground_y, self.jump_height + height * config.SPRITE_SCALE, self.facing, self.floor)
+            bullet = PlayerRifleBullet(self.x + self.facing * (forward * scale + PlayerRifleBullet.half_width),
+                                      self.ground_y, self.jump_height + height * scale, self.facing, self.floor)
+            bullet.shakes_camera_on_impact = self.weapon != "boss_rifle"
+            return bullet
         projectile_type = THROW_PROJECTILES.get(self.active_move)
         if projectile_type is not None and self.weapon == projectile_type.weapon_kind:
             release_time = projectile_type.release_frame / self.active_move.fps
@@ -344,6 +354,15 @@ class Player:
             self.ground_y, self.jump_height + offset_y,
             self.facing, self.floor)
 
+    def _set_rifle_state(self, state):
+        # Enter and leave firing on the same body frame as normal locomotion.
+        elapsed = self.animation.elapsed
+        self.animation.set_state(state)
+        if self.weapon == "boss_rifle":
+            if state == "SHOOT":
+                self.animation.definitions[state] = self.animation.definitions[self.firearm_gait]
+            self.animation.elapsed = elapsed
+
     def update_firearm(self, dt, controls):
         if self.grounded or self.weapon in config.PLAYER_RIFLES:
             speed = config.RUN_SPEED if controls.running else config.WALK_SPEED
@@ -351,11 +370,19 @@ class Player:
         else:
             self.vx = self.ground_vy = 0.0
         self.update_vertical(dt)
-        self.firearm_gait = self.movement_state(controls)
-        self.animation.update(dt)
+        gait = self.movement_state(controls)
+        if self.weapon == "boss_rifle" and self.state == "SHOOT":
+            if self.firearm_gait != gait:
+                self.animation.elapsed = 0.0
+                self.animation.definitions["SHOOT"] = self.animation.definitions[gait]
+            if gait != "IDLE":
+                self.animation.update(dt)
+        else:
+            self.animation.update(dt)
+        self.firearm_gait = gait
         if self.weapon in config.PLAYER_RIFLES and self.state == "SHOOT":
             if not self.rifle_trigger and self.rifle_cooldown <= 1e-9:
-                self.animation.set_state(self.firearm_gait)
+                self._set_rifle_state(self.firearm_gait)
             return
         if self.animation.elapsed + 1e-9 < 8 / self.animation.definitions[self.state][1]:
             return
@@ -611,6 +638,8 @@ class Player:
             self.vy = config.DOUBLE_JUMP_SPEED
         self.jump_count += 1
         if self.weapon in config.PLAYER_RIFLES and self.state in ("SHOOT", "RELOAD"):
+            if self.weapon == "boss_rifle" and self.state == "SHOOT":
+                self.animation.elapsed = 0.0
             return
         self.animation.set_state("JUMP")
         self.animation.elapsed = 0.0
@@ -721,8 +750,9 @@ class Player:
             if self.state in ("SHOOT", "RELOAD") or self.rifle_trigger:
                 if jump_pressed:
                     self.start_jump(controls)
-                if self.rifle_trigger and self.state != "RELOAD":
-                    self.animation.set_state("SHOOT")
+                if self.rifle_trigger and self.state not in ("RELOAD", "SHOOT"):
+                    self.firearm_gait = self.state
+                    self._set_rifle_state("SHOOT")
                 return
         if self.weapon == "pistol" and self.active_move is None:
             if self.pistol_reload_interrupted and (controls.moving or jump_pressed or not self.grounded):

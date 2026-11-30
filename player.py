@@ -28,6 +28,7 @@ class Player:
     stair_following = False
     boundary_padding = config.PLAYER_BOUNDARY_PADDING
     unlimited_magazines = False
+    unlimited_skills = False
 
     def __init__(self):
         self.x = config.START_X
@@ -410,7 +411,7 @@ class Player:
         velocity = self.vx, self.ground_vy
         self.cancel_combat()
         self.active_move = move
-        if move.key in self.strong_cooldowns:
+        if move.key in self.strong_cooldowns and not self.unlimited_skills:
             self.strong_cooldowns[move.key] = config.STRONG_ATTACK_COOLDOWNS[move.key]
         self.vx = 0.0
         self.ground_vy = 0.0
@@ -566,7 +567,7 @@ class Player:
 
     @property
     def shield_exit_immune(self):
-        # Every guard exit starts the same cooldown, including equipment changes.
+        # The guard exit clock tracks immunity even when training allows immediate reuse.
         elapsed = config.SHIELD_GUARD_COOLDOWN - self.shield_guard_timer
         return self.state != "GUARD" and elapsed + 1e-9 < config.SHIELD_GUARD_EXIT_IMMUNITY
 
@@ -668,6 +669,8 @@ class Player:
             self.shield_guard_timer, "GUARD", config.SHIELD_GUARD_COOLDOWN, dt, controls)
 
     def advance_defense_timer(self, remaining, state, cooldown, dt, controls):
+        if self.unlimited_skills and self.state == state:
+            return 0.0
         if self.state == state and remaining <= dt + 1e-9:
             self.animation.set_state(self.movement_state(controls))
             remaining += cooldown
@@ -676,7 +679,7 @@ class Player:
     def toggle_shield_guard(self):
         if self.state == "GUARD":
             self.finish_move()
-        elif self.shield_guard_timer == 0:
+        elif self.unlimited_skills or self.shield_guard_timer == 0:
             self.vx = self.ground_vy = 0.0
             self.animation.set_state("GUARD")
             self.shield_guard_timer = config.SHIELD_GUARD_DURATION
@@ -718,7 +721,7 @@ class Player:
             # A fresh press during the pose means S was released between ticks.
             self.cancel_combat()
             self.animation.set_state(self.movement_state(controls))
-        if parry_pressed and parry_held and self.sword_parry_timer == 0:
+        if parry_pressed and parry_held and (self.unlimited_skills or self.sword_parry_timer == 0):
             self.cancel_combat()
             self.sword_parry_gait = self.movement_state(controls)
             self.animation.set_state("SWORD_PARRY")

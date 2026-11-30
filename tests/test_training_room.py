@@ -427,6 +427,38 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual(enemy.sprite_image, config.AXE_ENEMY_IMAGE)
         self.assertFalse(any(item.axe_owner is enemy for item in self.world.stage.drop_items))
 
+    def test_training_strong_attacks_can_repeat_after_each_move_finishes(self):
+        player = self.world.player
+        for action, move in STRONG_MOVES.items():
+            for use in range(2):
+                with self.subTest(action=action, use=use):
+                    self.press(action)
+                    self.assertIs(player.active_move, move)
+                    if action == "combat_w":
+                        advance(self.world, 0.5)
+                        self.assertEqual(player.air_kick_phase, "WAIT")
+                        self.press(action)
+                    advance(self.world, 1)
+                    self.assertIsNone(player.active_move)
+                    self.assertEqual(player.strong_cooldowns[move.key], 0)
+
+    def test_practice_parry_lasts_until_release_and_can_restart_immediately(self):
+        player = self.world.player
+        player.equip_weapon("sword")
+        self.press("combat_s")
+        advance(self.world, config.SWORD_PARRY_DURATION + 1)
+        self.assertEqual(player.state, "SWORD_PARRY")
+        self.world.controls.release("combat_s")
+        self.world.update(config.FIXED_DT)
+        self.assertEqual(player.state, "IDLE")
+        self.press("combat_s")
+        self.assertEqual(player.state, "SWORD_PARRY")
+        player.equip_weapon(None)
+        self.assertEqual(player.state, "IDLE")
+        player.equip_weapon("sword")
+        self.press("combat_s")
+        self.assertEqual(player.state, "SWORD_PARRY")
+
     def test_practice_guard_and_exit_immunity_prevent_damage_and_damage_numbers(self):
         player = self.world.player
         player.hp = 2
@@ -438,10 +470,17 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual((player.hp, player.state), (2, "GUARD"))
         self.assertFalse(any(n.on_player for n in self.world.damage_numbers))
         advance(self.world, 3.5)
+        self.assertEqual(player.state, "GUARD")
+        self.press("combat_s")
+        self.assertEqual(player.state, "IDLE")
         self.assertTrue(player.shield_exit_immune)
         self.assertFalse(player.take_damage(50))
         self.assertFalse(any(n.on_player for n in self.world.damage_numbers))
-        advance(self.world, 0.5)
+        self.press("combat_s")
+        self.assertEqual(player.state, "GUARD")
+        self.press("combat_s")
+        advance(self.world, config.SHIELD_GUARD_EXIT_IMMUNITY)
+        self.assertFalse(player.shield_exit_immune)
         self.assertTrue(player.take_damage(50))
         self.assertEqual(player.hp, 1)
         self.launch("game_start")

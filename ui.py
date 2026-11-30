@@ -273,13 +273,13 @@ class UI:
             labels["combat_a"] = f"{fire}  {damage} / 발"
             labels["combat_s"] = turn
         elif player.weapon == "shield_item":
-            labels["combat_s"] = SHIELD_GUARD_HELP
+            labels["combat_s"] = "S 방어 무제한 · 다시 눌러 해제"
         elif player.weapon == "sword":
-            labels["combat_s"] = "S 유지  총알·투척 도끼 튕기기"
+            labels["combat_s"] = "S 유지  총알·투척 도끼 무제한 튕기기"
         for i, key in enumerate(("combat_a", "combat_s", "combat_d", "combat_f")):
             font.draw(text_left + (i % 2) * 280, 637 - (i // 2) * 28, labels[key], body)
         strong = " · ".join(f"{move.key.upper()} {move.name} {player.damage_for(move)}" for move in STRONG_MOVES.values())
-        font.draw(text_left, 581, strong, body)
+        font.draw(text_left, 581, f"{strong}  ·  즉시 재사용", body)
         dive = moves_for_weapon(player.weapon, double_jump=True)["combat_d"]
         if dive.jump_attack:
             strike = dive.name if dive.strike_during_dive else "내려찍기"

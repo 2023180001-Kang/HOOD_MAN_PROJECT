@@ -55,6 +55,7 @@ class TrainingAttacks:
 
 class TrainingPlayer(TrainingAttacks, Player):
     unlimited_magazines = True
+    unlimited_skills = True
 
     @property
     def attack_choices(self):

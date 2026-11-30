@@ -199,8 +199,6 @@ class BagDragFlowTests(unittest.TestCase):
         player = game.world.player
         self.assertEqual((player.weapon, player.sprite_image, player.firearm_ammo),
                          ("boss_rifle", config.PLAYER_BOSS_RIFLE_IMAGE, 20))
-        game.update(config.STAGE_INTRO_DURATION)
-        game.update(0)  # Leave the intro before the first gameplay tick.
         self.process(key_event(pico2d.SDLK_a), menu_screen=False)
         game.update(config.FIXED_DT)
         bullet, = game.world.projectiles

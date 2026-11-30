@@ -208,16 +208,11 @@ def check_wait_start_and_restart(game):
     assert game.ui.details_visible
     assert all(game.assets.images[name] is image for name, image in textures.items())
     capture(game, "main_menu_started")
-    game.update(config.STAGE_INTRO_DURATION)
+    assert game.intro_elapsed is None
     push_key(pico2d.SDLK_SPACE)
     tick(game)
-    assert game.intro_elapsed is None and world.elapsed > 0
-    assert not world.controls.held and not world.controls.pressed
+    assert world.elapsed > 0 and world.player.jump_count == 1
     push_key(pico2d.SDLK_SPACE, repeat=True)
-    tick(game)
-    assert world.player.jump_count == 0
-    release(game, pico2d.SDLK_SPACE)
-    push_key(pico2d.SDLK_SPACE)
     tick(game)
     assert world.player.jump_count == 1
     release(game, pico2d.SDLK_SPACE)
@@ -231,7 +226,7 @@ def check_wait_start_and_restart(game):
     release(game, pico2d.SDLK_F5)
     assert all(game.assets.images[name] is image for name, image in textures.items())
     print(f"PASS: menu stayed frozen for {waited:.3f}s despite keys/placeholders/invalid clicks; "
-          "gameplay starts immediately after WHO with four enemies, "
+          "gameplay starts on the first map with four enemies, "
           "fresh Space jumps and F5 restarts without the menu.")
 
 

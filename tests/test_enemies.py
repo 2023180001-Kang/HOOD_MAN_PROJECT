@@ -303,8 +303,7 @@ class EnemyTests(unittest.TestCase):
         world.player.x = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN
         world.controls.press("right")
         world.step(config.FIXED_DT)
-        world.update(config.STAGE_INTRO_DURATION)
-        world.update(0)
+        world.update(config.STAGE_LOADING_DURATION)
         self.assertEqual((world.stage_index, len(world.enemies), world.stage.arrow_sides), (8, 0, ()))
         advance(world, 1 - config.FIXED_DT, fps=120)
         self.assertEqual(world.enemies, [])
@@ -344,8 +343,6 @@ class EnemyTests(unittest.TestCase):
             self.assertTrue(world.try_stage_transition())
             if world.stage_loading:
                 world.update(world.stage_loading_remaining)
-                if world.stage_loading:
-                    world.update(0)
         world.controls.press("restart")
         world.update(config.FIXED_DT)
         self.assertEqual((world.stage_index, len(world.enemies)), (0, 4))
@@ -366,13 +363,12 @@ class EnemyTests(unittest.TestCase):
         self.assertTrue(world.try_stage_transition())
         self.assertTrue(world.stage_loading)
         world.controls.press("spawn_9")
-        world.update(4.4)
+        world.update(config.STAGE_LOADING_DURATION - 0.1)
         self.assertIs(world.player, player)
         self.assertEqual((world.stage_index, world.pending_stage_index), (1, 2))
         self.assertTrue(world.stage_loading)
         self.assertEqual(world.stages[2].spawner.spawned_count, 0)
         world.update(0.1)
-        world.update(0)
         self.assertEqual(world.stage_index, 2)
         self.assertFalse(world.stage_loading)
         self.assertEqual(player.x, config.STAGE_ENTRY_MARGIN)

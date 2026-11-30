@@ -292,7 +292,7 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertTrue(all(not stage.enemies for stage in world.stages[1:]))
         self.assertTrue(all(len(stage.drop_items) == 15 for stage in world.stages))
 
-    def test_start_enables_play_immediately_after_title_fades_to_black(self):
+    def test_game_start_accepts_jump_on_the_first_frame(self):
         game = self.game
         button = game.menu.buttons[0]
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y)
@@ -300,93 +300,17 @@ class MainMenuFlowTests(unittest.TestCase):
             game, "handle_events", side_effect=lambda **kw: process_menu_events(game, click, **kw)
         ):
             game.show_main_menu()
-        background, title = Mock(), Mock(w=1774, h=887)
-        game.assets = SimpleNamespace(images={config.FIRST_STAGE_INTRO.background: background,
-                                             config.FIRST_STAGE_INTRO.title: title})
+
+        self.assertIsNone(game.intro_elapsed)
+        self.assertFalse(game.world.stage_loading)
+        self.assertEqual(game.world.stage_index, 0)
         jump = SDL_Event()
         jump.type, jump.key.keysym.sym = pico2d.SDL_KEYDOWN, pico2d.SDLK_SPACE
-        with patch("game.pico2d.clear_canvas"), patch("game.draw_black_overlay") as overlay:
-            for frame in range(8):
-                game.draw(present=False)
-                left, bottom, width, height, x, y = title.clip_draw.call_args.args
-                self.assertEqual((left, bottom), (frame % 4 * 1774 // 4, 444 if frame < 4 else 0))
-                self.assertIn(width, (443, 444))
-                self.assertIn(height, (443, 444))
-                self.assertEqual((x, y), (640, 360))
-                background.draw.assert_called_with(640, 360, 1280, 720)
-                game.update(2.5 / 8)
-            game.draw(present=False)
-            overlay.assert_not_called()
-            process_menu_events(game, jump, menu_screen=False)
-            game.update(1.0)
-            game.draw(present=False)
-            overlay.assert_called_once_with(128)
-            game.update(1.0)
-            game.draw(present=False)
-            overlay.assert_called_with(255)
-        self.assertEqual(game.world.elapsed, 0)
-        self.assertFalse(game.world.controls.held or game.world.controls.pressed)
-        self.assertEqual(game.world.stage.reinforcement_delays, list(config.REINFORCEMENT_DELAYS))
-        game.update(config.FIXED_DT)
-        self.assertIsNone(game.intro_elapsed)
-        self.assertAlmostEqual(game.world.elapsed, config.FIXED_DT)
-        self.assertLess(game.world.stage.reinforcement_delays[0], config.REINFORCEMENT_DELAYS[0])
         process_menu_events(game, jump, menu_screen=False)
         game.update(config.FIXED_DT)
         self.assertEqual(game.world.player.jump_count, 1)
-
-    def test_city_entry_draws_when_then_full_black_before_switching_maps(self):
-        self.assert_entry_intro(1, "DarkCity_BackGround.png", "WHEN_pico2d_aligned_8frames.png", 377)
-
-    def test_factory_exterior_entry_draws_where_then_full_black_before_switching_maps(self):
-        self.assert_entry_intro(3, "Factory_Exterior_1280x720_pico2d.png",
-                                "DarkCity-Where_pico2d_aligned.png", 381)
-
-    def test_factory_interior_entry_draws_what_from_both_neighboring_regions(self):
-        for source, side in ((5, 1), (8, -1)):
-            with self.subTest(source=source):
-                self.assert_entry_intro(source, "HoodMan_Factory_Interior_1280x720.png", "what.png", 378, side)
-
-    def test_lab_entry_draws_how_from_both_neighboring_regions(self):
-        for source, side in ((7, 1), (10, -1)):
-            with self.subTest(source=source):
-                self.assert_entry_intro(source, "HoodMan_Human_Experiment_Lab_1280x720.png", "how.png", 377, side)
-
-    def test_boss_entry_draws_why_then_full_black_before_switching_maps(self):
-        self.assert_entry_intro(9, "Bosroom_background.png", "why.png", 376)
-
-    def assert_entry_intro(self, source, background_name, title_name, center_y, side=1):
-        game = self.game
-        world = game.world
-        world.select_stage(source)
-        elapsed_before_entry = world.elapsed
-        world.stage.defeated_count = world.stage.defeats_required
-        world.stage.arrows_visible = True
-        world.player.x = world.stage.width - config.STAGE_EXIT_MARGIN if side > 0 else config.STAGE_EXIT_MARGIN
-        world.player.vx = side * config.RUN_SPEED
-        self.assertTrue(world.try_stage_transition())
-        background, title = Mock(), Mock(w=1536, h=1024)
-        game.assets = SimpleNamespace(images={background_name: background, title_name: title})
-        with patch("game.pico2d.clear_canvas"), patch("game.draw_black_overlay") as overlay:
-            for frame in range(8):
-                game.draw(present=False)
-                title.clip_draw.assert_called_with(frame % 4 * 384, (1 - frame // 4) * 512,
-                                                   384, 512, 640, center_y)
-                background.draw.assert_called_with(640, 360, 1280, 720)
-                game.update(2.5 / 8)
-            game.draw(present=False)
-            overlay.assert_not_called()
-            game.update(1)
-            game.draw(present=False)
-            overlay.assert_called_once_with(128)
-            game.update(1)
-            game.draw(present=False)
-            overlay.assert_called_with(255)
-        self.assertEqual((world.stage_index, world.elapsed), (source, elapsed_before_entry))
-        game.update(config.FIXED_DT)
-        self.assertEqual((world.stage_index, world.elapsed), (source + side, elapsed_before_entry))
-        game.update(config.FIXED_DT)
-        self.assertGreater(world.elapsed, elapsed_before_entry)
+        self.assertAlmostEqual(game.world.elapsed, config.FIXED_DT)
+        self.assertLess(game.world.stage.reinforcement_delays[0], config.REINFORCEMENT_DELAYS[0])
 
     def test_closed_game_does_not_display_or_wait_in_menu(self):
         self.game.running = False

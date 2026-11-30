@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import Mock, call, patch
 
 import pico2d
+from PIL import Image
 from sdl2 import SDL_BUTTON_RIGHT
 
 import config
@@ -12,12 +13,12 @@ from tests.test_menu_return import click_event, key_event, scene
 
 # Label centers on the supplied artwork and the map each label promises.
 REGIONS = (
-    ("WHO", 129, config.STAGE_IMAGE),
-    ("WHEN", 336, config.CITY_STAGE_IMAGES[0]),
-    ("WHERE", 540, config.FACTORY_EXTERIOR_IMAGE),
-    ("WHAT", 745, config.FACTORY_INSIDE_IMAGES[0]),
-    ("HOW", 950, config.LAB_STAGE_IMAGES[0]),
-    ("WHY", 1157, config.BOSS_STAGE_IMAGES[0]),
+    ("WHO", 129, config.STAGE_IMAGE, config.FIRST_STAGE_INTRO),
+    ("WHEN", 336, config.CITY_STAGE_IMAGES[0], config.DARK_CITY_INTRO),
+    ("WHERE", 540, config.FACTORY_EXTERIOR_IMAGE, config.FACTORY_EXTERIOR_INTRO),
+    ("WHAT", 745, config.FACTORY_INSIDE_IMAGES[0], config.FACTORY_INTERIOR_INTRO),
+    ("HOW", 950, config.LAB_STAGE_IMAGES[0], config.LAB_INTRO),
+    ("WHY", 1157, config.BOSS_STAGE_IMAGES[0], config.BOSS_INTRO),
 )
 
 
@@ -40,12 +41,12 @@ class StageProgressTests(unittest.TestCase):
                 menu.draw(assets)
                 for status, name in config.STAGE_STATUS_IMAGES.items():
                     panel_draws = [c for c in assets.images[name].draw.call_args_list if c.args[1] == 320]
-                    expected = [call(x, 320) for label, x, _ in REGIONS
+                    expected = [call(x, 320) for label, x, _, _ in REGIONS
                                 if status == ("in_progress" if unlocked or label == "WHO" else "locked")]
                     self.assertEqual(panel_draws, expected)
                 for legend_text in ("stage_status_locked.png", "stage_status_complete.png"):
                     assets.images[legend_text].draw.assert_called_once()
-                for label, x, _ in REGIONS:
+                for label, x, _, _ in REGIONS:
                     click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, x, 360)
                     self.assertEqual(process_menu_events(game, click), unlocked or label == "WHO")
                 process_menu_events(game, key_event(p), key_event(p, repeat=True), key_event(p, down=False))
@@ -56,7 +57,7 @@ class StageProgressTests(unittest.TestCase):
         game = scene()
         world, menu = game.world, game.menu
         menu.screen = "stage_progress"
-        for first, (_, x, _) in zip(config.STAGE_PROGRESS_PANELS, REGIONS):
+        for first, (_, x, _, _) in zip(config.STAGE_PROGRESS_PANELS, REGIONS):
             self.assertEqual(menu.region_status(first), "in_progress")
             self.assertTrue(menu.click(x, 360))
             for index in (first, first + 1):
@@ -106,7 +107,7 @@ class StageProgressTests(unittest.TestCase):
     def test_each_panel_starts_a_fresh_campaign_directly_in_its_region(self):
         game = scene()
         game.menu.equipped_weapon = "sword"
-        for label, x, image in REGIONS:
+        for label, x, image, art in REGIONS:
             with self.subTest(region=label):
                 events = [click_event(game.menu.main_buttons[1])]
                 if not game.menu.stages_unlocked:
@@ -121,17 +122,46 @@ class StageProgressTests(unittest.TestCase):
                     game.show_main_menu()
                 world = game.world
                 self.assertEqual((world.stage.image_name, world.player.weapon), (image, "sword"))
-                self.assertEqual(game.intro_elapsed, None if label == "WHO" else 0.0)
+                self.assertEqual(game.intro_elapsed, 0.0)
                 self.assertEqual(len(world.enemies), 4)
                 self.assertTrue(all(not stage.encounter_started for stage in world.stages if stage is not world.stage))
-        game.update(config.STAGE_INTRO_DURATION)
-        game.update(0)
+                self.assert_panel_intro(game, art)
         process_menu_events(game, key_event(pico2d.SDLK_p), menu_screen=False)
         world.step(config.FIXED_DT)
         self.assertTrue(world.player.invincible)
         world.controls.press("restart")
         world.update(config.FIXED_DT)
         self.assertEqual(world.stage_index, 0)
+
+    def assert_panel_intro(self, game, art):
+        background = Mock()
+        with Image.open(config.ROOT / art.title) as sheet:
+            title = Mock(w=sheet.width, h=sheet.height)
+        game.assets = Mock(images={art.background: background, art.title: title})
+        with patch("game.pico2d.clear_canvas"), patch("game.draw_black_overlay") as overlay:
+            for frame in range(8):
+                game.draw(present=False)
+                column, row = frame % 4, frame // 4
+                left, right = column * title.w // 4, (column + 1) * title.w // 4
+                top, bottom = row * title.h // 2, (row + 1) * title.h // 2
+                title.clip_draw.assert_called_with(left, title.h - bottom, right - left, bottom - top,
+                                                   640, 360 + art.title_offset_y)
+                background.draw.assert_called_with(640, 360, 1280, 720)
+                game.update(2.5 / 8)
+            game.draw(present=False)
+            overlay.assert_not_called()
+            process_menu_events(game, key_event(pico2d.SDLK_SPACE), menu_screen=False)
+            game.update(1)
+            game.draw(present=False)
+            overlay.assert_called_once_with(128)
+            game.update(1)
+            game.draw(present=False)
+            overlay.assert_called_with(255)
+        self.assertEqual(game.world.elapsed, 0)
+        game.update(config.FIXED_DT)
+        self.assertIsNone(game.intro_elapsed)
+        self.assertAlmostEqual(game.world.elapsed, config.FIXED_DT)
+        self.assertEqual(game.world.player.jump_count, 0)
 
     def test_gaps_wrong_mouse_button_relock_and_back_cannot_launch_a_region(self):
         game = scene()
@@ -191,11 +221,15 @@ class StageClearHealthTests(unittest.TestCase):
                 self.assertEqual((world.stage_index, player.hp), (first + 1, 73))
                 self.clear_current_map(world)
                 self.take_arrow(world)
+                self.assertEqual(world.stage_loading_remaining, 2.0)
+                loading_image = Mock()
+                game.assets = Mock(images={config.STAGE_LOADING_IMAGE: loading_image})
+                with patch("game.pico2d.clear_canvas"):
+                    game.draw(present=False)
+                loading_image.draw.assert_called_once_with(640, 360, 1280, 720)
                 game.update(world.stage_loading_remaining - 0.25)
                 self.assertEqual((world.stage_index, player.hp), (first + 1, 73))
                 game.update(0.25)
-                self.assertEqual((world.stage_index, player.hp), (first + 1, 73))
-                game.update(0)
                 self.assertEqual((world.stage_index, player.hp, game.ui.damage_hp), (first + 2, 725, 725))
                 self.assertEqual((player.weapon, player.pistol_ammo), ("pistol", 3))
 
@@ -205,8 +239,7 @@ class StageClearHealthTests(unittest.TestCase):
         self.take_arrow(world)
         self.clear_current_map(world)
         self.take_arrow(world)
-        world.update(config.STAGE_INTRO_DURATION)
-        world.update(0)
+        world.update(config.STAGE_LOADING_DURATION)
 
         world.player.hp = 65
         world.controls.press("stage_exits")
@@ -215,8 +248,7 @@ class StageClearHealthTests(unittest.TestCase):
         world.update(config.STAGE_LOADING_DURATION)
         self.assertEqual((world.stage_index, world.player.hp), (1, 65))
         self.take_arrow(world)
-        world.update(config.STAGE_INTRO_DURATION)
-        world.update(0)
+        world.update(config.STAGE_LOADING_DURATION)
         self.assertEqual((world.stage_index, world.player.hp), (2, 65))
 
         world.reset()
@@ -227,6 +259,5 @@ class StageClearHealthTests(unittest.TestCase):
         world.select_stage(1)
         self.clear_current_map(world)
         self.take_arrow(world)
-        world.update(config.STAGE_INTRO_DURATION)
-        world.update(0)
+        world.update(config.STAGE_LOADING_DURATION)
         self.assertEqual((world.stage_index, world.player.hp), (2, 35))

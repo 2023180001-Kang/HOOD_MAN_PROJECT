@@ -684,10 +684,10 @@ class ARSoldierTests(unittest.TestCase):
                 enemy, game.world.camera.render_x, game.world.camera.render_y)
             game.assets.reset_mock()
             game.world.pending_stage_index = 9
-            game.world.stage_loading_remaining = config.STAGE_INTRO_DURATION
-            with patch.object(game, "draw_stage_intro") as intro:
+            game.world.stage_loading_remaining = config.STAGE_LOADING_DURATION
+            with patch.object(game, "draw_stage_loading_screen") as loading:
                 game.draw(present=False)
-            intro.assert_called_once_with(config.LAB_INTRO, 0, False)
+            loading.assert_called_once_with(False)
             game.assets.draw_researcher_aim.assert_not_called()
 
     def test_source_grid_and_shared_loading_preserve_all_seven_rows_and_eight_bullet_frames(self):

@@ -228,11 +228,6 @@ class ResearcherAimTests(unittest.TestCase):
                 self.assertEqual(enemy.aim_remaining, remaining)
             game.assets.reset_mock()
             game.world.pending_stage_index = 5
-            game.world.stage_loading_remaining = config.STAGE_INTRO_DURATION
-            with patch.object(game, "draw_stage_intro") as intro:
-                game.draw(present=False)
-            intro.assert_called_once_with(config.FACTORY_EXTERIOR_INTRO, 0, False)
-            game.world.pending_stage_index = 1  # Returning to the alley uses the standard loading screen.
             game.world.stage_loading_remaining = config.STAGE_LOADING_DURATION
             with patch.object(game, "draw_stage_loading_screen") as loading:
                 game.draw(present=False)

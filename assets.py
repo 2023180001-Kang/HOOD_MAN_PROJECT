@@ -25,12 +25,8 @@ class Assets:
         self.images = {
             name: pico2d.load_image(str(config.ROOT / name))
             for name in (config.MAIN_MENU_IMAGE, config.STAGE_PROGRESS_IMAGE,
-                         config.FIRST_STAGE_INTRO.background, config.FIRST_STAGE_INTRO.title,
-                         config.DARK_CITY_INTRO.background, config.DARK_CITY_INTRO.title,
-                         config.FACTORY_EXTERIOR_INTRO.background, config.FACTORY_EXTERIOR_INTRO.title,
-                         config.FACTORY_INTERIOR_INTRO.background, config.FACTORY_INTERIOR_INTRO.title,
-                         config.LAB_INTRO.background, config.LAB_INTRO.title,
-                         config.BOSS_INTRO.background, config.BOSS_INTRO.title,
+                         *(image for art in config.STAGE_PROGRESS_INTROS.values()
+                           for image in (art.background, art.title)),
                          config.DEATH_TITLE_IMAGE, config.DEATH_BUTTONS_IMAGE,
                          *config.STAGE_STATUS_IMAGES.values(),
                          *(label for _, label, _ in config.STAGE_PROGRESS_LEGEND),

@@ -199,12 +199,10 @@ class BossStageTests(unittest.TestCase):
                 loading = source == 9 or destination == 9
                 self.assertEqual(world.stage_loading, loading)
                 if loading:
-                    world.update(config.STAGE_INTRO_DURATION - 0.001)
+                    world.update(config.STAGE_LOADING_DURATION - 0.001)
                     self.assertEqual(world.stage_index, source)
                     self.assertEqual(player.ground_y, depth)
                     world.update(0.001)
-                    self.assertEqual(world.stage_index, source)
-                    world.update(0)  # Switch maps after the final black frame.
                 self.assertEqual(world.stage_index, destination)
                 self.assertIs(world.player, player)
                 self.assertEqual((player.ground_y, player.previous_ground_y), (projected, projected))

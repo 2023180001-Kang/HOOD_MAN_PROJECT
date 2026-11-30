@@ -151,15 +151,6 @@ class World:
         return self.pending_stage_index is not None
 
     @property
-    def pending_region_intro(self):
-        if self.stage_loading:
-            destination = config.STAGE_IMAGES[self.pending_stage_index]
-            intro = config.REGION_ENTRY_INTROS.get(destination)
-            if intro != config.REGION_ENTRY_INTROS.get(self.stage.image_name):
-                return intro
-        return None
-
-    @property
     def opening_factory_exit(self):
         gate = self.stage.factory_gate
         return gate is not None and gate.state == "OPENING" and not gate.finished
@@ -297,8 +288,7 @@ class World:
             # Loading uses real elapsed time, independent of the physics dt cap.
             self.controls.pressed.clear()
             dt = max(0.0, dt)
-            fading = ((self.entering_factory_gate or self.pending_region_intro is not None)
-                      and self.stage_loading_remaining > 0)
+            fading = self.entering_factory_gate and self.stage_loading_remaining > 0
             self.stage_loading_remaining -= dt
             if self.stage_loading_remaining <= 1e-9:
                 self.stage_loading_remaining = 0.0
@@ -622,8 +612,7 @@ class World:
                 continue
             if (self.stage_index, destination) in config.STAGE_LOADING_TRANSITIONS:
                 self.pending_stage_index = destination
-                self.stage_loading_remaining = (config.STAGE_INTRO_DURATION if self.pending_region_intro is not None
-                                                else config.STAGE_LOADING_DURATION)
+                self.stage_loading_remaining = config.STAGE_LOADING_DURATION
                 self.controls.pressed.clear()
             else:
                 self._finish_stage_exit(destination)

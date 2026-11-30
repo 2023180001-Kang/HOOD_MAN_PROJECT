@@ -166,8 +166,6 @@ class FactoryInsideFloorTests(unittest.TestCase):
                     self.assertEqual(world.stage_index, source)
                     self.assertEqual(player.ground_y, depth)
                     world.update(0.001)
-                    if world.pending_region_intro is not None:
-                        world.update(0)
                 self.assertEqual(world.stage_index, destination)
                 self.assertIs(world.player, player)
                 self.assertEqual((player.ground_y, player.previous_ground_y), (projected, projected))

@@ -210,8 +210,7 @@ class Game:
                 self.world.starting_weapon = self.menu.equipped_weapon
                 self.world.reset(stage_index=self.menu.launch_stage)
                 self.ui.update(0, self.world.player)
-                if (self.menu.launch_action == "game_start"
-                        or self.world.stage.image_name in config.REGION_ENTRY_INTROS):
+                if self.menu.launch_action == "stage_progress":
                     self.intro_elapsed = 0.0
                 return
             if self.running:
@@ -263,13 +262,8 @@ class Game:
 
     def draw(self, present=True):
         if self.intro_elapsed is not None:
-            art = config.REGION_ENTRY_INTROS.get(self.world.stage.image_name, config.FIRST_STAGE_INTRO)
+            art = config.STAGE_PROGRESS_INTROS[self.world.stage_index]
             self.draw_stage_intro(art, self.intro_elapsed, present)
-            return
-        art = self.world.pending_region_intro
-        if art is not None:
-            elapsed = config.STAGE_INTRO_DURATION - self.world.stage_loading_remaining
-            self.draw_stage_intro(art, elapsed, present)
             return
         entering = self.world.entering_factory_gate
         if self.world.stage_loading and not entering:

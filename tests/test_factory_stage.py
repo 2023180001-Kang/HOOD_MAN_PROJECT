@@ -113,7 +113,7 @@ class FactoryStageTests(unittest.TestCase):
         self.assertEqual(world.enemies, [])
         self.assertEqual(len(world.stage.drop_items), 15)
 
-    def test_factory_zone_boundaries_preserve_the_player_through_loading_or_region_intros(self):
+    def test_factory_zone_boundaries_preserve_the_player_through_loading(self):
         for first, side in ((3, -1), (3, 1), (5, -1), (5, 1),
                             (7, -1), (7, 1), (9, -1), (9, 1)):
             with self.subTest(first=first, side=side):
@@ -126,15 +126,10 @@ class FactoryStageTests(unittest.TestCase):
                 player.animation.elapsed = 0.2
                 self.assertTrue(world.try_stage_transition())
                 self.assertEqual(world.pending_stage_index, source + side)
-                has_intro = config.STAGE_IMAGES[source + side] in config.REGION_ENTRY_INTROS
-                duration = 4.5 if has_intro else 2.0
-                world.update(duration - 0.001)
+                world.update(config.STAGE_LOADING_DURATION - 0.001)
                 self.assertTrue(world.stage_loading)
                 self.assertEqual(world.stage_index, source)
                 world.update(0.001)
-                if has_intro:
-                    self.assertEqual(world.stage_index, source)
-                    world.update(0)
                 self.assertFalse(world.stage_loading)
                 self.assertEqual(world.stage_index, source + side)
                 self.assertIs(world.player, player)
@@ -166,9 +161,6 @@ class FactoryStageTests(unittest.TestCase):
                     self.assertEqual(stage.damage_numbers[0].elapsed, 0)
                 self.assertFalse(world.controls.pressed)
                 world.update(0.1)
-                if world.pending_region_intro is not None:
-                    self.assertIs(world.stage, source)
-                    world.update(0)
                 self.assertIs(world.stage, target)
                 self.assertIn("right", world.controls.held)
                 self.assertIn("left_shift", world.controls.held)
@@ -221,15 +213,10 @@ class FactoryStageTests(unittest.TestCase):
                 for fps in (30, 60, 120, 144):
                     world = at_factory_boundary(first=first)
                     world.try_stage_transition()
-                    has_intro = config.STAGE_IMAGES[first + 1] in config.REGION_ENTRY_INTROS
-                    duration = 4.5 if has_intro else 2.0
-                    for _ in range(round(duration * fps) - 1):
+                    for _ in range(round(config.STAGE_LOADING_DURATION * fps) - 1):
                         world.update(1 / fps)
                     self.assertTrue(world.stage_loading)
                     world.update(1 / fps)
-                    if has_intro:
-                        self.assertEqual(world.stage_loading_remaining, 0)
-                        world.update(1 / fps)
                     self.assertFalse(world.stage_loading)
                     results.append((world.stage_index, world.player.x, world.player.vx,
                                     world.player.ground_y, world.elapsed, world.accumulator))

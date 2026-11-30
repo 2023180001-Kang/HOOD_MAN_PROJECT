@@ -406,10 +406,15 @@ class UI:
                                  f"{config.WEAPON_NAMES[gun]} {world.player.firearm_ammo} / {config.FIREARM_MAGAZINE_SIZES[gun]}",
                                  (255, 224, 110))
             if world.player.alive and not world.player.invincible:
-                if world.player.crowd_escape.active:
+                escape = world.player.crowd_escape
+                if escape.active:
                     assets.font.draw(250, y - 22, "탈출 무적", (126, 238, 164))
-                elif world.player.crowd_escape.ready:
+                elif escape.ready:
                     assets.font.draw(250, y - 22, "좌우 방향키 번갈아 연타", (255, 224, 110))
+                elif escape.stagger_escape_active:
+                    assets.font.draw(250, y - 22, "경직 탈출 중", (126, 238, 164))
+                elif world.player.state == "HIT" and escape.stagger_escape_ready:
+                    assets.font.draw(250, y - 22, "방향키를 눌러 경직 탈출", (255, 224, 110))
             if not self.details_visible:
                 if world.player.alive:
                     self.draw_skill_cooldowns(assets.font, world.player)

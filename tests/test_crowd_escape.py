@@ -44,6 +44,70 @@ def fire_at_player(world, shooter):
 
 
 class CrowdEscapeTests(unittest.TestCase):
+    def test_held_direction_escapes_one_to_three_attackers_but_each_hit_still_hurts(self):
+        for count in (1, 2, 3):
+            with self.subTest(attackers=count):
+                world = World()
+                world.enemies.clear()
+                player = world.player
+                world.controls.press("left")
+                melee_group(world, count)
+                blocker = world.enemies[0]
+                if count == 1:
+                    tick(world, 10)
+                    self.assertEqual(player.state, "HIT")
+                    blocker.start_attack()
+                    blocker.animation.elapsed = 4 / blocker.attack_fps
+                    tick(world)
+                self.assertEqual(player.state, "HIT")
+                tick(world)
+                self.assertEqual(player.state, "WALK")
+                self.assertTrue(player.crowd_escape.stagger_escape_active)
+                hp = player.hp
+                self.assertTrue(player.receive_enemy_hit(20, attacker=blocker))
+                self.assertEqual((player.hp, player.state), (hp - 20, "WALK"))
+                tick(world, 59)
+                self.assertLess(player.x, blocker.x)
+                self.assertTrue(player.crowd_escape.stagger_escape_active)
+                tick(world)
+                self.assertFalse(player.crowd_escape.stagger_escape_active)
+                player.receive_enemy_hit(20, attacker=blocker)
+                tick(world)
+                self.assertEqual(player.state, "HIT")
+
+    def test_fourth_attacker_during_stagger_escape_restores_alternating_key_requirement(self):
+        world = World()
+        melee_group(world, 3)
+        world.controls.press("up")
+        tick(world)
+        self.assertTrue(world.player.crowd_escape.stagger_escape_active)
+        melee_group(world, 1)
+        tick(world)
+        self.assertEqual(world.player.state, "HIT")
+        self.assertFalse(world.player.crowd_escape.stagger_escape_active)
+        tap_keys(world, *LEFT_FIRST)
+        self.assertTrue(world.player.crowd_escape.active)
+
+    def test_old_hits_and_nonstaggering_bullets_do_not_enable_stagger_escape(self):
+        world = World()
+        world.enemies.clear()
+        player = world.player
+        attacker = Enemy(player.x - 80)
+        player.receive_enemy_hit(20, attacker=attacker)
+        tick(world, 121)
+        player.receive_enemy_hit(20, attacker=attacker, stagger=False)
+        player.receive_enemy_hit(20, attacker=attacker)
+        world.controls.press("up")
+        tick(world)
+        self.assertEqual(player.state, "HIT")
+        self.assertFalse(player.crowd_escape.stagger_escape_ready)
+        player.receive_enemy_hit(20, attacker=attacker)
+        self.assertTrue(player.crowd_escape.stagger_escape_ready)
+        world.select_stage(1)
+        tick(world)
+        self.assertFalse(player.crowd_escape.stagger_escape_active)
+        self.assertFalse(player.crowd_escape.stagger_escape_ready)
+
     def test_escape_prompt_stays_visible_with_help_hidden_until_escape_activates(self):
         game = scene()
         world = game.world
@@ -62,8 +126,10 @@ class CrowdEscapeTests(unittest.TestCase):
         prompt = "좌우 방향키 번갈아 연타"
         melee_group(world, 3)
         self.assertNotIn(prompt, labels())
+        self.assertIn("방향키를 눌러 경직 탈출", labels())
         melee_group(world, 1)
         self.assertIn(prompt, labels())
+        self.assertNotIn("방향키를 눌러 경직 탈출", labels())
         world.enemies.clear()
         tick(world, 60)
         self.assertIn(prompt, labels())

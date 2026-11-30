@@ -410,6 +410,7 @@ class World:
             resolve_enemy_spacing(self.player, self.enemies, dt, area)
         self.update_traffic(dt)
         self.handle_death()
+        stagger_escape = self.player.crowd_escape.stagger_escape_active
         if self.player.alive:
             player_box = self.player.attack_box
             if player_box is not None:
@@ -443,6 +444,9 @@ class World:
                         self.handle_death()
                         break
         self.update_projectiles(dt)
+        # A fourth attacker can end pass-through after this tick's body collisions.
+        if stagger_escape and not self.player.crowd_escape.stagger_escape_active and self.player.alive:
+            resolve_bodies(self.player, self.enemies, self.stage.area_for(self.player))
         self.handle_death()
         self.stage.constrain_actor(self.player)
         for enemy in self.enemies:

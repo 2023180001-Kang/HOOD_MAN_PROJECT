@@ -91,7 +91,8 @@ class CombatIntegrationTests(unittest.TestCase):
             for enemy in world.enemies:
                 self.assertGreaterEqual(enemy.hp, 0)
                 self.assertLessEqual(enemy.hp, 200)
-                if enemy.alive and world.player.alive:
+                escape = world.player.crowd_escape
+                if enemy.alive and world.player.alive and not (escape.active or escape.stagger_escape_active):
                     self.assertFalse(bodies_overlap(world.player, enemy))
                 if not enemy.alive:
                     self.assertIn(enemy.state, ("DYING", "DEAD"))

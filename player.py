@@ -524,8 +524,8 @@ class Player:
             return False
         self._apply_damage(damage)
         if attacker is not None and self.hp and self.last_hit_damage > 0:
-            self.crowd_escape.record_hit(attacker)
-        if self.alive and not stagger:
+            self.crowd_escape.record_hit(attacker, stagger=stagger)
+        if self.alive and (not stagger or self.crowd_escape.stagger_escape_active):
             return True
         if self.weapon == "pistol" and self.state == "RELOAD" and self.hp:
             self.pistol_reload_interrupted = True
@@ -629,7 +629,8 @@ class Player:
                 self.firearm_facing_locked = not self.firearm_facing_locked
         escape = self.crowd_escape
         arrow_presses = controls.take_presses(config.CROWD_ESCAPE_KEYS)
-        if self.alive and any(escape.press(key) for key in arrow_presses):
+        crowd_released = self.alive and any(escape.press(key) for key in arrow_presses)
+        if crowd_released or (self.state == "HIT" and controls.moving and escape.try_stagger_escape()):
             if self.state != "GUARD":
                 self.finish_move()
             if self.pistol_ammo:

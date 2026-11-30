@@ -70,7 +70,8 @@ class IntegrationTests(unittest.TestCase):
             for enemy in world.enemies:
                 self.assertGreaterEqual(enemy.x, config.ENEMY_HALF_WIDTH)
                 self.assertLessEqual(enemy.x, config.WORLD_WIDTH - config.ENEMY_HALF_WIDTH)
-                if world.player.alive:
+                escape = world.player.crowd_escape
+                if world.player.alive and not (escape.active or escape.stagger_escape_active):
                     self.assertFalse(bodies_overlap(world.player, enemy))
 
     def test_long_frame_is_bounded_and_does_not_repeat_numeric_spawns(self):

@@ -7,13 +7,15 @@ import config
 
 
 class CrowdEscape:
-    """Track distinct attackers and alternating key presses on the input clock."""
+    """Track hit reactions and escape inputs on the unscaled play clock."""
 
     def __init__(self):
         self.now = 0.0
         self.immune_until = 0.0
         self.last_hits = {}
         self.presses = deque(maxlen=config.CROWD_ESCAPE_PRESSES)
+        self.stagger_hits = deque(maxlen=2)
+        self.stagger_escape_until = 0.0
 
     @property
     def active(self):
@@ -23,9 +25,27 @@ class CrowdEscape:
     def ready(self):
         return len(self.last_hits) >= config.CROWD_ESCAPE_ATTACKERS
 
+    @property
+    def stagger_escape_active(self):
+        return self.stagger_escape_until - self.now > 1e-9
+
+    @property
+    def stagger_escape_ready(self):
+        return (not self.ready and len(self.stagger_hits) == self.stagger_hits.maxlen
+                and self.now - self.stagger_hits[0] <= config.CROWD_ESCAPE_HIT_WINDOW + 1e-9)
+
+    def try_stagger_escape(self):
+        if not self.stagger_escape_ready:
+            return False
+        self.stagger_hits.clear()
+        self.stagger_escape_until = self.now + config.STAGGER_ESCAPE_DURATION
+        return True
+
     def clear_encounter(self):
         self.last_hits.clear()
         self.presses.clear()
+        self.stagger_hits.clear()
+        self.stagger_escape_until = 0.0
 
     def advance(self, dt):
         self.now += dt
@@ -35,8 +55,13 @@ class CrowdEscape:
             if not self.ready:
                 self.presses.clear()
 
-    def record_hit(self, attacker):
+    def record_hit(self, attacker, *, stagger=True):
         self.last_hits[attacker] = self.now
+        if self.ready:
+            # The fourth attacker switches immediately to the alternating-key escape.
+            self.stagger_escape_until = 0.0
+        if stagger and not self.stagger_escape_active:
+            self.stagger_hits.append(self.now)
 
     def press(self, key):
         if not self.ready or key not in config.CROWD_ESCAPE_KEYS:

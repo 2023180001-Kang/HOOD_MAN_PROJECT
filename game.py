@@ -69,7 +69,8 @@ class Game:
                            on_projectile_deflected=self.assets.play_deflection_sound,
                            on_steel_pipe_swing=self.assets.play_steel_pipe_swing,
                            on_steel_club_swing=self.assets.play_steel_club_swing,
-                           on_final_boss_punch=self.assets.play_final_boss_punch)
+                           on_final_boss_punch=self.assets.play_final_boss_punch,
+                           on_sword_swing=self.assets.play_sword_swing)
         self.menu = MainMenu(cleared_stages=self.world.cleared_stages)
         self.running = True
         self._menu_requested = False

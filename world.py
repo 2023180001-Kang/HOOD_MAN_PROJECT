@@ -30,7 +30,7 @@ SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_C
 class World:
     def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None,
                  on_reload_started=None, on_projectile_deflected=None, on_steel_pipe_swing=None,
-                 on_steel_club_swing=None, on_final_boss_punch=None):
+                 on_steel_club_swing=None, on_final_boss_punch=None, on_sword_swing=None):
         self.controls = Controls()
         self.on_projectile_fired = on_projectile_fired
         self.on_reload_started = on_reload_started
@@ -38,6 +38,7 @@ class World:
         self.on_steel_pipe_swing = on_steel_pipe_swing
         self.on_steel_club_swing = on_steel_club_swing
         self.on_final_boss_punch = on_final_boss_punch
+        self.on_sword_swing = on_sword_swing
         self.spawn_rng = rng
         self.traffic_rng = traffic_rng
         self.item_rng = item_rng
@@ -337,6 +338,7 @@ class World:
             self.elapsed += dt
             return
         previous_player_state = self.player.state
+        previous_player_swing = self.player.swing_sound
         previous_jump_count = self.player.jump_count
         self.player.update_actions(dt, self.controls)
         if previous_jump_count == 1 and self.player.jump_count == 2:
@@ -381,9 +383,8 @@ class World:
             self.stage.constrain_actor(enemy)
         stair_moved = self.stage.update_navigation(dt, self.player, self.controls)
         if self.player not in stair_moved:
-            previous_swing = self.player.swing_sound
             self.player.update(dt, self.controls, self.stage.area_for(self.player), process_input=False)
-            self.notify_swing(self.player, previous_swing)
+            self.notify_swing(self.player, previous_player_swing)
             self.stage.try_player_stair_catch(self.player)
             self.stage.resolve_player_platforms(self.player, self.controls)
         self.notify_reload_start(self.player, previous_player_state)
@@ -495,6 +496,8 @@ class World:
             self.on_steel_club_swing()
         elif sound == "final_boss_punch" and self.on_final_boss_punch is not None:
             self.on_final_boss_punch()
+        elif sound == "sword" and self.on_sword_swing is not None:
+            self.on_sword_swing()
 
     def notify_reload_start(self, actor, previous_state):
         if self.on_reload_started is not None and actor.state == "RELOAD" and previous_state != "RELOAD":

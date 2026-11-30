@@ -43,19 +43,36 @@ class PlayerSwordTests(unittest.TestCase):
         for facing in (-1, 1):
             world = equipped_world("sword")
             world.player.facing = facing
+            slash = world.on_sword_swing = Mock()
             enemy = target(world, side=facing)
             tap(world.controls, "combat_a")
             world.step(config.FIXED_DT)
             self.assertEqual((world.player.sprite_image, world.player.sprite_row), (config.PLAYER_SWORD_IMAGE, 5))
+            slash.assert_not_called()
             advance(world, 0.6)
             self.assertEqual((enemy.hp, world.player.state), (130, "IDLE"))
             self.assertEqual([number.damage for number in world.damage_numbers], [70])
+            slash.assert_called_once_with()
+
+    def test_sword_swing_sounds_on_a_miss_but_not_when_parry_cancels_the_windup(self):
+        world = equipped_world("sword")
+        slash = world.on_sword_swing = Mock()
+        tap(world.controls, "combat_a")
+        advance(world, 0.6)
+        slash.assert_called_once_with()
+        tap(world.controls, "combat_a")
+        world.step(config.FIXED_DT)
+        tap(world.controls, "combat_s")
+        advance(world, 0.6)
+        self.assertEqual(world.player.state, "SWORD_PARRY")
+        slash.assert_called_once_with()
 
     def test_double_jump_second_d_slashes_on_descent_and_leaves_sword_afterimages(self):
         for side in (-1, 1):
             with self.subTest(side=side):
                 world = equipped_world("sword")
                 player = world.player
+                slash = world.on_sword_swing = Mock()
                 double_jump(world)
                 advance(world, 0.23)
                 enemy = target(world, side=side)
@@ -66,9 +83,13 @@ class PlayerSwordTests(unittest.TestCase):
                 self.assertIsNone(player.attack_box)
                 self.assertFalse(world.afterimages)
                 self.assertEqual(enemy.hp, 200)
+                slash.assert_not_called()
 
                 world.controls.press("left" if side < 0 else "right")
                 tap(world.controls, "combat_d")
+                world.step(config.FIXED_DT)
+                self.assertEqual(player.weapon_leap_phase, "DIVE")
+                slash.assert_called_once_with()
                 for _ in range(60):
                     world.step(config.FIXED_DT)
                     if enemy.hp < 200:
@@ -84,6 +105,7 @@ class PlayerSwordTests(unittest.TestCase):
                 world.controls.release("left" if side < 0 else "right")
                 advance(world, 0.7)
                 self.assertEqual((player.state, world.time_scale, enemy.hp), ("IDLE", 1, 130))
+                slash.assert_called_once_with()
                 self.assertFalse(world.afterimages)
 
     def test_sword_d_on_ground_or_first_jump_keeps_the_basic_kick(self):

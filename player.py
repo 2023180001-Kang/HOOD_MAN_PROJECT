@@ -8,7 +8,7 @@ from animation import Animation
 from collision import Rect, attack_hits_body
 from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
                     STEEL_CLUB_DIVE, STEEL_CLUB_SWING, STEEL_CLUB_THROW, STRONG_MOVES, WEAPON_MOVES,
-                    CrowdEscape, moves_for_weapon)
+                    SWORD_DIVE, SWORD_SLASH, CrowdEscape, moves_for_weapon)
 from physics import approach, approach_vector
 from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
                          ShieldProjectile, SteelClubProjectile, SteelPipeProjectile)
@@ -20,7 +20,8 @@ THROW_PROJECTILES = {KNIFE_THROW: KnifeProjectile, PIPE_THROW: SteelPipeProjecti
                      STEEL_CLUB_THROW: SteelClubProjectile, AXE_THROW: AxeProjectile,
                      SHIELD_THROW: ShieldProjectile, BOSS_RIFLE_THROW: BossRifleProjectile}
 SWING_MOVES = {"steel_pipe": tuple(WEAPON_MOVES["steel_pipe"].values()),
-               "steel_club": (STEEL_CLUB_SWING, STEEL_CLUB_DIVE)}
+               "steel_club": (STEEL_CLUB_SWING, STEEL_CLUB_DIVE),
+               "sword": (SWORD_SLASH, SWORD_DIVE)}
 
 
 class Player:
@@ -487,14 +488,17 @@ class Player:
         return Rect(self.x - config.PLAYER_HALF_WIDTH, base,
                     self.x + config.PLAYER_HALF_WIDTH, base + config.PLAYER_HEIGHT)
 
+    def in_weapon_strike_phase(self, move):
+        return (not move.jump_attack
+                or (move.strike_during_dive and self.weapon_leap_phase == "DIVE")
+                or (self.weapon_leap_phase == "LANDING" and self.grounded))
+
     @property
     def swing_sound(self):
         move = self.active_move
         if move is None or move not in SWING_MOVES.get(self.weapon, ()):
             return None
-        # The swing sounds lead into the impact. A dive strikes on landing.
-        if (self.animation.frame >= move.active_frames[0] - 1
-                and (not move.jump_attack or self.weapon_leap_phase == "LANDING")):
+        if self.in_weapon_strike_phase(move) and self.animation.frame >= move.active_frames[0] - 1:
             return self.weapon
         return None
 
@@ -502,13 +506,8 @@ class Player:
     def attack_box(self):
         move = self.active_move
         if (not self.alive or move is None or self.state != move.state
-                or self.animation.frame not in move.active_frames):
+                or self.animation.frame not in move.active_frames or not self.in_weapon_strike_phase(move)):
             return None
-        if move.jump_attack:
-            descending_strike = move.strike_during_dive and self.weapon_leap_phase == "DIVE"
-            landing_strike = self.weapon_leap_phase == "LANDING" and self.grounded
-            if not (descending_strike or landing_strike):
-                return None
         if self.air_kick_phase is not None and (
                 self.air_kick_phase != "KICK" or self.animation.frame != self.air_kick_strike_frame):
             return None

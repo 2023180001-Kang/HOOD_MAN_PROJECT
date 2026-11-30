@@ -239,6 +239,7 @@ PLAYER_STEEL_CLUB_IMAGE = "HoodMan_SteelClub_newChanged_version_8x8.png"
 PLAYER_SWORD_IMAGE = "HoodMan_Sword_Spin_Walk_Run_8x10_2048x2560.png"
 SWORD_PARRY_FPS = 24.0
 SWORD_BULLET_PARRY_SOUND = "hoodman_sword_block_combo.wav"
+SWORD_SWING_SOUND = "metal_blade_slice_pico2d.wav"
 SWORD_PARRY_DURATION = 5.0
 SWORD_PARRY_COOLDOWN = 10.0
 SWORD_PARRY_MOVING_ROWS = {"WALK": 9, "RUN": 10}

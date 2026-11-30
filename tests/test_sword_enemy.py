@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock
 
 import pico2d
 
@@ -48,6 +49,7 @@ class SwordEnemyTests(unittest.TestCase):
 
     def test_basic_slash_hits_once_for_30(self):
         world = World()
+        slash = world.on_sword_swing = Mock()
         enemy = SwordEnemy(world.player.x - 80)
         world.enemies.append(enemy)
         enemy.start_attack()
@@ -57,6 +59,7 @@ class SwordEnemyTests(unittest.TestCase):
                 break
             self.assertEqual((enemy.sprite_image, enemy.animation.row), (config.SWORD_ENEMY_IMAGE, 4))
         self.assertEqual(world.player.hp, config.MAX_HP - 30)
+        slash.assert_called_once_with()
 
     def test_fifth_row_reaches_double_jump_height_and_hits_only_on_landing(self):
         for side in (-1, 1):
@@ -64,6 +67,8 @@ class SwordEnemyTests(unittest.TestCase):
             enemy = SwordEnemy(world.player.x + side * 400, -side)
             world.enemies.append(enemy)
             self.assertTrue(enemy.start_leap(world.player))
+            sounds = []
+            world.on_sword_swing = lambda: sounds.append((enemy.attack_kind, enemy.leap_phase, enemy.jump_height))
             heights, frames, hits = [], set(), []
             for _ in range(240):
                 previous_hp = world.player.hp
@@ -78,6 +83,7 @@ class SwordEnemyTests(unittest.TestCase):
             self.assertAlmostEqual(max(heights), leap_height(), delta=0.02)
             self.assertEqual(frames, set(range(8)))
             self.assertEqual(hits, [(40, "LANDING", 0)])
+            self.assertEqual(sounds, [("slam", "LANDING", 0)])
 
     def test_meeting_a_jumping_player_replaces_the_landing_strike_with_one_slash(self):
         for side in (-1, 1):
@@ -88,17 +94,21 @@ class SwordEnemyTests(unittest.TestCase):
                 enemy.x = enemy.previous_x = player.x + side * 400
                 enemy.ground_y = enemy.previous_ground_y = player.ground_y
                 world.enemies.append(enemy)
+                slash = world.on_sword_swing = Mock()
                 for _ in range(60):
                     world.step(config.FIXED_DT)
+                slash.assert_not_called()
                 world.controls.press("jump")
                 for _ in range(120):
                     world.step(config.FIXED_DT)
                     if enemy.air_contact_attack:
                         break
                 self.assertTrue(enemy.air_contact_attack and enemy.has_hit)
+                slash.assert_called_once_with()
                 self.assertGreater(min(player.jump_height, enemy.jump_height), 0)
                 self.assertEqual((enemy.attack_kind, enemy.animation.row, player.hp), ("slash", 4, config.MAX_HP - 30))
                 self.assertIsNone(enemy.leap_phase)
                 for _ in range(84):
                     world.step(config.FIXED_DT)
                 self.assertEqual((enemy.jump_height, player.hp), (0, config.MAX_HP - 30))
+                slash.assert_called_once_with()

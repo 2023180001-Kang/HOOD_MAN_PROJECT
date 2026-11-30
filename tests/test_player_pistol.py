@@ -59,6 +59,7 @@ class PistolEquipmentTests(unittest.TestCase):
             "pistol_shot": config.PISTOL_SHOT_SOUND,
             "pistol_reload": config.PISTOL_RELOAD_SOUND,
             "sword_bullet_parry": config.SWORD_BULLET_PARRY_SOUND,
+            "sword_swing": config.SWORD_SWING_SOUND,
             "rifle_shot": config.RIFLE_SHOT_SOUND,
             "rifle_reload": config.RIFLE_RELOAD_SOUND,
             "steel_pipe_swing": config.STEEL_PIPE_SWING_SOUND,

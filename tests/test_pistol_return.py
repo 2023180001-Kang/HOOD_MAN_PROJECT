@@ -365,13 +365,15 @@ class PistolDropPickupTests(unittest.TestCase):
             item.x - 605, item.ground_y - 50 + item.display_height + config.WEAPON_PROMPT_GAP,
             "G", (255, 224, 110))
 
-    def test_only_boss_maps_start_with_pistols_on_the_floor(self):
+    def test_only_factory_interior_and_boss_maps_start_with_pistols_on_the_floor(self):
+        pistol_maps = (*config.FACTORY_INSIDE_IMAGES, *config.BOSS_STAGE_IMAGES)
         for seed in range(5):
             world = World(item_rng=random.Random(seed))
             for stage in world.stages:
                 self.assertEqual(len(stage.drop_items), 15)
                 self.assertEqual({item.kind for item in stage.drop_items}, set(stage.initial_drop_kinds))
-                self.assertEqual("pistol" in stage.initial_drop_kinds, stage.image_name in config.BOSS_STAGE_IMAGES)
+                self.assertEqual(any(item.kind == "pistol" for item in stage.drop_items),
+                                 stage.image_name in pistol_maps)
 
 
 if __name__ == "__main__":

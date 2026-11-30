@@ -58,8 +58,11 @@ class DropItemTests(unittest.TestCase):
             world = World(item_rng=random.Random(seed))
             for stage in world.stages:
                 self.assertEqual(len(stage.drop_items), 15)
-                expected = ({"sword", "pistol", "boss_rifle"} if stage.image_name in config.BOSS_STAGE_IMAGES
-                            else {"combat_knife", "steel_pipe"})
+                expected = {"combat_knife", "steel_pipe"}
+                if stage.image_name in config.FACTORY_INSIDE_IMAGES:
+                    expected.add("pistol")
+                elif stage.image_name in config.BOSS_STAGE_IMAGES:
+                    expected = {"sword", "pistol", "boss_rifle"}
                 self.assertEqual({item.kind for item in stage.drop_items}, expected)
                 counts.add(len(stage.drop_items))
                 layouts.add(tuple(layout(stage)))

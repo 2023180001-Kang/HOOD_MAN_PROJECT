@@ -94,6 +94,8 @@ class Stage:
     def initial_drop_kinds(self):
         if self.image_name in config.BOSS_STAGE_IMAGES:
             return ("sword", "pistol", "boss_rifle")
+        if self.image_name in config.FACTORY_INSIDE_IMAGES:
+            return (*config.DROP_ITEM_IMAGES, "pistol")
         return tuple(config.DROP_ITEM_IMAGES)
 
     @property

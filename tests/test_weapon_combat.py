@@ -1,5 +1,6 @@
 import random
 import unittest
+from unittest.mock import Mock
 
 import config
 from combat import MOVES, WEAPON_MOVES
@@ -37,6 +38,46 @@ def double_jump(world):
 
 
 class WeaponCombatTests(unittest.TestCase):
+    def test_picked_up_pipe_sounds_once_per_swing_on_a_miss_or_multiple_hits(self):
+        world = equipped_world("steel_pipe")
+        sound = world.on_steel_pipe_swing = Mock()
+        for swings, targets in ((1, []), (2, [Enemy, Enemy02])):
+            enemies = [target(world, kind) for kind in targets]
+            tap(world.controls, "combat_a")
+            advance(world, 0.175, fps=120)
+            self.assertEqual(sound.call_count, swings - 1)
+            advance(world, 0.025, fps=120)
+            self.assertEqual((world.player.animation.frame, sound.call_count), (3, swings))
+            advance(world, 0.5)
+            self.assertEqual(sound.call_count, swings)
+            for enemy in enemies:
+                self.assertEqual(enemy.hp, enemy.max_hp - 40)
+
+        tap(world.controls, "combat_a")
+        advance(world, 0.1)
+        tap(world.controls, "combat_s")
+        advance(world, 0.5)
+        self.assertIsNone(world.player.weapon)
+        self.assertEqual(sound.call_count, 2)
+
+    def test_pipe_dive_sounds_once_on_landing(self):
+        world = equipped_world("steel_pipe")
+        sound = world.on_steel_pipe_swing = Mock()
+        double_jump(world)
+        tap(world.controls, "combat_d")
+        advance(world, 0.1)
+        self.assertEqual(world.player.weapon_leap_phase, "AIM")
+        tap(world.controls, "combat_d")
+        for _ in range(120):
+            sound.assert_not_called()
+            world.step(config.FIXED_DT)
+            if world.player.weapon_leap_phase == "LANDING":
+                break
+        self.assertEqual(world.player.weapon_leap_phase, "LANDING")
+        sound.assert_called_once_with()
+        advance(world, 0.5)
+        sound.assert_called_once_with()
+
     def test_weapon_strikes_hit_one_pixel_inside_their_forward_reach_and_miss_outside(self):
         reaches = {
             "combat_knife": {"a": 150},

@@ -29,11 +29,12 @@ SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_C
 
 class World:
     def __init__(self, *, rng=None, traffic_rng=None, item_rng=None, on_projectile_fired=None,
-                 on_reload_started=None, on_projectile_deflected=None):
+                 on_reload_started=None, on_projectile_deflected=None, on_steel_pipe_swing=None):
         self.controls = Controls()
         self.on_projectile_fired = on_projectile_fired
         self.on_reload_started = on_reload_started
         self.on_projectile_deflected = on_projectile_deflected
+        self.on_steel_pipe_swing = on_steel_pipe_swing
         self.spawn_rng = rng
         self.traffic_rng = traffic_rng
         self.item_rng = item_rng
@@ -382,7 +383,10 @@ class World:
             self.stage.constrain_actor(enemy)
         stair_moved = self.stage.update_navigation(dt, self.player, self.controls)
         if self.player not in stair_moved:
+            was_swinging_pipe = self.player.swinging_steel_pipe
             self.player.update(dt, self.controls, self.stage.area_for(self.player), process_input=False)
+            if self.on_steel_pipe_swing is not None and not was_swinging_pipe and self.player.swinging_steel_pipe:
+                self.on_steel_pipe_swing()
             self.stage.try_player_stair_catch(self.player)
             self.stage.resolve_player_platforms(self.player, self.controls)
         self.notify_reload_start(self.player, previous_player_state)

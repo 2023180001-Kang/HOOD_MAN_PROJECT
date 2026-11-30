@@ -7,7 +7,7 @@ import config
 from animation import Animation
 from collision import Rect, attack_hits_body
 from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
-                    STEEL_CLUB_THROW, STRONG_MOVES, CrowdEscape, moves_for_weapon)
+                    STEEL_CLUB_THROW, STRONG_MOVES, WEAPON_MOVES, CrowdEscape, moves_for_weapon)
 from physics import approach, approach_vector
 from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
                          ShieldProjectile, SteelClubProjectile, SteelPipeProjectile)
@@ -467,6 +467,15 @@ class Player:
         base = config.GROUND_Y + self.jump_height
         return Rect(self.x - config.PLAYER_HALF_WIDTH, base,
                     self.x + config.PLAYER_HALF_WIDTH, base + config.PLAYER_HEIGHT)
+
+    @property
+    def swinging_steel_pipe(self):
+        move = self.active_move
+        if self.weapon != "steel_pipe" or move not in WEAPON_MOVES["steel_pipe"].values():
+            return False
+        # The clip leads into the impact, so start it one pose before contact.
+        return (self.animation.frame >= move.active_frames[0] - 1
+                and (not move.jump_attack or self.weapon_leap_phase == "LANDING"))
 
     @property
     def attack_box(self):

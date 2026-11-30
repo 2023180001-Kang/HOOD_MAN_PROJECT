@@ -73,6 +73,11 @@ class Assets:
                            if backend.audio_on else None)
         self.rifle_reload = (pico2d.load_wav(str(config.ROOT / config.RIFLE_RELOAD_SOUND))
                              if backend.audio_on else None)
+        self.steel_pipe_swing = (pico2d.load_wav(str(config.ROOT / config.STEEL_PIPE_SWING_SOUND))
+                                 if backend.audio_on else None)
+
+    def play_steel_pipe_swing(self):
+        self._play_sound(self.steel_pipe_swing)
 
     def play_shot_sound(self, projectile):
         # Rifles and thrown weapons also inherit ResearcherBullet's flight physics.
@@ -128,6 +133,7 @@ class Assets:
         self.images.clear()
         self.pistol_shot = self.pistol_reload = self.sword_bullet_parry = None
         self.rifle_shot = self.rifle_reload = None
+        self.steel_pipe_swing = None
         for font in (self.font, self.damage_font):
             if font is not None:
                 pico2d.TTF_CloseFont(font.font)

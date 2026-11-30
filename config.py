@@ -263,6 +263,7 @@ KNIFE_PROJECTILE_IMAGE = "hoodman_throw_combat_knife.png"
 KNIFE_PROJECTILE_CLIP = (58, 114, 139, 40)
 KNIFE_PROJECTILE_SCALE = 56 * SPRITE_SCALE / KNIFE_PROJECTILE_CLIP[2]
 PIPE_THROW_DAMAGE = 50
+STEEL_PIPE_SWING_SOUND = "floraphonic_metal_whoosh_hit for steel pipe_pico2d .wav"
 PIPE_PROJECTILE_IMAGE = "HoodMan_SteelPipe_Projectile.png"
 # Crop the pipe from its padded 1254px canvas and match the held pipe's length.
 PIPE_PROJECTILE_CLIP = (159, 491, 934, 254)

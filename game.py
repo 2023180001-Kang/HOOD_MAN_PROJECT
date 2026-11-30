@@ -66,7 +66,8 @@ class Game:
         self.ui = UI()
         self.world = World(on_projectile_fired=self.assets.play_shot_sound,
                            on_reload_started=self.assets.play_reload_sound,
-                           on_projectile_deflected=self.assets.play_deflection_sound)
+                           on_projectile_deflected=self.assets.play_deflection_sound,
+                           on_steel_pipe_swing=self.assets.play_steel_pipe_swing)
         self.menu = MainMenu(cleared_stages=self.world.cleared_stages)
         self.running = True
         self._menu_requested = False

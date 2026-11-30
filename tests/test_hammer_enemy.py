@@ -3,8 +3,9 @@ import unittest
 import pico2d
 
 import config
-from hammer_enemy import HammerEnemy
+from hammer_enemy import DASH_DISTANCE, DASH_DURATION, HammerEnemy
 from player import Player
+from tests.helpers import ManualSpawnWorld, advance
 from tests.test_main_menu import process_menu_events
 from tests.test_menu_return import key_event, scene
 
@@ -36,3 +37,55 @@ class HammerEnemyTests(unittest.TestCase):
         self.assertTrue(hammer.try_hit(player))
         self.assertFalse(hammer.try_hit(player))
         self.assertEqual(player.hp, hp - 50)
+
+    def test_dash_locks_its_lane_for_one_and_a_half_seconds_then_hits_once(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                world = ManualSpawnWorld()
+                player = world.player
+                player.x = 1200
+                start = player.x - facing * 260
+                hammer = HammerEnemy(start, ground_y=player.ground_y)
+                world.enemies = [hammer]
+                world.update(config.FIXED_DT)
+                self.assertEqual((hammer.state, hammer.animation.row), ("DASH_READY", 6))
+                self.assertEqual((hammer.dash_lane.left, hammer.dash_lane.right),
+                                 tuple(sorted((start, start + facing * DASH_DISTANCE))))
+                hp = player.hp
+                advance(world, 0.75, fps=120)
+                self.assertAlmostEqual(hammer.dash_charge, 0.5)
+                advance(world, 0.75 - config.FIXED_DT, fps=120)
+                self.assertEqual((hammer.state, hammer.x, player.hp), ("DASH_READY", start, hp))
+                world.update(config.FIXED_DT)
+                self.assertEqual((hammer.state, hammer.animation.row, hammer.x), ("DASH", 6, start))
+                advance(world, DASH_DURATION, fps=120)
+                self.assertAlmostEqual(hammer.x, start + facing * DASH_DISTANCE)
+                self.assertEqual((player.hp, hammer.dash_charge), (hp - 60, 0))
+
+    def test_stepping_out_of_the_warning_evades_a_wall_clipped_dash(self):
+        world = ManualSpawnWorld()
+        player = world.player
+        player.x, player.ground_y = 2400, 100
+        hammer = HammerEnemy(2230, ground_y=100)
+        world.enemies = [hammer]
+        world.update(config.FIXED_DT)
+        lane = hammer.dash_lane
+        right_limit = world.stage.walkable.x_limits(100, hammer.boundary_padding)[1]
+        self.assertEqual(lane.right, right_limit)
+        player.ground_y = lane.top + 1
+        advance(world, 1.5 + DASH_DURATION, fps=120)
+        self.assertAlmostEqual(hammer.x, right_limit)
+        self.assertEqual(player.hp, player.max_hp)
+
+    def test_hitting_a_charging_hammer_cancels_the_dash(self):
+        world = ManualSpawnWorld()
+        player = world.player
+        hammer = HammerEnemy(player.x + 240, ground_y=player.ground_y)
+        world.enemies = [hammer]
+        world.update(config.FIXED_DT)
+        self.assertEqual(hammer.state, "DASH_READY")
+        hammer.take_damage(10)
+        self.assertEqual((hammer.state, hammer.dash_charge), ("HIT", 0))
+        advance(world, 1.5)
+        self.assertNotIn(hammer.state, ("DASH_READY", "DASH"))
+        self.assertEqual(player.hp, player.max_hp)

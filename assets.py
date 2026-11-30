@@ -1,5 +1,6 @@
 """Load shared pico2d resources once, independent of the working directory."""
 
+import ctypes
 import json
 import os
 from math import atan2, cos, radians, sin, tau
@@ -7,6 +8,7 @@ from pathlib import Path
 
 import pico2d
 from pico2d import pico2d as backend
+from sdl2 import SDL_BLENDMODE_BLEND, SDL_GetRenderDrawBlendMode, SDL_SetRenderDrawBlendMode
 
 import config
 from final_boss import FinalBoss
@@ -14,6 +16,16 @@ from player import Player
 from projectiles import (PlayerPistolBullet, PlayerRifleBullet, ResearcherBullet, RifleBullet,
                          SniperBullet, ThrownWeaponProjectile)
 from researcher import Researcher
+
+
+def draw_translucent_rectangle(left, bottom, right, top, color):
+    previous_mode = ctypes.c_int()
+    SDL_GetRenderDrawBlendMode(backend.renderer, ctypes.byref(previous_mode))
+    SDL_SetRenderDrawBlendMode(backend.renderer, SDL_BLENDMODE_BLEND)
+    try:
+        pico2d.draw_rectangle(left, bottom, right, top, *color, filled=True)
+    finally:
+        SDL_SetRenderDrawBlendMode(backend.renderer, previous_mode.value)
 
 
 class Assets:
@@ -225,6 +237,11 @@ class Assets:
             if (-radius <= x < config.SCREEN_WIDTH + radius
                     and -radius <= y < config.SCREEN_HEIGHT + radius):
                 pico2d.draw_circle(x, y, radius, *config.RESEARCHER_AIM_COLOR, filled=True)
+
+    def draw_dash_warning(self, lane, camera_x, camera_y):
+        rect = lane.translated(-camera_x, -camera_y)
+        draw_translucent_rectangle(rect.left, rect.bottom, rect.right, rect.top, (235, 35, 43, 75))
+        pico2d.draw_rectangle(rect.left, rect.bottom, rect.right, rect.top, 255, 60, 63)
 
     def draw_stage_door(self, door, background, tile_x, bottom, scale, *, mirrored=False):
         image = self.images[door.image_name]

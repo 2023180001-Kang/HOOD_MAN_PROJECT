@@ -2,24 +2,17 @@
 
 import ctypes
 
-import pico2d
-from pico2d import pico2d as backend
 from sdl2 import (SDL_BLENDMODE_ADD, SDL_BLENDMODE_BLEND, SDL_GetMouseFocus, SDL_GetMouseState,
-                  SDL_GetRenderDrawBlendMode, SDL_SetRenderDrawBlendMode, SDL_SetTextureBlendMode)
+                  SDL_SetTextureBlendMode)
 
 import config
+from assets import draw_translucent_rectangle
 from main_menu import MenuButton
 
 
 def draw_black_overlay(alpha):
-    previous_mode = ctypes.c_int()
-    SDL_GetRenderDrawBlendMode(backend.renderer, ctypes.byref(previous_mode))
-    SDL_SetRenderDrawBlendMode(backend.renderer, SDL_BLENDMODE_BLEND)
-    try:
-        pico2d.draw_rectangle(0, 0, config.SCREEN_WIDTH - 1, config.SCREEN_HEIGHT - 1,
-                              0, 0, 0, alpha, filled=True)
-    finally:
-        SDL_SetRenderDrawBlendMode(backend.renderer, previous_mode.value)
+    draw_translucent_rectangle(0, 0, config.SCREEN_WIDTH - 1, config.SCREEN_HEIGHT - 1,
+                               (0, 0, 0, alpha))
 
 
 class DeathScreen:

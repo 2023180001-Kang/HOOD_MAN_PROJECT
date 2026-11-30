@@ -5,6 +5,7 @@ from math import ceil, floor, hypot
 import config
 from combat import STRONG_MOVES, moves_for_weapon
 from death_screen import DeathScreen
+from hammer_enemy import HammerEnemy
 from physics import clamp
 from sword_enemy import SwordEnemy
 from training_room import OPPONENTS
@@ -194,26 +195,20 @@ class UI:
                              (126, 218, 255))
 
     def draw_enemy_health(self, assets, world, camera_x, camera_y):
-        import pico2d
-
         for enemy in world.enemies:
-            if not enemy.alive or world.training:
+            hammer = isinstance(enemy, HammerEnemy)
+            if not enemy.alive or (world.training and not hammer):
                 continue
             tile = assets.frames[enemy.sprite_image][enemy.animation.row - 1][enemy.animation.frame]
             scale = config.SPRITE_IMAGE_SCALES.get(enemy.sprite_image, config.SPRITE_SCALE)
             height = (tile["clip"][3] + tile.get("offset_y", 0)) * scale
             left = enemy.x - camera_x - config.ENEMY_HP_BAR_WIDTH / 2
             bottom = enemy.y - camera_y + height + config.ENEMY_HP_BAR_GAP
-            right = left + config.ENEMY_HP_BAR_WIDTH
-            ratio = clamp(enemy.hp / enemy.max_hp, 0.0, 1.0)
-            pico2d.draw_rectangle(left - 1, bottom - 1, right,
-                                  bottom + config.ENEMY_HP_BAR_HEIGHT, 12, 12, 16, filled=True)
-            pico2d.draw_rectangle(left, bottom, right - 1,
-                                  bottom + config.ENEMY_HP_BAR_HEIGHT - 1, 50, 15, 20, filled=True)
-            if ratio > 0:
-                pico2d.draw_rectangle(left, bottom, left + config.ENEMY_HP_BAR_WIDTH * ratio - 1,
-                                      bottom + config.ENEMY_HP_BAR_HEIGHT - 1,
-                                      215, 38, 45, filled=True)
+            if hammer:
+                self.draw_enemy_bar(left, bottom, enemy.dash_charge, (20, 44, 86), (48, 151, 255))
+                bottom += config.ENEMY_HP_BAR_HEIGHT + 3
+            self.draw_enemy_bar(left, bottom, clamp(enemy.hp / enemy.max_hp, 0.0, 1.0),
+                                (50, 15, 20), (215, 38, 45))
         if assets.damage_font is not None:
             for number in world.damage_numbers:
                 text = f"-{number.damage:g}"
@@ -222,6 +217,18 @@ class UI:
                 assets.damage_font.draw(x + 1, y - 1, text, (12, 15, 20))
                 color = (255, 143, 143) if number.on_player else (255, 224, 110)
                 assets.damage_font.draw(x, y, text, color)
+
+    @staticmethod
+    def draw_enemy_bar(left, bottom, ratio, background, fill):
+        import pico2d
+
+        right = left + config.ENEMY_HP_BAR_WIDTH
+        top = bottom + config.ENEMY_HP_BAR_HEIGHT
+        pico2d.draw_rectangle(left - 1, bottom - 1, right, top, 12, 12, 16, filled=True)
+        pico2d.draw_rectangle(left, bottom, right - 1, top - 1, *background, filled=True)
+        if ratio > 0:
+            pico2d.draw_rectangle(left, bottom, left + config.ENEMY_HP_BAR_WIDTH * ratio - 1,
+                                  top - 1, *fill, filled=True)
 
     def draw_pickup_prompt(self, assets, world, camera_x, camera_y):
         if assets.font is None:

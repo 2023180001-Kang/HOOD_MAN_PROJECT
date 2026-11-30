@@ -304,8 +304,8 @@ class Game:
         for enemy in self.world.enemies:
             if isinstance(enemy, (Researcher, FinalBoss)) and not isinstance(enemy, Sniper):
                 self.assets.draw_researcher_aim(enemy, camera_x, camera_y)
-            elif isinstance(enemy, AxeEnemy):
-                self.assets.draw_axe_throw_warning(enemy, camera_x, camera_y, self.world.stage.width)
+            if isinstance(enemy, (AxeEnemy, FinalBoss)):
+                self.assets.draw_throw_warning(enemy, camera_x, camera_y, self.world.stage.width)
         # Stable depth sorting puts older echoes behind newer ones and the
         # live actors on the same floor, without sorting by airborne height.
         sprites = [(image.ground_y, image, image.image_name, image.opacity)

@@ -32,6 +32,7 @@ class FinalBoss(Enemy02):
     airborne_frames = (2, 3, 4, 5)
     leap_min_distance = 0
     aim_duration = 1.0
+    warn_knife_throw = False
     base_damage = 10  # Rifle shot. Melee and knife damage come from attacks.
 
     def __init__(self, *args, **kwargs):
@@ -135,7 +136,10 @@ class FinalBoss(Enemy02):
         self.attack_kind = kind
         self.air_contact_attack = self.air_contact_pending = air_contact
         speed = 1.5 if kind in ("punch", "kick") else 1.0
-        self.animation.definitions["ATTACK"] = (self.attacks[kind][0], self.attack_fps * speed, False)
+        fps = self.attack_fps * speed
+        if kind == "throw" and self.warn_knife_throw:
+            fps = EnemyKnifeProjectile.release_frame / config.FINAL_BOSS_KNIFE_THROW_WARNING
+        self.animation.definitions["ATTACK"] = (self.attacks[kind][0], fps, False)
         self.vx = self.ground_vy = 0.0
         Enemy.start_attack(self)
         self.cooldown /= speed
@@ -177,7 +181,20 @@ class FinalBoss(Enemy02):
             self.facing = 1 if player.x > self.x else -1
             self._start_move("throw")
             return
+        was_preparing = self.preparing_knife_throw
         super()._update_ai(dt, player)
+        if self.warn_knife_throw and not was_preparing and self.preparing_knife_throw:
+            # Melee combo entry advances its first frame immediately. Start its
+            # warning clock on the first visible frame, just like a ranged throw.
+            self.animation.elapsed = 0.0
+
+    @property
+    def preparing_knife_throw(self):
+        return self.alive and self.has_knife and self.state == "ATTACK" and self.attack_kind == "throw"
+
+    def throw_warning_points(self, world_width):
+        if self.warn_knife_throw and self.preparing_knife_throw:
+            yield from EnemyKnifeProjectile.warning_points(self, world_width)
 
     def take_projectile(self):
         if not self.alive:
@@ -192,14 +209,10 @@ class FinalBoss(Enemy02):
             self.ammo -= 1
             self.fire_remaining += config.AR_SOLDIER_FIRE_INTERVAL
             return bullet
-        if (self.state == "ATTACK" and self.attack_kind == "throw" and self.has_knife
-                and self.animation.frame >= EnemyKnifeProjectile.release_frame):
-            self.has_knife = False
-            forward, height = EnemyKnifeProjectile.release_offset
-            knife = EnemyKnifeProjectile(self.x + self.facing * forward * config.SPRITE_SCALE, self.ground_y,
-                                        self.jump_height + height * config.SPRITE_SCALE, self.facing,
-                                        self.floor, shooter=self)
-            knife.damage = self.damage_for("throw")
+        if self.preparing_knife_throw:
+            knife = self.release_thrown_weapon(EnemyKnifeProjectile)
+            if knife is not None:
+                self.has_knife = False
             return knife
         return None
 

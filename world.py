@@ -126,6 +126,8 @@ class World:
         spawned = self.spawner.spawn(count, self.elapsed, enemy_type=enemy_type)
         for enemy in spawned:
             enemy.encounter_member = encounter
+            if isinstance(enemy, FinalBoss):
+                enemy.warn_knife_throw = self.stage.image_name in config.BOSS_STAGE_IMAGES
         place_ranged_spawns(self.player, self.enemies, spawned,
                             include_snipers=self.stage.image_name == config.BOSS_STAGE_IMAGES[-1])
         self.enemies.extend(spawned)

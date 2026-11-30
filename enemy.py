@@ -274,6 +274,19 @@ class Enemy:
     def take_projectile(self):
         return None  # Melee enemies never emit a projectile.
 
+    def release_thrown_weapon(self, projectile_type):
+        row, windup_fps, _ = self.animation.definitions["ATTACK"]
+        release_frame = projectile_type.release_frame
+        overshoot = self.animation.elapsed - release_frame / windup_fps
+        if overshoot < -1e-9:
+            return None
+        # The empty-handed follow-through uses the fighter's normal attack speed.
+        self.animation.definitions["ATTACK"] = (row, self.attack_fps, False)
+        self.animation.elapsed = (release_frame + 1e-9) / self.attack_fps + max(0.0, overshoot)
+        shot = projectile_type.from_enemy(self)
+        shot.damage = self.damage_for("throw")
+        return shot
+
     def knockback(self, player_x, player_ground_y=None):
         if not self.alive or self.knockback_started:
             return

@@ -93,32 +93,16 @@ class AxeEnemy(Enemy):
             self.attack_kind = "swing"
             self.animation.definitions["ATTACK"] = (self.attacks["swing"][0], self.attack_fps, False)
 
-    def _new_thrown_axe(self):
-        forward, height = EnemyAxeProjectile.release_offset
-        return EnemyAxeProjectile(self.x + self.facing * forward * config.SPRITE_SCALE,
-                                  self.ground_y, self.jump_height + height * config.SPRITE_SCALE,
-                                  self.facing, self.floor, shooter=self)
-
     def throw_warning_points(self, world_width):
-        if not self.preparing_throw:
-            return
-        axe = self._new_thrown_axe()
-        axe.world_width = world_width
-        interval = config.RESEARCHER_AIM_DOT_SPACING / axe.speed
-        while not axe.finished:
-            yield axe.x, axe.y
-            axe.update(interval, None)
+        if self.preparing_throw:
+            yield from EnemyAxeProjectile.warning_points(self, world_width)
 
     def take_projectile(self):
-        if not self.preparing_throw or self.animation.elapsed + 1e-9 < config.AXE_ENEMY_THROW_WARNING:
+        if not self.preparing_throw:
             return None
-        # Resume the fighter's normal speed at the empty-handed release frame.
-        overshoot = max(0.0, self.animation.elapsed - config.AXE_ENEMY_THROW_WARNING)
-        self.animation.definitions["ATTACK"] = (self.attacks["throw"][0], self.attack_fps, False)
-        self.animation.elapsed = (EnemyAxeProjectile.release_frame + 1e-9) / self.attack_fps + overshoot
-        self._set_armed(False)
-        shot = self._new_thrown_axe()
-        shot.damage = self.damage_for("throw")
+        shot = self.release_thrown_weapon(EnemyAxeProjectile)
+        if shot is not None:
+            self._set_armed(False)
         return shot
 
     def seek_axe(self, item, player):

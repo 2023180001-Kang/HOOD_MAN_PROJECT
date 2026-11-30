@@ -306,6 +306,22 @@ class ThrownWeaponProjectile(ResearcherBullet):
     gravity = 1200.0
     half_width = half_height = 20.0
 
+    @classmethod
+    def from_enemy(cls, enemy):
+        forward, height = cls.release_offset
+        return cls(enemy.x + enemy.facing * forward * config.SPRITE_SCALE, enemy.ground_y,
+                   enemy.jump_height + height * config.SPRITE_SCALE, enemy.facing, enemy.floor,
+                   shooter=enemy)
+
+    @classmethod
+    def warning_points(cls, enemy, world_width):
+        preview = cls.from_enemy(enemy)
+        preview.world_width = world_width
+        interval = config.RESEARCHER_AIM_DOT_SPACING / preview.speed
+        while not preview.finished:
+            yield preview.x, preview.y
+            preview.update(interval, None)
+
     @property
     def horizontal_limits(self):
         return config.DROP_ITEM_HALF_WIDTH, self.world_width - config.DROP_ITEM_HALF_WIDTH

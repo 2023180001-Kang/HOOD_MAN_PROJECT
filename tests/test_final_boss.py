@@ -1,8 +1,11 @@
+from copy import copy
 import unittest
+from unittest.mock import Mock, patch
 
 import pico2d
 
 import config
+from assets import Assets
 from drop_items import DropItem
 from enemy02 import leap_height
 from final_boss import FinalBoss
@@ -12,13 +15,16 @@ from tests.test_main_menu import process_menu_events
 from tests.test_menu_return import key_event, scene
 
 
-def arena(gap=300):
+def arena(gap=300, *, stage_image=config.BOSS_STAGE_IMAGES[0]):
     world = ManualSpawnWorld()
-    world.select_stage(config.STAGE_IMAGES.index(config.BOSS_STAGE_IMAGES[0]))
+    world.select_stage(config.STAGE_IMAGES.index(stage_image))
     world.stage.drop_items.clear()
     world.player.x = world.player.previous_x = 1200
-    boss = FinalBoss(1200 - gap, 1 if gap >= 0 else -1, ground_y=world.player.ground_y)
-    world.enemies.append(boss)
+    world.spawn_enemies(1, FinalBoss)
+    boss, = world.enemies
+    boss.x = boss.previous_x = 1200 - gap
+    boss.ground_y = boss.previous_ground_y = world.player.ground_y
+    boss.facing = 1 if gap >= 0 else -1
     return world, boss
 
 
@@ -226,21 +232,32 @@ class FinalBossTests(unittest.TestCase):
         self.assertFalse(world.projectiles)
 
     def test_fifth_throw_frame_emits_one_knife_that_hits_falls_and_can_be_reused(self):
-        for direction, player_picks_up in ((1, True), (-1, False)):
-            world, boss = arena(180 * direction)
+        for direction, stage_image in zip((1, -1), config.BOSS_STAGE_IMAGES):
+            world, boss = arena(180 * direction, stage_image=stage_image)
             boss.ammo = boss.reserve_magazines = 0
-            for _ in range(100):
-                world.step(config.FIXED_DT)
-                if world.projectiles:
-                    break
-                self.assertEqual(boss.animation.row, 9)
-                self.assertLess(boss.animation.frame, 4)
+            world.step(config.FIXED_DT)
+            points = list(boss.throw_warning_points(world.stage.width))
+            self.assertGreater(len(points), 1)
+            self.assertLess(points[-1][1], points[0][1])
+            advance(world, 1 - config.FIXED_DT, fps=120)
+            self.assertFalse(world.projectiles)
+            self.assertTrue(boss.has_knife)
+            self.assertEqual(list(boss.throw_warning_points(world.stage.width)), points)
+            world.step(config.FIXED_DT)
             knife, = world.projectiles
             self.assertIsInstance(knife, EnemyKnifeProjectile)
             self.assertEqual((boss.animation.frame, knife.facing, knife.image_name),
                              (4, direction, config.KNIFE_PROJECTILE_IMAGE))
             self.assertFalse(boss.has_knife)
+            self.assertFalse(list(boss.throw_warning_points(world.stage.width)))
             self.assertIsNone(boss.take_projectile())
+            with self.subTest(trajectory=direction):
+                flight = copy(knife)
+                for x, y in points:
+                    self.assertAlmostEqual(flight.x, x)
+                    self.assertAlmostEqual(flight.y, y)
+                    flight.update(config.RESEARCHER_AIM_DOT_SPACING / flight.speed, None)
+                self.assertTrue(flight.finished)
             advance(world, knife.straight_duration)
             self.assertEqual(world.player.hp, config.MAX_HP - 40)
             self.assertTrue(knife.falling)
@@ -249,7 +266,7 @@ class FinalBossTests(unittest.TestCase):
             item, = world.stage.drop_items
             self.assertTrue(item.grounded)
             self.assertEqual((item.kind, item.floor), ("combat_knife", boss.floor))
-            if player_picks_up:
+            if direction == 1:
                 world.player.x, world.player.ground_y = item.x, item.ground_y
                 tap(world.controls, "weapon_interact")
                 world.step(config.FIXED_DT)
@@ -269,6 +286,47 @@ class FinalBossTests(unittest.TestCase):
                     rows.append(boss.animation.row)
                 self.assertEqual(set(rows), {4, 5, 8, 9})
             self.assertNotIn(item, world.stage.drop_items)
+
+    def test_melee_throw_draws_red_dots_until_interrupted(self):
+        world, boss = arena(80)
+        boss.ammo = boss.reserve_magazines = 0
+        boss.melee_sequence = iter(("throw",))
+        world.step(config.FIXED_DT)
+        advance(world, 1 - config.FIXED_DT, fps=120)
+        self.assertTrue(boss.preparing_knife_throw)
+        self.assertFalse(world.projectiles)
+
+        game = scene()
+        game.world = world
+        game.ui = Mock()
+        game.assets = Mock(spec=Assets)
+        game.assets.draw_throw_warning.side_effect = Assets.__new__(Assets).draw_throw_warning
+        camera_x, camera_y = boss.x - 100, 25
+        points = list(boss.throw_warning_points(world.stage.width))
+        with patch.object(world.stage, "draw"), patch("pico2d.draw_circle") as dot:
+            game.draw_world(camera_x, camera_y)
+            first_x, first_y = points[0]
+            dot.assert_any_call(first_x - camera_x, first_y - camera_y, config.RESEARCHER_AIM_DOT_RADIUS,
+                                *config.RESEARCHER_AIM_COLOR, filled=True)
+            boss.take_damage(10)
+            dot.reset_mock()
+            game.draw_world(camera_x, camera_y)
+            dot.assert_not_called()
+        world.step(config.FIXED_DT)
+        self.assertTrue(boss.has_knife)
+        self.assertFalse(world.projectiles)
+
+    def test_summoning_a_boss_outside_the_boss_maps_keeps_its_normal_throw_timing(self):
+        world, boss = arena(180, stage_image=config.STAGE_IMAGES[0])
+        boss.ammo = boss.reserve_magazines = 0
+        world.step(config.FIXED_DT)
+        self.assertTrue(boss.preparing_knife_throw)
+        self.assertFalse(list(boss.throw_warning_points(world.stage.width)))
+        for _ in range(60):
+            world.step(config.FIXED_DT)
+            if world.projectiles:
+                break
+        self.assertEqual([type(shot) for shot in world.projectiles], [EnemyKnifeProjectile])
 
     def test_unarmed_boss_stays_in_melee_even_with_a_knife_underfoot(self):
         world, boss = arena(90)
@@ -338,7 +396,7 @@ class FinalBossTests(unittest.TestCase):
             self.assertAlmostEqual(boss.cooldown, boss.attack_interval / speed)
             boss.animation.update(4 / (boss.attack_fps * speed) - config.FIXED_DT)
             self.assertFalse(boss.try_hit(player))
-            boss.animation.update(config.FIXED_DT)
+            boss.animation.update(config.FIXED_DT + 1e-9)
             hp = player.hp
             self.assertTrue(boss.try_hit(player))
             self.assertFalse(boss.try_hit(player))

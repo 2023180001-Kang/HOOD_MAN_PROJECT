@@ -44,8 +44,8 @@ class SwordEnemyTests(unittest.TestCase):
         self.assertEqual([type(e) for e in game.world.enemies], [Enemy] * 5)
         game.world.training = True
         game.world.reset()
-        keys(key_event(pico2d.SDLK_c), key_event(pico2d.SDLK_2), key_event(pico2d.SDLK_KP_PLUS))
-        self.assertEqual(game.world.stage.target.opponent.name, "쌍몽둥이")
+        keys(key_event(pico2d.SDLK_c), key_event(pico2d.SDLK_3), key_event(pico2d.SDLK_KP_PLUS))
+        self.assertEqual(game.world.stage.target.opponent.name, "도끼")
 
     def test_basic_slash_hits_once_for_30(self):
         world = World()

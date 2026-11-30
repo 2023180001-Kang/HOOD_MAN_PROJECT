@@ -8,7 +8,6 @@ from combat import STRONG_MOVES, moves_for_weapon
 from drop_items import DropItem
 from effects import DamageNumber
 from enemy import Enemy
-from enemy02 import Enemy02
 from final_boss import FinalBoss
 from giant_enemy import GiantEnemy
 from hammer_enemy import HammerEnemy
@@ -151,10 +150,6 @@ class TrainingThug(TrainingTarget):
     pass
 
 
-class TrainingDualClub(TrainingTarget, Enemy02):
-    pass
-
-
 class TrainingSwordEnemy(TrainingTarget, SwordEnemy):
     pass
 
@@ -223,16 +218,16 @@ GROUP_SUMMONS = {f"spawn_{kind}_{n}": (opponent, n)
                  for n in config.SPAWN_COUNTS}
 OPPONENTS = {
     1: PracticeOpponent("쇠몽둥이", Enemy, TrainingThug, (("basic", "몽둥이 타격"),)),
-    2: PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
+    2: PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),
     3: PracticeOpponent("도끼", AxeEnemy, TrainingAxe, (("swing", "휘두르기"), ("throw", "투척"),
                                                       ("punch", "주먹"), ("kick", "발차기"))),
-    4: PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"), ("punch", "맨주먹"))),
-    5: HAMMER_OPPONENT,
-    7: PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),
-    8: PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss,
+    4: PracticeOpponent("연구원", Researcher, TrainingResearcher, (("shot", "권총 사격"), ("punch", "맨주먹"))),
+    5: GIANT_OPPONENT,
+    6: HAMMER_OPPONENT,
+    7: PracticeOpponent("최종 인간 병기", FinalBoss, TrainingFinalBoss,
                         (("shot", "소총 사격"), ("punch", "주먹"), ("kick", "발차기"), ("stab", "단검 찌르기"),
                          ("throw", "단검 투척"), ("slam", "도약 내려찍기"), ("air_slam", "공중 타격"))),
-    9: PracticeOpponent("저격수", Sniper, TrainingSniper, (("shot", "저격"),)),
+    8: PracticeOpponent("저격수", Sniper, TrainingSniper, (("shot", "저격"),)),
 }
 SELECTION_KEYS = {f"spawn_{number}": opponent for number, opponent in OPPONENTS.items()}
 

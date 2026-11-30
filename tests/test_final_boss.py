@@ -49,7 +49,7 @@ class FinalBossTests(unittest.TestCase):
                     self.assertTrue(all(e.hp == e.max_hp == 400 for e in spawned))
         world.training = True
         world.reset()
-        press(pico2d.SDLK_KP_8)
+        press(pico2d.SDLK_KP_7)
         press(pico2d.SDLK_KP_PLUS)
         boss = world.stage.target
         self.assertIsInstance(boss, FinalBoss)
@@ -217,7 +217,7 @@ class FinalBossTests(unittest.TestCase):
         punch_sound = world.on_final_boss_punch = Mock()
         world.training = True
         world.reset()
-        tap(world.controls, "spawn_8")
+        tap(world.controls, "spawn_7")
         tap(world.controls, "training_target")
         world.step(config.FIXED_DT)
         boss = world.stage.target

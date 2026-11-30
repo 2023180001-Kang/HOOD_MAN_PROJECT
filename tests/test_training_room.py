@@ -8,6 +8,7 @@ import config
 from ar_soldier import ARSoldier
 from combat import AXE_THROW, MOVES, STRONG_MOVES
 from enemy import Enemy
+from enemy02 import Enemy02
 from projectiles import PlayerPistolBullet, SteelClubProjectile
 from shield_soldier import ShieldSoldier
 from sword_enemy import SwordEnemy
@@ -91,7 +92,7 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual(STRONG_MOVES["combat_q"].damage, 35)
 
     def test_applied_enemy_attack_survives_resummon_and_campaign_retry(self):
-        self.press("spawn_8")
+        self.press("spawn_7")
         self.press("training_target")
         self.click_control(974, 28)
         self.click_control(1193, 28)  # Apply rifle shot only.
@@ -103,7 +104,7 @@ class TrainingRoomTests(unittest.TestCase):
         self.assertEqual((boss.damage_for("shot"), boss.damage_for("punch")), (11, 40))
         advance(self.world, 1.07)
         self.assertEqual(self.world.player.last_hit_damage, 11)
-        self.press("spawn_9")
+        self.press("spawn_8")
         self.press("training_target")
         self.assertEqual(self.world.stage.target.attack_damage, config.SNIPER_DAMAGE)
         self.click_control(900, 28)
@@ -284,10 +285,9 @@ class TrainingRoomTests(unittest.TestCase):
     def test_number_then_plus_summons_each_stationary_opponent_and_it_attacks_only_nearby(self):
         cases = {
             1: (config.ENEMY_IMAGE, 20, 200, 5),
-            2: (config.ENEMY02_IMAGE, 30, 200, 6),
+            2: (config.SWORD_ENEMY_IMAGE, 30, 200, 6),
             3: (config.AXE_ENEMY_IMAGE, 40, 400, 5),
             4: (config.RESEARCHER_IMAGE, 40, 200, 6),
-            7: (config.SWORD_ENEMY_IMAGE, 30, 200, 6),
         }
         for number, (image, damage, hp, hit_row) in cases.items():
             with self.subTest(number=number):
@@ -351,8 +351,8 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 0.6)
         self.assertEqual((player.hp, enemy.damage_for("shot")), (player.max_hp - 40 - 16, 40))
 
-    def test_fifth_opponent_is_a_hammer_fighter_and_survives_a_strong_hit_in_training(self):
-        self.press("spawn_5")
+    def test_sixth_opponent_is_a_hammer_fighter_and_survives_a_strong_hit_in_training(self):
+        self.press("spawn_6")
         self.press("training_target")
         target = self.world.stage.target
         self.assertEqual((target.sprite_image, target.hp, target.max_hp), (config.HAMMER_ENEMY_IMAGE, 300, 300))
@@ -363,9 +363,9 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 0.25)
         self.assertEqual((target.hp, target.last_hit_damage, target.state), (1, 35, "HIT"))
 
-    def test_five_selects_the_hammer_and_plus_summons_it_on_both_keyboards(self):
-        for digit, plus in ((pico2d.SDLK_5, pico2d.SDLK_EQUALS),
-                            (pico2d.SDLK_KP_5, pico2d.SDLK_KP_PLUS)):
+    def test_six_selects_the_hammer_and_plus_summons_it_on_both_keyboards(self):
+        for digit, plus in ((pico2d.SDLK_6, pico2d.SDLK_EQUALS),
+                            (pico2d.SDLK_KP_6, pico2d.SDLK_KP_PLUS)):
             with self.subTest(digit=digit):
                 self.press("restart")
                 self.press("training_target")
@@ -387,7 +387,7 @@ class TrainingRoomTests(unittest.TestCase):
                 with patch("pico2d.draw_rectangle"):
                     self.game.ui.draw(assets, self.world)
                 labels = [call.args[2] for call in assets.font.draw.call_args_list]
-                self.assertIn("5  망치", labels)
+                self.assertIn("6  망치", labels)
                 self.assertIn("소환된 적  ·  망치", labels)
                 self.assertIn("공격력   휘두르기 50 / 대시 60", labels)
 
@@ -450,24 +450,24 @@ class TrainingRoomTests(unittest.TestCase):
 
     def test_selection_and_summon_follow_event_order_in_one_batch(self):
         for key in (pico2d.SDLK_2, pico2d.SDLK_PLUS, pico2d.SDLK_6, pico2d.SDLK_PLUS,
-                    pico2d.SDLK_KP_7, pico2d.SDLK_KP_PLUS, pico2d.SDLK_2):
+                    pico2d.SDLK_KP_5, pico2d.SDLK_KP_PLUS, pico2d.SDLK_2):
             process_menu_events(self.game, key_event(key), key_event(key, down=False), menu_screen=False)
         self.world.update(config.FIXED_DT)
         target, = self.world.enemies
-        self.assertEqual(target.sprite_image, config.SWORD_ENEMY_IMAGE)
+        self.assertEqual(target.sprite_image, config.GIANT_ENEMY_IMAGE)
         self.press("training_target")
-        self.assertEqual(self.world.stage.target.sprite_image, config.ENEMY02_IMAGE)
+        self.assertEqual(self.world.stage.target.sprite_image, config.SWORD_ENEMY_IMAGE)
         self.press("restart")
         self.assertIsNone(self.world.stage.target)
         self.press("training_target")
         self.assertEqual(self.world.stage.target.sprite_image, config.ENEMY_IMAGE)
 
-    def test_six_on_either_keyboard_leaves_the_training_selection_alone(self):
-        self.press("spawn_7")
-        for key in (pico2d.SDLK_6, pico2d.SDLK_KP_6):
+    def test_nine_on_either_keyboard_leaves_the_training_selection_alone(self):
+        self.press("spawn_2")
+        for key in (pico2d.SDLK_9, pico2d.SDLK_KP_9):
             process_menu_events(self.game, key_event(key), key_event(key, down=False), menu_screen=False)
             self.world.update(config.FIXED_DT)
-            self.assertIs(self.world.stage.selected_opponent, OPPONENTS[7])
+            self.assertIs(self.world.stage.selected_opponent, OPPONENTS[2])
             self.assertIsNone(self.world.stage.target)
         self.press("training_target")
         self.assertEqual(self.world.stage.target.sprite_image, config.SWORD_ENEMY_IMAGE)
@@ -516,8 +516,9 @@ class TrainingRoomTests(unittest.TestCase):
             self.game.ui.draw(assets, self.world)
         self.assertEqual(assets.damage_font.draw.call_args.args[2], "-70")
         texts = " ".join(call.args[2] for call in assets.font.draw.call_args_list)
-        self.assertNotIn("6  AR 소총", texts)
-        for word in ("조작법 익히기", "1~5·7~9 선택", "7  검병", "8  최종 인간 병기", "9  저격수", "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  800 / 800",
+        self.assertNotIn("쌍몽둥이", texts)
+        for word in ("조작법 익히기", "1~8 선택", "2  검병", "5  자이언트", "6  망치", "7  최종 인간 병기", "8  저격수",
+                     "이단 점프", "G", "+", "Esc", "왼손 잽", "주인공 HP  800 / 800",
                      "소환된 적  ·  쇠몽둥이", "공격력   20", "현재 HP  130", "최대 HP  200", "-10", "+10",
                      "HP 전체 복구", "적용", "시작 HP  800 / 800"):
             self.assertIn(word, texts)
@@ -597,7 +598,7 @@ class TrainingRoomTests(unittest.TestCase):
     def test_applied_enemy_hp_follows_each_type_through_campaign_spawns_and_restart(self):
         plus = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 410)
         apply = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 1190, 368)
-        expected = {kind: (kind.max_hp, kind.max_hp) for kind in (ARSoldier, ShieldSoldier)}
+        expected = {kind: (kind.max_hp, kind.max_hp) for kind in (Enemy02, ARSoldier, ShieldSoldier)}
         for number in OPPONENTS:
             self.press(f"spawn_{number}")
             self.press("training_target")
@@ -771,8 +772,8 @@ class TrainingRoomTests(unittest.TestCase):
         with patch("pico2d.draw_rectangle"):
             self.game.ui.draw(assets, self.world)
         texts = [call.args[2] for call in assets.font.draw.call_args_list]
-        self.assertIn("소환된 적  ·  쌍몽둥이", texts)
-        self.assertIn("공격력   타격 30   /   내려찍기 50", texts)
+        self.assertIn("소환된 적  ·  검병", texts)
+        self.assertIn("공격력   베기 30   /   내려찍기 40", texts)
         self.assertIn("현재 HP  180     최대 HP  210", texts)
         process_menu_events(self.game, *([minus] * 25), menu_screen=False)
         self.assertEqual((target.hp, target.max_hp), (1, 1))
@@ -785,4 +786,4 @@ class TrainingRoomTests(unittest.TestCase):
         advance(self.world, 2)  # Let the piercing club fly past the summon point.
         self.press("training_target")
         target = self.world.stage.target
-        self.assertEqual((target.opponent.name, target.hp, target.max_hp), ("권총", 200, 200))
+        self.assertEqual((target.opponent.name, target.hp, target.max_hp), ("연구원", 200, 200))

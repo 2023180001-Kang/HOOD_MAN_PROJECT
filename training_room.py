@@ -197,6 +197,7 @@ class TrainingARSoldier(TrainingGunner, ARSoldier):
 
 
 class TrainingFinalBoss(TrainingTarget, FinalBoss):
+    warn_knife_throw = False
     # Exercise the full encounter while keeping the room's HP controls.
     _update_ai = FinalBoss._update_ai
 

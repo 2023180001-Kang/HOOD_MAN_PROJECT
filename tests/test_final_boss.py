@@ -316,17 +316,33 @@ class FinalBossTests(unittest.TestCase):
         self.assertTrue(boss.has_knife)
         self.assertFalse(world.projectiles)
 
-    def test_summoning_a_boss_outside_the_boss_maps_keeps_its_normal_throw_timing(self):
-        world, boss = arena(180, stage_image=config.STAGE_IMAGES[0])
-        boss.ammo = boss.reserve_magazines = 0
-        world.step(config.FIXED_DT)
-        self.assertTrue(boss.preparing_knife_throw)
-        self.assertFalse(list(boss.throw_warning_points(world.stage.width)))
-        for _ in range(60):
-            world.step(config.FIXED_DT)
-            if world.projectiles:
-                break
-        self.assertEqual([type(shot) for shot in world.projectiles], [EnemyKnifeProjectile])
+    def test_b_summons_warn_for_a_full_second_before_throwing_on_every_nonboss_map(self):
+        game = scene()
+        game.world = world = ManualSpawnWorld()
+        for index, image in enumerate(config.STAGE_IMAGES):
+            if image in config.BOSS_STAGE_IMAGES:
+                continue
+            for digit in (pico2d.SDLK_1, pico2d.SDLK_KP_1):
+                with self.subTest(stage=image, digit=digit):
+                    world.reset(stage_index=index)
+                    for key in (pico2d.SDLK_b, digit):
+                        process_menu_events(game, key_event(key), key_event(key, down=False), menu_screen=False)
+                        world.step(config.FIXED_DT)
+                    boss, = world.enemies
+                    boss.ammo = boss.reserve_magazines = 0
+                    boss.x = boss.previous_x = world.player.x - 180
+                    boss.ground_y = boss.previous_ground_y = world.player.ground_y
+                    world.step(config.FIXED_DT)
+                    path = list(boss.throw_warning_points(world.stage.width))
+                    self.assertGreater(len(path), 1)
+                    advance(world, 1 - config.FIXED_DT, fps=120)
+                    self.assertFalse(world.projectiles)
+                    self.assertEqual(list(boss.throw_warning_points(world.stage.width)), path)
+                    world.step(config.FIXED_DT)
+                    knife, = world.projectiles
+                    self.assertIsInstance(knife, EnemyKnifeProjectile)
+                    self.assertEqual((knife.x, knife.y), path[0])
+                    self.assertFalse(list(boss.throw_warning_points(world.stage.width)))
 
     def test_unarmed_boss_stays_in_melee_even_with_a_knife_underfoot(self):
         world, boss = arena(90)

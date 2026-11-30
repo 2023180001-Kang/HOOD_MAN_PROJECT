@@ -32,7 +32,7 @@ class FinalBoss(Enemy02):
     airborne_frames = (2, 3, 4, 5)
     leap_min_distance = 0
     aim_duration = 1.0
-    warn_knife_throw = False
+    warn_knife_throw = True
     base_damage = 10  # Rifle shot. Melee and knife damage come from attacks.
 
     def __init__(self, *args, **kwargs):

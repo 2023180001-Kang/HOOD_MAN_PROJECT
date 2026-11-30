@@ -189,7 +189,9 @@ class TrainingGunner(TrainingTarget):
 
 
 class TrainingResearcher(TrainingGunner, Researcher):
-    pass
+    @property
+    def practice_reach(self):
+        return TrainingTarget.practice_reach if self.attack_kind == "punch" else TrainingGunner.practice_reach
 
 
 class TrainingARSoldier(TrainingGunner, ARSoldier):
@@ -215,7 +217,7 @@ OPPONENTS = (
     PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
     PracticeOpponent("도끼", AxeEnemy, TrainingAxe, (("swing", "휘두르기"), ("throw", "투척"),
                                                    ("punch", "주먹"), ("kick", "발차기"))),
-    PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"),)),
+    PracticeOpponent("권총", Researcher, TrainingResearcher, (("shot", "권총 사격"), ("punch", "맨주먹"))),
     PracticeOpponent("방패", ShieldSoldier, TrainingShield, (("basic", "방패 타격"),)),
     PracticeOpponent("AR 소총", ARSoldier, TrainingARSoldier, (("shot", "소총 사격"),)),
     PracticeOpponent("검병", SwordEnemy, TrainingSwordEnemy, (("slash", "베기"), ("slam", "내려찍기"))),

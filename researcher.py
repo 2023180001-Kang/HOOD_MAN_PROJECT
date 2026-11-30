@@ -1,4 +1,4 @@
-"""Factory gunner with a half-second shot telegraph and seven-round magazines."""
+"""Factory researcher with limited pistol ammunition and a close-range punch."""
 
 from math import hypot
 
@@ -10,7 +10,7 @@ from projectiles import ResearcherBullet
 
 class Researcher(Enemy):
     death_drop_kind = "pistol"
-    uses_melee_slots = False
+    attacks = {"punch": (8, config.RESEARCHER_PUNCH_DAMAGE)}
     max_hp = config.RESEARCHER_MAX_HP
     attack_kind = "shot"
     base_damage = config.RESEARCHER_DAMAGE
@@ -37,8 +37,12 @@ class Researcher(Enemy):
         return self.image_name
 
     @property
+    def uses_melee_slots(self):
+        return self.attack_kind == "punch"
+
+    @property
     def attack_box(self):
-        return None  # Only a real bullet touching the player can cause damage.
+        return super().attack_box if self.attack_kind == "punch" else None
 
     @property
     def aiming(self):
@@ -68,12 +72,14 @@ class Researcher(Enemy):
         self.animation.set_state("RELOAD")
 
     def start_attack(self):
-        if self.ammo <= 0:
+        self._switch_to_fists_if_empty()
+        if self.ammo <= 0 and self.attack_kind != "punch":
             self.start_reload()
-        else:
-            super().start_attack()
-            self.vx = self.ground_vy = 0.0
-            self.running = False
+            return
+        super().start_attack()
+        self.vx = self.ground_vy = 0.0
+        self.running = False
+        if self.attack_kind == "shot":
             self.aim_remaining = self.aim_duration
             # Hold the original raised-pistol pose just before the muzzle flash.
             self.animation.elapsed = (self.shoot_frame - 1 + 1e-9) / self.attack_fps
@@ -116,8 +122,21 @@ class Researcher(Enemy):
     def at_firing_position(self, dx, dy):
         return abs(dx) <= self.shoot_range + 1e-9 and abs(dy) <= config.ATTACK_DEPTH_TOLERANCE
 
+    def _switch_to_fists_if_empty(self):
+        if (self.ammo == 0 and self.reserve_magazines == 0
+                and self.attack_kind == "shot" and "punch" in self.attacks):
+            self.attack_kind = "punch"
+            self.animation.definitions.update(config.RESEARCHER_UNARMED_MOVEMENT)
+            self.animation.definitions["ATTACK"] = (self.attacks["punch"][0], self.attack_fps, False)
+
+    def update(self, dt, player, walkable=None):
+        super().update(dt, player, walkable)
+        # Change poses once the final shot finishes or is interrupted.
+        if self.state != "ATTACK":
+            self._switch_to_fists_if_empty()
+
     def _update_ai(self, dt, player):
-        if (not self.alive or not player.alive or self.knockback_started
+        if (self.attack_kind == "punch" or not self.alive or not player.alive or self.knockback_started
                 or self.falling_from_upper or self.navigation_target is not None
                 or self.state in ("HIT", "CAR_HIT", "STRONG_HIT")):
             self.aim_remaining = 0.0

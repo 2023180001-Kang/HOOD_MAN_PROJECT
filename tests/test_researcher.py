@@ -130,6 +130,48 @@ class ResearcherTests(unittest.TestCase):
         enemy.update(config.FIXED_DT, player)
         self.assertEqual(enemy.state, "ATTACK")
 
+    def test_last_pistol_shot_leads_to_unarmed_idle_run_walk_and_repeatable_punches(self):
+        for side in (-1, 1):
+            with self.subTest(side=side):
+                world, enemy = encounter(side, gap=420, invincible=True)
+                enemy.ammo, enemy.reserve_magazines = 1, 0
+                shots, reloads = [], []
+                world.on_projectile_fired, world.on_reload_started = shots.append, reloads.append
+                until(world, lambda: bool(shots))
+                self.assertEqual((enemy.animation.row, enemy.ammo, shots[0].damage), (4, 0, 40))
+                for _ in range(120):
+                    if enemy.state != "ATTACK":
+                        break
+                    self.assertEqual(enemy.animation.row, 4)
+                    self.assertIsNone(enemy.attack_box)
+                    world.step(config.FIXED_DT)
+                self.assertEqual((enemy.state, enemy.animation.row), ("IDLE", 9))
+                for state, row in (("RUN", 11), ("WALK", 10), ("ATTACK", 8)):
+                    until(world, lambda: enemy.state == state)
+                    self.assertEqual((enemy.animation.row, enemy.facing), (row, -side))
+                    self.assertIsNone(enemy.aim_line)
+                self.assertFalse(world.projectiles)
+                world.player.invincible = False
+                for hits in (1, 2):
+                    until(world, lambda: world.player.hp < config.MAX_HP - 15 * (hits - 1))
+                    self.assertEqual(world.player.hp, config.MAX_HP - 15 * hits)
+                    self.assertEqual((enemy.animation.row, enemy.animation.frame), (8, 4))
+                    until(world, lambda: enemy.state == "IDLE")
+                    self.assertEqual(world.player.hp, config.MAX_HP - 15 * hits)
+                self.assertEqual((len(shots), len(reloads), enemy.ammo, enemy.reserve_magazines), (1, 0, 0, 0))
+
+    def test_interrupted_last_shot_recovers_unarmed_without_changing_another_researcher(self):
+        world, enemy = encounter(gap=80, invincible=True)
+        other = Researcher(enemy.x)
+        enemy.ammo, enemy.reserve_magazines = 1, 0
+        until(world, lambda: enemy.ammo == 0)
+        enemy.take_damage(1)
+        until(world, lambda: enemy.state == "IDLE")
+        self.assertEqual(enemy.animation.row, 9)
+        until(world, lambda: enemy.state == "ATTACK")
+        self.assertEqual((enemy.animation.row, enemy.attack_damage), (8, 15))
+        self.assertEqual((other.animation.row, other.attack_damage, other.ammo), (1, 40, 7))
+
     def test_reload_interruption_never_refills_early_and_survivor_restarts_reload(self):
         player = Player()
         enemy = Researcher(player.x + 300, -1)
@@ -362,7 +404,7 @@ class ResearcherTests(unittest.TestCase):
         ui.details_visible = True
         with patch("pico2d.draw_rectangle"):
             ui.draw(assets, world)
-        self.assertTrue(any("권총" in call.args[2] and "40" in call.args[2] and "7" in call.args[2]
+        self.assertTrue(any("권총 40" in call.args[2] and "7발" in call.args[2] and "주먹 15" in call.args[2]
                             for call in assets.font.draw.call_args_list))
 
     def test_slow_motion_and_loading_pause_or_scale_bullets_and_reload_together(self):
@@ -389,7 +431,7 @@ class ResearcherTests(unittest.TestCase):
 
         with (config.ROOT / "assets" / "frames.json").open(encoding="utf-8") as file:
             metadata = json.load(file)
-        for name, rows in ((config.RESEARCHER_IMAGE, 7), (config.RESEARCHER_BULLET_IMAGE, 1)):
+        for name, rows in ((config.RESEARCHER_IMAGE, 11), (config.RESEARCHER_BULLET_IMAGE, 1)):
             with Image.open(config.ROOT / name) as image:
                 self.assertEqual((image.size, image.mode), ((2048, rows * 256), "RGBA"))
             self.assertEqual(len(metadata[name]), rows)

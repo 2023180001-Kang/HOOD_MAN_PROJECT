@@ -57,7 +57,10 @@ class FirearmSupplyTests(unittest.TestCase):
                     elif spent == size + 2:
                         expected = (size - 2, magazines - 2)
                     else:
-                        if actor is not FinalBoss:
+                        if actor is Researcher:
+                            until(world, lambda: enemy.state == "ATTACK" and enemy.animation.row == 8)
+                            self.assertEqual((len(shots), shots[-1].damage, enemy.attack_damage), (28, 40, 15))
+                        elif actor is ARSoldier:
                             advance(world, 2)
                             self.assertEqual((len(shots), enemy.state), (spent, "IDLE"))
                         expected = (0, 0)

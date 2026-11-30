@@ -491,7 +491,7 @@ class UI:
             elif source_image in config.FACTORY_INSIDE_IMAGES:
                 enemy_name = "연구원"
                 enemy_help = (f"적 권총 {spawn_damage('shot')} · "
-                              f"{config.RESEARCHER_MAGAZINE_SIZE}발 후 재장전")
+                              f"{config.RESEARCHER_MAGAZINE_SIZE}발 후 재장전 · 탄약 소진 후 주먹 {spawn_damage('punch')}")
             elif source_image in config.LAB_STAGE_IMAGES:
                 enemy_name = "방패 병사 · 연구원" if world.stage.mixes_numeric_summons else "방패 병사"
                 enemy_help = (f"적 공격: 방패 {spawn_damage('basic')} · "

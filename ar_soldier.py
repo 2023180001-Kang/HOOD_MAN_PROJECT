@@ -7,6 +7,7 @@ from researcher import Researcher
 
 
 class ARSoldier(Researcher):
+    attacks = {}
     death_drop_kind = "ar_rifle"
     uses_ranged_spacing = True
     peer_spacing_depth = config.AR_SOLDIER_SPACING_DEPTH

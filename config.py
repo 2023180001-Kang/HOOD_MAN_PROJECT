@@ -449,9 +449,10 @@ SHIELD_SOLDIER_MAX_HP = 400
 SHIELD_SOLDIER_DAMAGE = 40
 SHIELD_SOLDIER_ACTIVE_FRAMES = (3, 4)  # Fifth-row shield swing, zero-based columns.
 SHIELD_SOLDIER_GUARD_DAMAGE_SCALE = 0.5
-RESEARCHER_IMAGE = "hoodman_researcher_.png"  # Preserve the supplied filename.
+RESEARCHER_IMAGE = "hoodman_researcher_changed_version.png"
 RESEARCHER_MAX_HP = 200
 RESEARCHER_DAMAGE = 40
+RESEARCHER_PUNCH_DAMAGE = 15
 RESEARCHER_MAGAZINE_SIZE = PLAYER_PISTOL_MAGAZINE_SIZE
 RESEARCHER_SHOOT_RANGE = 480.0
 RESEARCHER_SHOOT_FRAME = 3  # Muzzle flash in the fourth row, zero-based column.
@@ -800,6 +801,9 @@ RESEARCHER_ANIMATIONS = {
     "DYING": (7, 10.0, False),
     "DEAD": (7, 10.0, False),
     "CAR_HIT": (7, CAR_HIT_FPS, False),
+}
+RESEARCHER_UNARMED_MOVEMENT = {
+    "IDLE": (9, 7.0, True), "WALK": (10, 10.0, True), "RUN": (11, 13.0, True),
 }
 AR_SOLDIER_ANIMATIONS = {
     **ENEMY_ANIMATIONS,

@@ -304,6 +304,22 @@ class TrainingRoomTests(unittest.TestCase):
                 advance(self.world, 2)
                 self.assertEqual(target.state, "IDLE")
 
+    def test_practice_researcher_uses_melee_reach_and_separate_punch_damage(self):
+        self.press("spawn_4")
+        self.press("training_target")
+        enemy = self.world.stage.target
+        player = self.world.player
+        enemy.ammo, enemy.reserve_magazines = 1, 0
+        player.x = enemy.x - 180
+        advance(self.world, 2)
+        self.assertEqual((player.hp, enemy.state, enemy.animation.row), (player.max_hp - 40, "IDLE", 9))
+        self.assertEqual((enemy.damage_for("shot"), enemy.damage_for("punch")), (40, 15))
+        enemy.edit_attack("next")
+        enemy.edit_attack(1)
+        player.x = enemy.x - 85
+        advance(self.world, 0.6)
+        self.assertEqual((player.hp, enemy.damage_for("shot")), (player.max_hp - 40 - 16, 40))
+
     def test_practice_shield_guards_a_strong_attack_and_keeps_its_training_hp_floor(self):
         self.press("spawn_5")
         self.press("training_target")

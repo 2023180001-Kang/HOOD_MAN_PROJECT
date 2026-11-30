@@ -10,6 +10,7 @@ from controls import Controls
 from drop_items import DropItem, drop_placement_extents
 from effects import DamageNumber, HitEffect, SpriteAfterimage, position_shield_impacts
 from final_boss import FinalBoss, update_knife_recovery
+from giant_enemy import GiantEnemy
 from hammer_enemy import HammerEnemy, assign_hammer_dash_roles
 from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_enemy_spacing
 from physics import clamp
@@ -26,6 +27,7 @@ SPAWN_REQUESTS.update({f"spawn_sword_{n}": (n, SwordEnemy) for n in config.SPAWN
 SPAWN_REQUESTS.update({f"spawn_sniper_{n}": (n, Sniper) for n in config.SPAWN_COUNTS})
 SPAWN_REQUESTS.update({f"spawn_boss_{n}": (n, FinalBoss) for n in config.SPAWN_COUNTS})
 SPAWN_REQUESTS.update({f"spawn_hammer_{n}": (n, HammerEnemy) for n in config.SPAWN_COUNTS})
+SPAWN_REQUESTS.update({f"spawn_giant_{n}": (n, GiantEnemy) for n in config.SPAWN_COUNTS})
 
 
 class World:
@@ -660,8 +662,9 @@ class World:
         self.stage.release_actor(self.player)
         for effect in self.effects:
             effect.on_shield = False
-        self.controls.take_presses(("sniper_spawn", "boss_spawn", "hammer_spawn"))
-        self.controls.held.difference_update(("sniper_spawn", "boss_spawn", "hammer_spawn"))
+        prefixes_to_clear = ("sniper_spawn", "boss_spawn", "hammer_spawn", "giant_spawn")
+        self.controls.take_presses(prefixes_to_clear)
+        self.controls.held.difference_update(prefixes_to_clear)
         self.stage_index = destination
         player = self.player
         player.floor = 0

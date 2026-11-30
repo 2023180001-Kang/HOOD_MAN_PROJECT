@@ -11,6 +11,7 @@ from effects import DamageNumber
 from enemy import Enemy
 from enemy02 import Enemy02
 from final_boss import FinalBoss
+from giant_enemy import GiantEnemy
 from hammer_enemy import HammerEnemy
 from physics import clamp
 from player import Player
@@ -219,9 +220,16 @@ class TrainingHammer(TrainingTarget, HammerEnemy):
     _update_ai = HammerEnemy._update_ai
 
 
+class TrainingGiant(TrainingTarget, GiantEnemy):
+    pass
+
+
 HAMMER_OPPONENT = PracticeOpponent("망치", HammerEnemy, TrainingHammer,
                                    (("swing", "망치 휘두르기"), ("dash", "대시")))
-HAMMER_SUMMONS = {f"spawn_hammer_{n}": n for n in config.SPAWN_COUNTS}
+GIANT_OPPONENT = PracticeOpponent("자이언트", GiantEnemy, TrainingGiant, (("basic", "근접 공격"),))
+GROUP_SUMMONS = {f"spawn_{kind}_{n}": (opponent, n)
+                 for kind, opponent in (("hammer", HAMMER_OPPONENT), ("giant", GIANT_OPPONENT))
+                 for n in config.SPAWN_COUNTS}
 OPPONENTS = (
     PracticeOpponent("쇠몽둥이", Enemy, TrainingThug, (("basic", "몽둥이 타격"),)),
     PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
@@ -270,14 +278,14 @@ class TrainingRoom(Stage):
         return self.enemies[0] if self.enemies else None
 
     def handle_target_input(self, controls, player):
-        for key in controls.take_presses((*SELECTION_KEYS, *HAMMER_SUMMONS, "training_target")):
+        for key in controls.take_presses((*SELECTION_KEYS, *GROUP_SUMMONS, "training_target")):
             if key == "training_target":
                 if player.alive:
                     self.summon_target(player)
-            elif key in HAMMER_SUMMONS:
+            elif key in GROUP_SUMMONS:
                 if player.alive:
-                    self.selected_opponent = HAMMER_OPPONENT
-                    self.summon_target(player, HAMMER_SUMMONS[key])
+                    self.selected_opponent, count = GROUP_SUMMONS[key]
+                    self.summon_target(player, count)
             else:
                 self.selected_opponent = SELECTION_KEYS[key]
 
@@ -285,7 +293,8 @@ class TrainingRoom(Stage):
         opponent = self.selected_opponent
         left, right = self.walkable.x_limits(player.ground_y, opponent.training_type.boundary_padding)
         # Keep ordinary targets within reach. Give hammers room to demonstrate the dash.
-        distances = range(220, self.width, 70) if opponent is HAMMER_OPPONENT else (92,)
+        first_distance = 220 if opponent is HAMMER_OPPONENT else 92
+        distances = range(first_distance, self.width, 70)
         positions = ((player.x + side * distance, -side) for distance in distances
                      for side in (player.facing, -player.facing))
         targets = []

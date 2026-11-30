@@ -49,6 +49,7 @@ KEYS = {
     pico2d.SDLK_v: "sniper_spawn",
     pico2d.SDLK_b: "boss_spawn",
     pico2d.SDLK_h: "hammer_spawn",
+    pico2d.SDLK_j: "giant_spawn",
     pico2d.SDLK_PLUS: "training_target",
     pico2d.SDLK_KP_PLUS: "training_target",
 }
@@ -174,7 +175,7 @@ class Game:
                     if event.type == pico2d.SDL_KEYDOWN and not event.key.repeat:
                         if key in SPAWN_PREFIXES and (
                                 self.world.stage_loading or not self.world.player.alive
-                                or (self.world.training and key != "hammer_spawn")):
+                                or (self.world.training and key not in ("hammer_spawn", "giant_spawn"))):
                             continue
                         if key == "sniper_spawn" and not self.world.sniper_stage:
                             continue

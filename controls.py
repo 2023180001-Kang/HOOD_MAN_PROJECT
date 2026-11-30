@@ -6,7 +6,7 @@ import config
 
 
 SPAWN_PREFIXES = {"sword_spawn": "sword", "sniper_spawn": "sniper", "boss_spawn": "boss",
-                  "hammer_spawn": "hammer"}
+                  "hammer_spawn": "hammer", "giant_spawn": "giant"}
 
 
 class Controls:

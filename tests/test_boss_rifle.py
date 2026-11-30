@@ -10,7 +10,7 @@ from tests.test_final_boss import arena
 
 
 class BossRifleTests(unittest.TestCase):
-    def test_player_and_final_boss_sound_once_per_rifle_round(self):
+    def test_player_and_final_boss_sound_once_per_rifle_round_and_reload(self):
         for weapon in config.PLAYER_RIFLES:
             with self.subTest(weapon=weapon):
                 world, boss = arena()
@@ -20,7 +20,9 @@ class BossRifleTests(unittest.TestCase):
                 player.rifle_ammo = boss.ammo = 2
                 assets = Assets.__new__(Assets)
                 assets.rifle_shot = Mock()
+                assets.rifle_reload = Mock()
                 world.on_projectile_fired = assets.play_shot_sound
+                world.on_reload_started = assets.play_reload_sound
                 with patch.object(assets, "_play_sound") as play:
                     world.step(config.FIXED_DT)
                     advance(world, boss.aim_duration - config.FIXED_DT, fps=120)
@@ -33,8 +35,20 @@ class BossRifleTests(unittest.TestCase):
                         self.assertEqual(play.call_args_list, expected)
                         advance(world, config.PLAYER_RIFLE_FIRE_INTERVAL - config.FIXED_DT, fps=120)
                         self.assertEqual(play.call_args_list, expected)
-                    advance(world, 0.3)
-                    self.assertEqual(play.call_count, 4)
+                    world.controls.release("combat_a")
+                    tap(world.controls, "combat_r")
+                    world.step(config.FIXED_DT)
+                    self.assertEqual((player.state, boss.state), ("RELOAD", "RELOAD"))
+                    expected += [call(assets.rifle_reload)] * 2
+                    self.assertEqual(play.call_args_list, expected)
+                    for key in ("right", "left_shift", "combat_r"):
+                        tap(world.controls, key)
+                        advance(world, 0.1)
+                    advance(world, 0.7)
+                    self.assertEqual((player.rifle_ammo, boss.ammo), (20, 20))
+                    tap(world.controls, "combat_r")
+                    world.step(config.FIXED_DT)
+                    self.assertEqual(play.call_args_list, expected)
 
     def loot_rifle(self, *, rounds=20, knife=True):
         world, boss = arena()

@@ -55,28 +55,28 @@ class PistolEquipmentTests(unittest.TestCase):
                     self.assertEqual(tile["offset_x"], (left + right) / 2 - 128)
 
     def test_pistol_texture_and_combat_sounds_are_shared_and_loaded_once(self):
-        shot, reload_sound, sword_parry, rifle_shot = Mock(), Mock(), Mock(), Mock()
+        sounds = {
+            "pistol_shot": config.PISTOL_SHOT_SOUND,
+            "pistol_reload": config.PISTOL_RELOAD_SOUND,
+            "sword_bullet_parry": config.SWORD_BULLET_PARRY_SOUND,
+            "rifle_shot": config.RIFLE_SHOT_SOUND,
+            "rifle_reload": config.RIFLE_RELOAD_SOUND,
+        }
+        samples = {str(config.ROOT / name): Mock() for name in sounds.values()}
         with patch("assets.pico2d.load_image", side_effect=lambda path: Mock()) as load, \
                 patch("assets.pico2d.load_font", return_value=None), \
                 patch("assets.backend.audio_on", True), \
-                patch("assets.pico2d.load_wav", side_effect=[shot, reload_sound, sword_parry, rifle_shot]) as load_wav:
+                patch("assets.pico2d.load_wav", side_effect=samples.__getitem__) as load_wav:
             assets = Assets()
         self.assertIn(config.PLAYER_PISTOL_IMAGE, assets.images)
         self.assertEqual([call.args[0] for call in load.call_args_list].count(
             str(config.ROOT / config.PLAYER_PISTOL_IMAGE)), 1)
-        self.assertEqual(load_wav.call_args_list, [call(str(config.ROOT / config.PISTOL_SHOT_SOUND)),
-                                                   call(str(config.ROOT / config.PISTOL_RELOAD_SOUND)),
-                                                   call(str(config.ROOT / config.SWORD_BULLET_PARRY_SOUND)),
-                                                   call(str(config.ROOT / config.RIFLE_SHOT_SOUND))])
-        self.assertIs(assets.pistol_shot, shot)
-        self.assertIs(assets.pistol_reload, reload_sound)
-        self.assertIs(assets.sword_bullet_parry, sword_parry)
-        self.assertIs(assets.rifle_shot, rifle_shot)
+        self.assertCountEqual(load_wav.call_args_list, [call(path) for path in samples])
+        for attr, name in sounds.items():
+            self.assertIs(getattr(assets, attr), samples[str(config.ROOT / name)])
         assets.release()
-        self.assertIsNone(assets.pistol_shot)
-        self.assertIsNone(assets.pistol_reload)
-        self.assertIsNone(assets.sword_bullet_parry)
-        self.assertIsNone(assets.rifle_shot)
+        for attr in sounds:
+            self.assertIsNone(getattr(assets, attr))
 
     def test_pistol_pose_rows_and_return_to_base_equipment(self):
         player = Player()

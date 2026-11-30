@@ -301,6 +301,7 @@ PLAYER_EQUIPPED_SHEETS = {"pistol": PLAYER_PISTOL_IMAGE, "ar_rifle": PLAYER_RIFL
 PISTOL_SHOT_SOUND = "hoodman_single_gunshot.wav"
 PISTOL_RELOAD_SOUND = "hoodman_pistol_reload.wav"
 RIFLE_SHOT_SOUND = "assets/hoodman_ak47_single_shot.wav"
+RIFLE_RELOAD_SOUND = "HoodMan_Rifle_Reload_pico2d.wav"
 PLAYER_PISTOL_DAMAGE = 70
 PLAYER_PISTOL_MAGAZINE_SIZE = 7
 PLAYER_RIFLE_DAMAGE = 20

@@ -73,10 +73,11 @@ class PistolShootingTests(unittest.TestCase):
     def test_reload_sound_plays_once_per_pistol_even_when_player_and_enemy_reload_together(self):
         assets = Assets.__new__(Assets)
         assets.pistol_reload = Mock()
+        assets.rifle_reload = Mock()
         world = World(on_reload_started=assets.play_reload_sound)
         player = world.player
         player.equip_weapon("pistol")
-        with patch("assets.backend.Mix_GroupAvailable", side_effect=[2, 3]), \
+        with patch("assets.backend.Mix_GroupAvailable", side_effect=[2, 3, 4]), \
                 patch("assets.backend.Mix_PlayChannel") as play:
             tap(world.controls, "combat_r")
             world.step(config.FIXED_DT)
@@ -103,7 +104,7 @@ class PistolShootingTests(unittest.TestCase):
             tap(world.controls, "combat_r")
             world.step(config.FIXED_DT)
             self.assertEqual((player.state, rifleman.state), ("RELOAD", "RELOAD"))
-            self.assertEqual(play.call_count, 2)
+            self.assertEqual(play.call_args_list[2:], [call(4, assets.rifle_reload.wav, 0)])
 
     def test_r_tops_up_on_the_ground_and_in_midair(self):
         for jumping in (False, True):

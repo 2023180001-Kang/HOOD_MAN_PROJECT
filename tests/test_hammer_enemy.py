@@ -1,3 +1,4 @@
+import random
 import unittest
 from unittest.mock import Mock, patch
 
@@ -10,6 +11,7 @@ from tests.helpers import ManualSpawnWorld, advance
 from tests.test_main_menu import process_menu_events
 from tests.test_menu_return import key_event, scene
 from training_room import HAMMER_OPPONENT
+from world import World
 
 
 class HammerEnemyTests(unittest.TestCase):
@@ -40,6 +42,53 @@ class HammerEnemyTests(unittest.TestCase):
         self.assertFalse(hammer.try_hit(player))
         self.assertEqual(player.hp, hp - 50)
 
+    def test_lab_hammers_swing_first_and_half_dash_when_player_retreats(self):
+        for stage_index in (8, 9):
+            with self.subTest(stage=stage_index):
+                world = World(rng=random.Random(8))
+                world.reset(stage_index=stage_index)
+                player = world.player
+                player.x, player.ground_y, player.invincible = 1000, 100, True
+                swung = set()
+                for _ in range(1200):
+                    world.update(config.FIXED_DT)
+                    for hammer in world.enemies:
+                        if hammer.state == "ATTACK" and hammer.animation.frame in hammer.attack_active_frames:
+                            swung.add(hammer)
+                        if hammer not in swung:
+                            self.assertNotIn(hammer.state, ("DASH_READY", "DASH"))
+                    count = len(world.enemies)
+                    self.assertEqual(sum(e.dash_role for e in world.enemies), count // 2)
+                    if len(swung) == 12:
+                        break
+                self.assertEqual(len(swung), 12)
+                dashers = {e for e in world.enemies if e.dash_role}
+                for key in ("right", "left_shift", "jump"):
+                    world.controls.press(key)
+                dashed, melee = set(), set()
+                for tick in range(400):
+                    if tick == 14:
+                        world.controls.release("jump")
+                        world.controls.press("jump")
+                    if tick == 85:
+                        world.controls.release("right")
+                    world.update(config.FIXED_DT)
+                    dashed.update(e for e in world.enemies if e.state == "DASH")
+                    melee.update(e for e in world.enemies if e.state == "ATTACK" and not e.dash_role)
+                self.assertEqual(dashed, dashers)
+                self.assertEqual(melee, swung - dashers)
+
+    def test_survivors_share_dash_roles_after_casualties_and_the_last_can_dash(self):
+        world = ManualSpawnWorld()
+        world.spawn_enemies(4, HammerEnemy)
+        for count, expected in ((4, 2), (3, 1), (2, 1), (1, 1)):
+            world.update(config.FIXED_DT)
+            living = [e for e in world.enemies if e.alive]
+            self.assertEqual(len(living), count)
+            dashers = [e for e in living if e.dash_role]
+            self.assertEqual(len(dashers), expected)
+            dashers[0].take_damage(300)
+
     def test_dash_locks_its_lane_for_one_and_a_half_seconds_then_hits_once(self):
         for facing in (-1, 1):
             with self.subTest(facing=facing):
@@ -48,6 +97,7 @@ class HammerEnemyTests(unittest.TestCase):
                 player.x = 1200
                 start = player.x - facing * 260
                 hammer = HammerEnemy(start, ground_y=player.ground_y)
+                hammer.has_swung = True
                 world.enemies = [hammer]
                 world.update(config.FIXED_DT)
                 self.assertEqual((hammer.state, hammer.animation.row), ("DASH_READY", 6))
@@ -69,6 +119,7 @@ class HammerEnemyTests(unittest.TestCase):
         player = world.player
         player.x, player.ground_y = 2400, 100
         hammer = HammerEnemy(2230, ground_y=100)
+        hammer.has_swung = True
         world.enemies = [hammer]
         world.update(config.FIXED_DT)
         lane = hammer.dash_lane
@@ -83,6 +134,7 @@ class HammerEnemyTests(unittest.TestCase):
         world = ManualSpawnWorld()
         player = world.player
         hammer = HammerEnemy(player.x + 240, ground_y=player.ground_y)
+        hammer.has_swung = True
         world.enemies = [hammer]
         world.update(config.FIXED_DT)
         self.assertEqual(hammer.state, "DASH_READY")
@@ -106,14 +158,23 @@ class HammerEnemyTests(unittest.TestCase):
         world.controls.press("training_target")
         game.update(config.FIXED_DT)
         target, = world.enemies
-        self.assertEqual((target.state, target.attack_choices["dash"]), ("DASH_READY", "대시"))
+        self.assertEqual(target.attack_choices["dash"], "대시")
+        hp = world.player.hp
+        for _ in range(360):
+            game.update(config.FIXED_DT)
+            self.assertNotIn(target.state, ("DASH_READY", "DASH"))
+            if world.player.hp != hp:
+                break
+        self.assertEqual(world.player.hp, hp - 50)
         target.edit_attack("next")
         target.edit_attack(1)
+        world.player.x = target.x - 250
         hp = world.player.hp
-        advance(world, 1.5 + DASH_DURATION, fps=120)
+        for _ in range(360):
+            game.update(config.FIXED_DT)
+            if world.player.hp != hp:
+                break
         self.assertEqual(world.player.hp, hp - 61)
-        advance(world, 2.0)
-        self.assertEqual(world.player.last_hit_damage, 50)
 
     def test_dash_gauge_sits_below_hp_and_tracks_the_windup_in_both_modes(self):
         game = scene()
@@ -123,6 +184,7 @@ class HammerEnemyTests(unittest.TestCase):
                 world.training = training
                 world.reset()
                 hammer = HammerEnemy(world.player.x + 220, ground_y=world.player.ground_y)
+                hammer.has_swung = True
                 world.enemies = [hammer]
                 world.update(config.FIXED_DT)
                 advance(world, 0.75, fps=120)

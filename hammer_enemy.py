@@ -1,4 +1,4 @@
-"""Hammer fighter summoned with H and a number."""
+"""Laboratory hammer fighters and their shared dash roles."""
 
 import config
 from collision import Rect, same_floor
@@ -32,6 +32,8 @@ class HammerEnemy(Enemy):
         super().__init__(*args, **kwargs)
         self.dash_cooldown = 0.0
         self.dash_lane = None
+        self.has_swung = False
+        self.dash_role = True  # A lone hammer can use both attacks.
 
     @property
     def sprite_image(self):
@@ -65,7 +67,8 @@ class HammerEnemy(Enemy):
 
     def try_start_dash(self, player):
         dx = player.x - self.x
-        if (self.dash_cooldown > 0 or self.knockback_started or not player.alive
+        if (not self.has_swung or not self.dash_role or self.dash_cooldown > 0
+                or self.knockback_started or not player.alive
                 or self.navigation_target is not None or self.falling_from_upper
                 or not same_floor(self, player) or abs(player.ground_y - self.ground_y) > config.ATTACK_DEPTH_TOLERANCE
                 or not config.ENEMY_ATTACK_REACH + config.PLAYER_HALF_WIDTH < abs(dx) <= DASH_DISTANCE):
@@ -107,6 +110,8 @@ class HammerEnemy(Enemy):
         if self.state in ("IDLE", "WALK", "RUN") and self.try_start_dash(player):
             return
         super()._update_ai(dt, player)
+        if self.state == "ATTACK" and self.animation.frame >= self.attack_active_frames[0]:
+            self.has_swung = True
 
     def take_strong_hit(self, move, direction):
         if not super().take_strong_hit(move, direction):
@@ -119,3 +124,14 @@ class HammerEnemy(Enemy):
             return False
         self.animation.definitions["DEAD"] = self.animations["CAR_HIT"]
         return True
+
+
+def assign_hammer_dash_roles(enemies):
+    hammers = [enemy for enemy in enemies if isinstance(enemy, HammerEnemy) and enemy.alive]
+    # Alternate roles by spawn order. Reserve a slot for a dash already announced
+    # so that reinforcements or deaths do not interrupt its warning or movement.
+    dash_order = hammers[1::2] + hammers[::2]
+    dash_order.sort(key=lambda hammer: hammer.attack_kind != "dash")
+    dash_slots = max(1, len(hammers) // 2)
+    for index, hammer in enumerate(dash_order):
+        hammer.dash_role = index < dash_slots

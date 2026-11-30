@@ -10,7 +10,7 @@ from controls import Controls
 from drop_items import DropItem, drop_placement_extents
 from effects import DamageNumber, HitEffect, SpriteAfterimage, position_shield_impacts
 from final_boss import FinalBoss, update_knife_recovery
-from hammer_enemy import HammerEnemy
+from hammer_enemy import HammerEnemy, assign_hammer_dash_roles
 from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_enemy_spacing
 from physics import clamp
 from player import Player
@@ -392,6 +392,7 @@ class World:
                 self.stage.drop_items.remove(item)
         update_knife_recovery(self.enemies, self.stage.drop_items, self.player, self.stage.route_rng)
         prepare_enemy_spacing(self.player, self.enemies, self.stage.area_for(self.player))
+        assign_hammer_dash_roles(self.enemies)
         for enemy in self.enemies:
             if enemy not in stair_moved:
                 previous_state = enemy.state

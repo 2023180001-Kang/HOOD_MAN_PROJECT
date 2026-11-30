@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock, patch
 
 import pico2d
 
@@ -8,6 +9,7 @@ from player import Player
 from tests.helpers import ManualSpawnWorld, advance
 from tests.test_main_menu import process_menu_events
 from tests.test_menu_return import key_event, scene
+from training_room import HAMMER_OPPONENT
 
 
 class HammerEnemyTests(unittest.TestCase):
@@ -89,3 +91,50 @@ class HammerEnemyTests(unittest.TestCase):
         advance(world, 1.5)
         self.assertNotIn(hammer.state, ("DASH_READY", "DASH"))
         self.assertEqual(player.hp, player.max_hp)
+
+    def test_training_h_and_number_summon_a_batch_with_native_attacks_and_editable_damage(self):
+        game = scene()
+        world = game.world
+        world.training = True
+        world.reset()
+        for key in (pico2d.SDLK_h, pico2d.SDLK_KP_9):
+            process_menu_events(game, key_event(key), key_event(key, down=False), menu_screen=False)
+        game.update(config.FIXED_DT)
+        self.assertEqual(world.stage.selected_opponent, HAMMER_OPPONENT)
+        self.assertEqual(len({e.x for e in world.enemies}), 9)
+        self.assertTrue(all(isinstance(e, HammerEnemy) and e.hp == 300 for e in world.enemies))
+        world.controls.press("training_target")
+        game.update(config.FIXED_DT)
+        target, = world.enemies
+        self.assertEqual((target.state, target.attack_choices["dash"]), ("DASH_READY", "대시"))
+        target.edit_attack("next")
+        target.edit_attack(1)
+        hp = world.player.hp
+        advance(world, 1.5 + DASH_DURATION, fps=120)
+        self.assertEqual(world.player.hp, hp - 61)
+        advance(world, 2.0)
+        self.assertEqual(world.player.last_hit_damage, 50)
+
+    def test_dash_gauge_sits_below_hp_and_tracks_the_windup_in_both_modes(self):
+        game = scene()
+        for training in (False, True):
+            with self.subTest(training=training):
+                world = game.world
+                world.training = training
+                world.reset()
+                hammer = HammerEnemy(world.player.x + 220, ground_y=world.player.ground_y)
+                world.enemies = [hammer]
+                world.update(config.FIXED_DT)
+                advance(world, 0.75, fps=120)
+                hammer.hp = 75
+                tile = {"clip": (0, 0, 120, 160)}
+                assets = Mock(frames={hammer.image_name: [[tile] * 8 for _ in range(7)]},
+                              damage_font=None)
+                with patch("pico2d.draw_rectangle") as draw:
+                    game.ui.draw_enemy_health(assets, world, camera_x=120, camera_y=15)
+                charge, hp = [item.args for item in draw.call_args_list
+                              if item.args[4:] in ((48, 151, 255), (215, 38, 45))]
+                self.assertEqual(hp[0], charge[0])
+                self.assertGreater(hp[1], charge[3])
+                self.assertAlmostEqual(charge[2] - charge[0] + 1, config.ENEMY_HP_BAR_WIDTH / 2)
+                self.assertEqual(hp[2] - hp[0] + 1, config.ENEMY_HP_BAR_WIDTH / 4)

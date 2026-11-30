@@ -173,7 +173,8 @@ class Game:
                 if key is not None:
                     if event.type == pico2d.SDL_KEYDOWN and not event.key.repeat:
                         if key in SPAWN_PREFIXES and (
-                                self.world.training or self.world.stage_loading or not self.world.player.alive):
+                                self.world.stage_loading or not self.world.player.alive
+                                or (self.world.training and key != "hammer_spawn")):
                             continue
                         if key == "sniper_spawn" and not self.world.sniper_stage:
                             continue

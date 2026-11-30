@@ -96,7 +96,7 @@ class IntegrationTests(unittest.TestCase):
                       config.PLAYER_AXE_IMAGE: 8, config.PLAYER_RIFLE_IMAGE: 12, config.PLAYER_BOSS_RIFLE_IMAGE: 14,
                       config.PLAYER_BOSS_RIFLE_FIRE_IMAGE: 16,
                       config.PLAYER_SWORD_IMAGE: 10, config.PLAYER_SHIELD_IMAGE: 10, config.ENEMY_IMAGE: 6, config.ENEMY02_IMAGE: 7,
-                      config.AXE_ENEMY_IMAGE: 7, config.AXE_ENEMY_UNARMED_IMAGE: 7,
+                      config.AXE_ENEMY_IMAGE: 7, config.AXE_ENEMY_UNARMED_IMAGE: 7, config.HAMMER_ENEMY_IMAGE: 7,
                       config.SHIELD_SOLDIER_IMAGE: 7, config.SWORD_ENEMY_IMAGE: 7,
                       config.RESEARCHER_IMAGE: 11, config.RESEARCHER_BULLET_IMAGE: 1,
                       config.AR_SOLDIER_IMAGE: 7, config.RIFLE_BULLET_IMAGE: 1, config.SNIPER_IMAGE: 7,

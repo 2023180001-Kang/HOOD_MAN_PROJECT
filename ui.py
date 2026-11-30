@@ -8,7 +8,7 @@ from death_screen import DeathScreen
 from hammer_enemy import HammerEnemy
 from physics import clamp
 from sword_enemy import SwordEnemy
-from training_room import OPPONENTS
+from training_room import HAMMER_OPPONENT, OPPONENTS
 
 
 PLAYER_BOUNDS_COLOR = (80, 220, 255)
@@ -261,7 +261,7 @@ class UI:
         font.draw(help_x, 637, "방향키  이동     Shift + 방향키  달리기", body)
         font.draw(help_x, 609, "Space  점프 · 두 번 눌러 이단 점프", body)
         font.draw(help_x, 581, "G  무기 줍기 · 교체 · 내려놓기 (책상 앞에서 반납)", body)
-        font.draw(help_x, 555, f"1~{len(OPPONENTS)}  연습 상대 선택     +  소환     Esc  메인 메뉴", body)
+        font.draw(help_x, 555, "1~9 상대 선택 · + 소환     H → 1~9 망치 소환     Esc 메뉴", body)
         weapon = config.WEAPON_NAMES.get(player.weapon, "맨손")
         font.draw(text_left, 671, f"주인공 공격력  ·  {weapon}", heading)
         moves = moves_for_weapon(player.weapon)
@@ -287,7 +287,8 @@ class UI:
         elif firearm:
             font.draw(text_left, 555, f"R 재장전     탄약  {firearm_ammo_label(player)}", body)
         pico2d.draw_rectangle(panel_left, 496, 958, 534, 17, 22, 29, filled=True)
-        font.draw(text_left, 515, "다음 소환", heading)
+        selection = "망치 선택" if world.stage.selected_opponent is HAMMER_OPPONENT else "다음 소환"
+        font.draw(text_left, 515, selection, heading)
         for index, opponent in enumerate(OPPONENTS):
             selected = opponent == world.stage.selected_opponent
             left, right = OPPONENT_SLOT_EDGES[index:index + 2]
@@ -307,7 +308,9 @@ class UI:
         pico2d.draw_rectangle(970, 308, 1250, 534, 17, 22, 29, filled=True)
         font.draw(986, 513, f"소환된 적  ·  {target.opponent.name}", heading)
         damage = f"{target.attack_damage}"
-        if target.image_name in (config.ENEMY02_IMAGE, config.SWORD_ENEMY_IMAGE):
+        if isinstance(target, HammerEnemy):
+            damage = f"휘두르기 {target.damage_for('swing')} / 대시 {target.damage_for('dash')}"
+        elif target.image_name in (config.ENEMY02_IMAGE, config.SWORD_ENEMY_IMAGE):
             damage = f"타격 {target.damage_for(target.basic_attack)}   /   내려찍기 {target.damage_for('slam')}"
         elif target.image_name == config.AXE_ENEMY_IMAGE:
             if target.armed:

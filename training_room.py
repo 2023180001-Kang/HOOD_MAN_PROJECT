@@ -11,6 +11,7 @@ from effects import DamageNumber
 from enemy import Enemy
 from enemy02 import Enemy02
 from final_boss import FinalBoss
+from hammer_enemy import HammerEnemy
 from physics import clamp
 from player import Player
 from projectiles import PlayerProjectile
@@ -214,6 +215,13 @@ class TrainingSniper(TrainingTarget, Sniper):
     _update_ai = Sniper._update_ai
 
 
+class TrainingHammer(TrainingTarget, HammerEnemy):
+    _update_ai = HammerEnemy._update_ai
+
+
+HAMMER_OPPONENT = PracticeOpponent("망치", HammerEnemy, TrainingHammer,
+                                   (("swing", "망치 휘두르기"), ("dash", "대시")))
+HAMMER_SUMMONS = {f"spawn_hammer_{n}": n for n in config.SPAWN_COUNTS}
 OPPONENTS = (
     PracticeOpponent("쇠몽둥이", Enemy, TrainingThug, (("basic", "몽둥이 타격"),)),
     PracticeOpponent("쌍몽둥이", Enemy02, TrainingDualClub, (("clubs", "타격"), ("slam", "내려찍기"))),
@@ -262,25 +270,33 @@ class TrainingRoom(Stage):
         return self.enemies[0] if self.enemies else None
 
     def handle_target_input(self, controls, player):
-        for key in controls.take_presses((*SELECTION_KEYS, "training_target")):
+        for key in controls.take_presses((*SELECTION_KEYS, *HAMMER_SUMMONS, "training_target")):
             if key == "training_target":
                 if player.alive:
                     self.summon_target(player)
+            elif key in HAMMER_SUMMONS:
+                if player.alive:
+                    self.selected_opponent = HAMMER_OPPONENT
+                    self.summon_target(player, HAMMER_SUMMONS[key])
             else:
                 self.selected_opponent = SELECTION_KEYS[key]
 
-    def summon_target(self, player):
-        # Leave room for a jab, including when the player faces the nearest wall.
-        facing = player.facing
-        distance = 92
+    def summon_target(self, player, count=1):
         opponent = self.selected_opponent
-        padding = opponent.training_type.boundary_padding
-        left, right = self.walkable.x_limits(player.ground_y, padding)
-        if not left <= player.x + facing * distance <= right:
-            facing = -facing
-        x, y = self.walkable.project(player.x + facing * distance, player.ground_y, padding)
+        left, right = self.walkable.x_limits(player.ground_y, opponent.training_type.boundary_padding)
+        # Keep ordinary targets within reach. Give hammers room to demonstrate the dash.
+        distances = range(220, self.width, 70) if opponent is HAMMER_OPPONENT else (92,)
+        positions = ((player.x + side * distance, -side) for distance in distances
+                     for side in (player.facing, -player.facing))
+        targets = []
+        for x, facing in positions:
+            if not left <= x <= right:
+                continue
+            target = opponent.training_type(opponent, x, facing, player.ground_y)
+            target.hp, target.max_hp = self.spawner.starting_health_for(opponent.enemy_type)
+            target.load_attack_settings(self.spawner.starting_damage.setdefault(opponent.enemy_type, {}))
+            targets.append(target)
+            if len(targets) == count:
+                break
         self.projectiles[:] = [shot for shot in self.projectiles if isinstance(shot, PlayerProjectile)]
-        target = opponent.training_type(opponent, x, -facing, y)
-        target.hp, target.max_hp = self.spawner.starting_health_for(opponent.enemy_type)
-        target.load_attack_settings(self.spawner.starting_damage.setdefault(opponent.enemy_type, {}))
-        self.enemies[:] = [target]
+        self.enemies[:] = targets

@@ -553,6 +553,12 @@ class TrainingRoomTests(unittest.TestCase):
             process_menu_events(self.game, *([plus] * number), apply, plus, menu_screen=False)
             expected[target.opponent.enemy_type] = (base + 9 * number, base + 10 * number)
 
+        self.press("hammer_spawn")
+        self.press("spawn_1")
+        hammer = self.world.stage.target
+        process_menu_events(self.game, plus, apply, menu_screen=False)
+        expected[hammer.opponent.enemy_type] = (310, 310)
+
         self.launch("game_start")
         self.assertEqual((self.world.player.hp, self.world.player.max_hp), (800, 800))
         for index in range(6):

@@ -6,7 +6,7 @@ from collision import bodies_overlap, resolve_bodies
 from combat import MOVES
 from enemy import Enemy
 from final_boss import FinalBoss
-from shield_soldier import ShieldSoldier
+from hammer_enemy import HammerEnemy
 from sniper import Sniper
 from projectiles import PlayerPistolBullet
 from spawn_manager import SpawnManager
@@ -44,6 +44,8 @@ class EnemyTests(unittest.TestCase):
             expected = [world.spawner.enemy_type] * 4
             if index in (2, 3):
                 expected = [SwordEnemy] * 4
+            elif index in (8, 9):
+                expected = [HammerEnemy] * 4
             elif index == 10:
                 expected = [FinalBoss] * 4
             elif index == 11:
@@ -65,7 +67,7 @@ class EnemyTests(unittest.TestCase):
         expected_by_stage = {
             **dict.fromkeys((0, 1), [Enemy] * 4),
             **dict.fromkeys((2, 3), [SwordEnemy] * 4),
-            **dict.fromkeys((8, 9), [ShieldSoldier] * 4),
+            **dict.fromkeys((8, 9), [HammerEnemy] * 4),
         }
         for index, expected in expected_by_stage.items():
             with self.subTest(stage=index):

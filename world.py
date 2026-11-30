@@ -118,6 +118,8 @@ class World:
         image = self.stage.image_name
         if image in config.CITY_STAGE_IMAGES:
             primary = SwordEnemy
+        elif image in config.LAB_STAGE_IMAGES:
+            primary = HammerEnemy
         elif image in config.BOSS_STAGE_IMAGES:
             primary = FinalBoss
         else:

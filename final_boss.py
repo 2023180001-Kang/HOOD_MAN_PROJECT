@@ -71,6 +71,15 @@ class FinalBoss(Enemy02):
         return super().attack_damage
 
     @property
+    def swing_sound(self):
+        # Start the motor wind-up two poses before the fist can connect.
+        if (self.state == "ATTACK" and self.attack_kind == "punch"
+                and self.staircase is None and not self.falling_from_upper
+                and self.animation.frame >= self.attack_active_frames[0] - 2):
+            return "final_boss_punch"
+        return None
+
+    @property
     def aim_line(self):
         if self.state != "AIM":
             return None

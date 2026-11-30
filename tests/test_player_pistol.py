@@ -63,6 +63,7 @@ class PistolEquipmentTests(unittest.TestCase):
             "rifle_reload": config.RIFLE_RELOAD_SOUND,
             "steel_pipe_swing": config.STEEL_PIPE_SWING_SOUND,
             "steel_club_swing": config.STEEL_CLUB_SWING_SOUND,
+            "final_boss_punch": config.FINAL_BOSS_PUNCH_SOUND,
         }
         samples = {str(config.ROOT / name): Mock() for name in sounds.values()}
         with patch("assets.pico2d.load_image", side_effect=lambda path: Mock()) as load, \

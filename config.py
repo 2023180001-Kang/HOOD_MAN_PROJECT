@@ -473,6 +473,7 @@ RESEARCHER_BULLET_STRAIGHT_RANGE = 1125.0  # Preserve the former 1.25s straight 
 RESEARCHER_BULLET_GRAVITY = 900.0  # After the straight range, in world px/s².
 AR_SOLDIER_IMAGE = "AR_soldier_pico2d_reload_fixed_2048x1792.png"
 FINAL_BOSS_IMAGE = "HoodMan_FinalBoss_8x12_MuzzleFlash_Pico2D.png"
+FINAL_BOSS_PUNCH_SOUND = "metal_punch_whoosh_soft_electric_motor_pico2d (1).wav"
 FINAL_BOSS_KNIFE_THROW_WARNING = 1.0
 ARCHIVED_AR_SOLDIER_IMAGES = (
     "before_sheets/AR_soldier.png",

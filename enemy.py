@@ -245,7 +245,7 @@ class Enemy:
         return config.ENEMY_ACTIVE_FRAMES
 
     @property
-    def swinging_weapon(self):
+    def swing_sound(self):
         if (self.state == "ATTACK" and self.death_drop_kind == "steel_club"
                 and self.staircase is None and not self.falling_from_upper
                 and self.animation.frame >= self.attack_active_frames[0] - 1):

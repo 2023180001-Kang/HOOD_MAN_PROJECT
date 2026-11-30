@@ -214,6 +214,7 @@ class FinalBossTests(unittest.TestCase):
 
     def test_strong_hit_interrupts_the_training_boss_before_the_first_shot(self):
         world = ManualSpawnWorld()
+        punch_sound = world.on_final_boss_punch = Mock()
         world.training = True
         world.reset()
         tap(world.controls, "spawn_8")
@@ -224,12 +225,14 @@ class FinalBossTests(unittest.TestCase):
         tap(world.controls, "combat_q")
         advance(world, 0.3)
         self.assertEqual((boss.state, boss.hp, boss.ammo), ("HIT", 365, 20))
+        punch_sound.assert_not_called()
         self.assertIsNone(boss.aim_line)
         for _ in range(240):
             world.step(config.FIXED_DT)
             if world.player.hp < world.player.max_hp:
                 break
         self.assertEqual((world.player.hp, boss.ammo), (world.player.max_hp - 40, 20))
+        punch_sound.assert_called_once_with()
         self.assertFalse(world.projectiles)
 
     def test_fifth_throw_frame_emits_one_knife_that_hits_falls_and_can_be_reused(self):
@@ -421,6 +424,35 @@ class FinalBossTests(unittest.TestCase):
             self.assertIsNone(seeker.navigation_target)
             self.assertFalse(seeker.has_knife)
         self.assertGreater(len(splits), 1)
+
+    def test_punch_sound_plays_once_during_the_swing_on_a_hit_or_miss(self):
+        for gap in (85, 300):
+            with self.subTest(gap=gap):
+                world, boss = arena(gap)
+                boss.ammo = boss.reserve_magazines = 0
+                heard = []
+                world.on_final_boss_punch = lambda: heard.append((boss.attack_kind, boss.animation.frame))
+                for kind in ("punch", "kick", "stab", "throw"):
+                    boss.start_attack()
+                    self.assertEqual(boss.attack_kind, kind)
+                    for _ in range(240):
+                        world.step(config.FIXED_DT)
+                        if boss.state != "ATTACK":
+                            break
+                    self.assertNotEqual(boss.state, "ATTACK")
+                    self.assertEqual(heard, [("punch", 2)])
+                    if kind == "punch":
+                        self.assertEqual(world.player.max_hp - world.player.hp, 40 if gap == 85 else 0)
+
+    def test_punch_interrupted_before_the_swing_is_silent(self):
+        world, boss = arena(85)
+        sound = world.on_final_boss_punch = Mock()
+        boss.start_attack()
+        world.step(config.FIXED_DT)
+        self.assertEqual((boss.attack_kind, boss.animation.frame), ("punch", 0))
+        boss.take_damage(1)
+        advance(world, 0.4)
+        sound.assert_not_called()
 
     def test_melee_hits_once_per_move_and_slam_matches_double_jump_apex(self):
         world, boss = arena(90)

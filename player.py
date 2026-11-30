@@ -488,7 +488,7 @@ class Player:
                     self.x + config.PLAYER_HALF_WIDTH, base + config.PLAYER_HEIGHT)
 
     @property
-    def swinging_weapon(self):
+    def swing_sound(self):
         move = self.active_move
         if move is None or move not in SWING_MOVES.get(self.weapon, ()):
             return None

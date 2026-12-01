@@ -409,7 +409,7 @@ class Stage:
     def arrow_sides(self):
         if not self.arrows_visible:
             return ()
-        if self.forward_exit_locked or (self.factory_gate is not None and not self.demo):
+        if self.factory_gate is not None or self.forward_exit_locked:
             return (-1,) if self.route_index > 0 else ()
         return tuple(side for side in (-1, 1) if 0 <= self.route_index + side < len(self.route))
 

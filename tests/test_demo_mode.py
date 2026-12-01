@@ -57,10 +57,10 @@ class DemoModeTests(unittest.TestCase):
                 if index == 5:
                     self.assertIsNone(stage.destination(1))
                     break
-                self.assertIn(1, stage.arrow_sides)
+                self.assertEqual(1 in stage.arrow_sides, stage.factory_gate is None)
                 world.player.x = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN
                 world.controls.press("right")
-                # A fresh summon wins even if the player is crossing the open exit.
+                # A fresh summon at the edge must be defeated before proceeding.
                 tap(world.controls, "spawn_1")
                 world.update(config.FIXED_DT)
                 self.assertFalse(world.stage_loading)
@@ -68,6 +68,14 @@ class DemoModeTests(unittest.TestCase):
                 world.player.hp = 73
                 world.enemies[-1].take_damage(world.enemies[-1].hp)
                 world.update(config.FIXED_DT)
+                if stage.factory_gate is not None:
+                    self.assertTrue(world.opening_factory_exit)
+                    tap(world.controls, "stage_exits")
+                    advance(world, config.FACTORY_GATE_DURATION + config.FIXED_DT, fps=120)
+                    self.assertTrue(stage.factory_gate.finished)
+                    self.assertEqual(stage.arrow_sides, (-1,))
+                    self.assertFalse(world.stage_loading)
+                    world.player.x, world.player.ground_y = stage.factory_doorway(world.player.x)
                 world.update(config.FIXED_DT)
                 world.controls.release("right")
                 self.assertEqual(world.stage_loading_remaining, 1.0)

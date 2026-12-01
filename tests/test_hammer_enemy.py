@@ -5,8 +5,10 @@ import pico2d
 
 import config
 from assets import Assets
-from combat import STRONG_MOVES
-from hammer_enemy import DASH_CHARGE_TIME, DASH_DISTANCE, DASH_DURATION, DASH_WARNING, HammerEnemy
+from combat import MOVES, STRONG_MOVES
+from hammer_enemy import (
+    DASH_CHARGE_TIME, DASH_DISTANCE, DASH_DURATION, DASH_HIT_DELAY, DASH_WARNING, HammerEnemy,
+)
 from player import Player
 from tests.helpers import ManualSpawnWorld, advance
 from tests.test_main_menu import process_menu_events
@@ -68,6 +70,26 @@ class HammerEnemyTests(unittest.TestCase):
             self.assertAlmostEqual(enemy.dash_charge, (1 - DASH_DURATION) / DASH_CHARGE_TIME)
         advance(world, DASH_CHARGE_TIME + DASH_DURATION - 1)
         self.assertTrue(all(e.state == "DASH" for e in first))
+
+    def test_each_hit_pauses_charge_until_the_delay_since_the_last_hit_expires(self):
+        for training in (False, True):
+            with self.subTest(training=training):
+                player = Player()
+                x = player.x + 50
+                if training:
+                    hammer = HAMMER_OPPONENT.training_type(HAMMER_OPPONENT, x, -1, player.ground_y)
+                else:
+                    hammer = HammerEnemy(x, ground_y=player.ground_y)
+                hammer.charge_elapsed = 2.0
+                for move in (MOVES["combat_a"], STRONG_MOVES["combat_q"]):
+                    player.start_move(move, 1)
+                    player.animation.elapsed = (move.active_frames[0] + 0.5) / move.fps
+                    self.assertTrue(player.try_hit(hammer))
+                    hammer.update(DASH_HIT_DELAY / 2, player)
+                    self.assertAlmostEqual(hammer.charge_elapsed, 2.0)
+                    self.assertFalse(player.try_hit(hammer))
+                hammer.update(DASH_HIT_DELAY / 2 + config.FIXED_DT, player)
+                self.assertAlmostEqual(hammer.charge_elapsed, 2.0 + config.FIXED_DT)
 
     def test_full_charge_dashes_even_at_melee_range_or_outside_the_damage_lane(self):
         for gap, depth, damage in ((80, 0, 60), (-800, 0, 0), (220, 60, 0)):
@@ -197,6 +219,8 @@ class HammerEnemyTests(unittest.TestCase):
                     self.assertIn(hammer.state, ("HIT", "STRONG_HIT"))
                     self.assertEqual((hammer.animation.row, hammer.dash_charge, hammer.dash_lane), (6, 0, None))
 
+                    advance(world, DASH_HIT_DELAY, fps=120)
+                    self.assertAlmostEqual(hammer.dash_charge, 0)
                     advance(world, DASH_CHARGE_TIME - config.FIXED_DT, fps=120)
                     self.assertTrue(hammer.dash_warning_active)
                     # Cross the hammer before launch, then dodge after the lane is locked.

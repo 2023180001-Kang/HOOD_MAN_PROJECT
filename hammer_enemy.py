@@ -7,6 +7,7 @@ from physics import clamp
 
 
 DASH_WARNING = 1.5
+DASH_HIT_DELAY = 0.25
 
 
 class HammerEnemy(Enemy):
@@ -26,8 +27,7 @@ class HammerEnemy(Enemy):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.charge_elapsed = 0.0
-        self.dash_lane = None
+        self.reset_dash_charge()
 
     @property
     def sprite_image(self):
@@ -80,7 +80,9 @@ class HammerEnemy(Enemy):
             self.stop()
             self.reset_dash_charge()
 
-        self.charge_elapsed = min(DASH_CHARGE_TIME, self.charge_elapsed + dt)
+        paused = min(dt, self.charge_delay_remaining)
+        self.charge_delay_remaining -= paused
+        self.charge_elapsed = min(DASH_CHARGE_TIME, self.charge_elapsed + (dt - paused))
         if self.charge_elapsed + 1e-9 < DASH_CHARGE_TIME:
             super()._update_ai(dt, player)
             return
@@ -94,11 +96,15 @@ class HammerEnemy(Enemy):
 
     def reset_dash_charge(self):
         self.charge_elapsed = 0.0
+        self.charge_delay_remaining = 0.0
         self.dash_lane = None
 
     def interrupt_dash(self):
+        if not self.alive:
+            return
         if self.dash_warning_active or self.state == "DASH":
             self.reset_dash_charge()
+        self.charge_delay_remaining = DASH_HIT_DELAY
 
     def take_damage(self, damage):
         self.interrupt_dash()

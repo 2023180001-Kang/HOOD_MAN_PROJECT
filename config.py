@@ -687,6 +687,7 @@ STAGE_REINFORCEMENTS = {
 }
 STAGE_LOADING_IMAGE = "HOOD_MAN_STAGE_LOADING_1280x720.png"
 STAGE_LOADING_DURATION = 1.0
+DEMO_STAGE_LOADING_DURATION = 0.5
 STAGE_LOADING_TRANSITIONS = ((1, 2), (2, 1), (3, 4), (4, 3), (5, 6), (6, 5),
                              (7, 8), (8, 7), (9, 10), (10, 9))
 STAGE_ARROW_IMAGES = {-1: "arrow_left_yellow.png", 1: "arrow_right_yellow.png"}

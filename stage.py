@@ -435,7 +435,12 @@ class Stage:
         return x, sill
 
     def at_open_factory_gate(self, player):
-        if self.factory_gate is None or not self.factory_gate.finished or not player.grounded:
+        gate = self.factory_gate
+        if gate is None or gate.state != "OPENING" or not player.grounded:
+            return False
+        # The first opening pose is still closed. The panels separate on frame 1.
+        open_for_entry = gate.frame > 0 if self.demo else gate.finished
+        if not open_for_entry:
             return False
         center, sill = self.factory_doorway(player.x)
         half_opening = config.FACTORY_GATE_RECT[2] * config.STAGE_SCALE / 2 - config.PLAYER_HALF_WIDTH

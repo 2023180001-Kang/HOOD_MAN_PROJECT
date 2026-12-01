@@ -621,10 +621,7 @@ class World:
         if self.demo and any(key in SPAWN_REQUESTS for key in self.controls.pressed):
             return False
         if self.stage.at_open_factory_gate(player):
-            self.pending_stage_index = self.stage_index + 1
-            self.stage_loading_remaining = (config.STAGE_LOADING_DURATION if self.demo
-                                            else config.FACTORY_FADE_DURATION)
-            self.controls.pressed.clear()
+            self._start_stage_loading(self.stage_index + 1)
             return True
         for side in self.stage.arrow_sides:
             destination = self.stage.destination(side)
@@ -635,13 +632,21 @@ class World:
             if destination is None or not at_exit or not outward:
                 continue
             if self.demo or (self.stage_index, destination) in config.STAGE_LOADING_TRANSITIONS:
-                self.pending_stage_index = destination
-                self.stage_loading_remaining = config.STAGE_LOADING_DURATION
-                self.controls.pressed.clear()
+                self._start_stage_loading(destination)
             else:
                 self._finish_stage_exit(destination)
             return True
         return False
+
+    def _start_stage_loading(self, destination):
+        self.pending_stage_index = destination
+        if self.demo:
+            self.stage_loading_remaining = config.DEMO_STAGE_LOADING_DURATION
+        elif self.entering_factory_gate:
+            self.stage_loading_remaining = config.FACTORY_FADE_DURATION
+        else:
+            self.stage_loading_remaining = config.STAGE_LOADING_DURATION
+        self.controls.pressed.clear()
 
     def _record_map_clear(self):
         if not self.demo:

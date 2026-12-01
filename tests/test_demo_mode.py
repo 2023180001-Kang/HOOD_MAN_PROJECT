@@ -21,7 +21,7 @@ class DemoModeTests(unittest.TestCase):
         self.world.demo = True
         self.world.reset()
 
-    def test_demo_encounters_use_native_drops_manual_summons_and_one_second_loading(self):
+    def test_demo_encounters_use_native_drops_manual_summons_and_half_second_loading(self):
         world = self.world
         world.player.max_hp = 725
         self.assertEqual(len(world.stages), 6)
@@ -81,9 +81,9 @@ class DemoModeTests(unittest.TestCase):
                     world.player.x, world.player.ground_y = stage.factory_doorway(world.player.x)
                 world.update(config.FIXED_DT)
                 world.controls.release("right")
-                self.assertEqual(world.stage_loading_remaining, 1.0)
+                self.assertEqual(world.stage_loading_remaining, 0.5)
                 self.assertFalse(world.entering_factory_gate)
-                world.update(0.99)
+                world.update(0.49)
                 self.assertIs(world.stage, stage)
                 self.assertEqual(world.player.hp, 73)
                 world.update(0.01)
@@ -91,26 +91,36 @@ class DemoModeTests(unittest.TestCase):
                 self.assertEqual(world.player.hp, 725)
         self.assertEqual(world.cleared_stages, {0, 1})
 
-    def test_factory_gate_relocks_and_uses_the_loading_screen_to_enter_the_interior(self):
+    def test_factory_gate_relocks_and_allows_entry_as_soon_as_it_starts_to_open(self):
         world = self.world
         world.select_stage(2)
         stage = world.stage
         self.assertIsNotNone(stage.factory_gate)
-        for batch in range(2):
-            tap(world.controls, "spawn_1")
-            world.update(config.FIXED_DT)
-            self.assertEqual(stage.factory_gate.state, "CLOSED")
-            self.assertFalse(world.stage_loading)
-            world.enemies[-1].take_damage(world.enemies[-1].hp)
-            world.update(config.FIXED_DT)
-            advance(world, config.FACTORY_GATE_DURATION + config.FIXED_DT, fps=120)
-            self.assertTrue(stage.factory_gate.finished)
-            world.player.x, world.player.ground_y = stage.factory_doorway(world.player.x)
+        tap(world.controls, "spawn_1")
         world.update(config.FIXED_DT)
+        world.enemies[-1].take_damage(world.enemies[-1].hp)
+        world.update(config.FIXED_DT)
+        advance(world, config.FACTORY_GATE_DURATION + config.FIXED_DT, fps=120)
+        self.assertTrue(stage.factory_gate.finished)
+
+        world.player.x, world.player.ground_y = stage.factory_doorway(world.player.x)
+        tap(world.controls, "spawn_1")
+        world.update(config.FIXED_DT)
+        self.assertEqual(stage.factory_gate.state, "CLOSED")
+        self.assertFalse(world.stage_loading)
+        world.controls.press("up")
+        world.enemies[-1].take_damage(world.enemies[-1].hp)
+        world.update(config.FIXED_DT)
+        self.assertTrue(world.opening_factory_exit)
+        advance(world, 1 / config.FACTORY_GATE_FPS - config.FIXED_DT, fps=120)
+        self.assertEqual(stage.factory_gate.frame, 0)
+        self.assertFalse(world.stage_loading)
+        advance(world, 3 * config.FIXED_DT, fps=120)
+        self.assertEqual(stage.factory_gate.frame, 1)
         self.assertTrue(world.stage_loading)
         self.assertFalse(world.entering_factory_gate)
         world.player.hp = 64
-        world.update(1.0)
+        world.update(0.5)
         self.assertEqual(world.stage.image_name, config.FACTORY_INSIDE_IMAGES[0])
         self.assertEqual(world.player.hp, world.player.max_hp)
 

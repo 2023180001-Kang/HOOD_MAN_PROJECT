@@ -630,14 +630,13 @@ class World:
         return False
 
     def _record_map_clear(self):
-        if self.demo:
-            return
-        self.cleared_stages.add(self.stage_index)
+        if not self.demo:
+            self.cleared_stages.add(self.stage_index)
         self._map_clears_pending_heal.add(self.stage_index)
 
     def _finish_stage_exit(self, destination):
-        if destination == self.stage_index + 1 and destination in config.STAGE_PROGRESS_PANELS:
-            region_maps = (self.stage_index - 1, self.stage_index)
+        if destination == self.stage_index + 1 and (self.demo or destination in config.STAGE_PROGRESS_PANELS):
+            region_maps = (self.stage_index,) if self.demo else (self.stage_index - 1, self.stage_index)
             if self._map_clears_pending_heal.issuperset(region_maps):
                 self.player.hp = self.player.max_hp
                 self._map_clears_pending_heal.difference_update(region_maps)

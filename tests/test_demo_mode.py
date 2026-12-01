@@ -23,6 +23,7 @@ class DemoModeTests(unittest.TestCase):
 
     def test_six_manual_encounters_use_demo_enemies_native_drops_and_one_second_loading(self):
         world = self.world
+        world.player.max_hp = 725
         self.assertEqual(len(world.stages), 6)
         lineup = ((0, Enemy), (2, SwordEnemy), (4, AxeEnemy), (6, Researcher),
                   (8, HammerEnemy), (10, FinalBoss))
@@ -64,6 +65,7 @@ class DemoModeTests(unittest.TestCase):
                 world.update(config.FIXED_DT)
                 self.assertFalse(world.stage_loading)
                 self.assertNotIn(1, stage.arrow_sides)
+                world.player.hp = 73
                 world.enemies[-1].take_damage(world.enemies[-1].hp)
                 world.update(config.FIXED_DT)
                 world.update(config.FIXED_DT)
@@ -72,8 +74,10 @@ class DemoModeTests(unittest.TestCase):
                 self.assertFalse(world.entering_factory_gate)
                 world.update(0.99)
                 self.assertIs(world.stage, stage)
+                self.assertEqual(world.player.hp, 73)
                 world.update(0.01)
                 self.assertEqual(world.stage_index, index + 1)
+                self.assertEqual(world.player.hp, 725)
         self.assertEqual(world.cleared_stages, {0, 1})
 
     def test_factory_gate_relocks_and_uses_the_loading_screen_to_enter_the_interior(self):
@@ -94,8 +98,10 @@ class DemoModeTests(unittest.TestCase):
         world.update(config.FIXED_DT)
         self.assertTrue(world.stage_loading)
         self.assertFalse(world.entering_factory_gate)
+        world.player.hp = 64
         world.update(1.0)
         self.assertEqual(world.stage.image_name, config.FACTORY_INSIDE_IMAGES[0])
+        self.assertEqual(world.player.hp, world.player.max_hp)
 
     def test_special_summons_and_m_override_the_demo_default_and_retry_restores_it(self):
         world = self.world

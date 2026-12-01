@@ -342,6 +342,7 @@ class KnifeProjectile(ThrownKnife, PlayerProjectile):
 
 
 class EnemyKnifeProjectile(ThrownKnife):
+    deflectable = True
     damage = 40
     release_offset = (100, 112)
 

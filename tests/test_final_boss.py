@@ -7,6 +7,7 @@ import pico2d
 import config
 from assets import Assets
 from drop_items import DropItem
+from enemy import Enemy
 from enemy02 import leap_height
 from final_boss import FinalBoss
 from projectiles import EnemyKnifeProjectile, RifleBullet
@@ -290,6 +291,34 @@ class FinalBossTests(unittest.TestCase):
                     rows.append(boss.animation.row)
                 self.assertEqual(set(rows), {4, 5, 8, 9})
             self.assertNotIn(item, world.stage.drop_items)
+
+    def test_sword_parry_returns_the_knife_through_the_boss_and_another_enemy(self):
+        for direction in (-1, 1):
+            with self.subTest(direction=direction):
+                world, boss = arena(180 * direction)
+                boss.ammo = boss.reserve_magazines = 0
+                player = world.player
+                player.equip_weapon("sword")
+                world.controls.press("combat_s")
+                world.step(config.FIXED_DT)
+                advance(world, config.FINAL_BOSS_KNIFE_THROW_WARNING, fps=120)
+                knife, = world.projectiles
+                self.assertIs(knife.shooter, boss)
+                self.assertEqual(knife.facing, direction)
+
+                other = Enemy(boss.x - 150 * direction, ground_y=boss.ground_y)
+                world.enemies.append(other)
+                advance(world, 0.4, fps=120)
+                self.assertTrue(knife.deflected)
+                self.assertEqual(knife.facing, -direction)
+                self.assertLess((knife.x - other.x) * direction, 0)
+                self.assertEqual(player.hp, player.max_hp)
+                self.assertEqual((boss.hp, other.hp), (boss.max_hp - 40, other.max_hp - 40))
+
+                advance(world, 0.8, fps=120)
+                self.assertNotIn(knife, world.projectiles)
+                drop, = world.stage.drop_items
+                self.assertEqual((drop.kind, drop.grounded), ("combat_knife", True))
 
     def test_melee_throw_draws_red_dots_until_interrupted(self):
         world, boss = arena(80)

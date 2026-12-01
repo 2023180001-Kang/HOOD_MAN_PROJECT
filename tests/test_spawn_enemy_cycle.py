@@ -308,6 +308,29 @@ class SpawnEnemyCycleTests(unittest.TestCase):
         self.assertEqual([item.kind for item in world.stage.drop_items[len(items):]],
                          ["shield_item", "steel_club"])
 
+    def test_demo_hud_shows_default_enemy_and_attacks_until_m_selects_a_map(self):
+        world = World()
+        world.demo = True
+        world.reset()
+        ui = UI()
+        assets = SimpleNamespace(font=Mock(), images={config.HP_IMAGE: Mock(w=700, h=80)})
+
+        def labels():
+            assets.font.reset_mock()
+            with patch("pico2d.draw_rectangle"):
+                ui.draw(assets, world)
+            return [call.args[2] for call in assets.font.draw.call_args_list]
+
+        for index, name, attack in ((1, "검병", "베기 30"), (4, "망치 적", "대시 60"),
+                                    (5, "최종 인간 병기", "단검 투척 40")):
+            with self.subTest(index=index):
+                world.select_stage(index)
+                default = labels()
+                self.assertIn(f"기본 소환: {name} · M으로 변경", default)
+                self.assertTrue(any(attack in label for label in default))
+                press(world, "cycle_spawn_enemy")
+                self.assertIn("M 소환 적 순환: 1번 맵 · 기본 적", labels())
+
     def test_hud_tracks_selected_source_damage_and_m_help_and_respects_u_hiding(self):
         world = World()
         assets = SimpleNamespace(font=Mock(), images={config.HP_IMAGE: Mock(w=700, h=80)})

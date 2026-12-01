@@ -5,6 +5,7 @@ from math import ceil, floor, hypot
 import config
 from combat import STRONG_MOVES, moves_for_weapon
 from death_screen import DeathScreen
+from final_boss import FinalBoss
 from hammer_enemy import HammerEnemy
 from physics import clamp
 from sword_enemy import SwordEnemy
@@ -488,9 +489,19 @@ class UI:
             source_index = world.stage.spawn_enemy_stage_index
             source_image = config.STAGE_IMAGES[source_index]
             spawn_damage = world.spawner.starting_damage_for
-            hp, max_hp = world.spawner.starting_health_for(world.spawner.enemy_type)
+            spawn_type = world.spawner.enemy_type
+            hp, max_hp = world.spawner.starting_health_for(spawn_type)
             spawn_hp = f"{hp:g}" if hp == max_hp else f"{hp:g} / {max_hp:g}"
-            if source_image in config.ENEMY02_STAGE_IMAGES:
+            if spawn_type is SwordEnemy:
+                enemy_name = "검병"
+                enemy_help = f"적 공격: 베기 {spawn_damage('slash')} / 착지 {spawn_damage('slam')}"
+            elif spawn_type is HammerEnemy:
+                enemy_name = "망치 적"
+                enemy_help = f"적 공격: 휘두르기 {spawn_damage('swing')} / 대시 {spawn_damage('dash')}"
+            elif spawn_type is FinalBoss:
+                enemy_name = "최종 인간 병기"
+                enemy_help = f"적 공격: 소총 {spawn_damage('shot')} / 단검 투척 {spawn_damage('throw')}"
+            elif source_image in config.ENEMY02_STAGE_IMAGES:
                 enemy_name = "도시 적"
                 clubs, slam = spawn_damage("clubs"), spawn_damage("slam")
                 enemy_help = f"적 공격: 몽둥이 {clubs} / 착지 {slam}"
@@ -515,8 +526,11 @@ class UI:
                 enemy_name = "기본 적"
                 enemy_help = f"적 공격 피해: {spawn_damage('basic')}"
             assets.font.draw(22, 48, enemy_help, (205, 218, 231))
-            assets.font.draw(740, 72, f"M 소환 적 순환: {source_index + 1}번 맵 · {enemy_name}",
-                             (205, 218, 231))
+            if world.demo and world.stage.spawn_cycle_index is None:
+                spawn_label = f"기본 소환: {enemy_name} · M으로 변경"
+            else:
+                spawn_label = f"M 소환 적 순환: {source_index + 1}번 맵 · {enemy_name}"
+            assets.font.draw(740, 72, spawn_label, (205, 218, 231))
             slash = spawn_damage("slash", SwordEnemy)
             landing = spawn_damage("slam", SwordEnemy)
             assets.font.draw(740, 96, f"C → 1~9: 검병 소환 · 베기 {slash} / 착지 {landing}",

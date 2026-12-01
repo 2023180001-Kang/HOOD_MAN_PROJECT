@@ -162,7 +162,7 @@ TRAINING_FLOOR = (0, 0, 1280, 300)
 TRAINING_TABLE_X_BOUNDS = (90, 972)
 TRAINING_TABLE_ITEMS = (("steel_pipe", 150), ("combat_knife", 270), ("steel_club", 375),
                         ("axe", 485), ("pistol", 588), ("boss_rifle", 692),
-                        ("hammer", 806), ("sword", 916))
+                        ("hammer", 798), ("sword", 916))
 TRAINING_TABLE_APPROACH_Y = 280
 TRAINING_TABLE_SURFACE_Y = 383
 MAIN_MENU_BUTTON_SIZE = (580, 110)  # Preserve each 928x176 source frame's aspect ratio.
@@ -222,8 +222,8 @@ STATIC_DROP_SPRITES = {
                               rest_angle=-69, rest_size=(142, 20)),
     # The eight hammer cells contain the same pixels at different heights.
     # Center the rotated head and handle so their lowest pixel touches the support.
-    "hammer": StaticDropSprite("hammer_drop_pico2d.png", (8, 4, 224, 224),
-                               108 * SPRITE_SCALE / 266, rest_angle=-45, rest_size=(266, 96)),
+    "hammer": StaticDropSprite("hammer_drop_pico2d.png", (8, 4, 228, 228),
+                               162 * SPRITE_SCALE / 266, rest_angle=-45, rest_size=(266, 96)),
 }
 # Item order and visible source clips (pico2d bottom-left coordinates).
 # Alpha > 8 ignores almost-invisible stray pixels in the club/axe originals.

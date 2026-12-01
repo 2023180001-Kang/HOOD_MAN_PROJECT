@@ -50,9 +50,10 @@ class SpawnManager:
         enemy_type = self.enemy_type if enemy_type is None else enemy_type
         return self.starting_damage.get(enemy_type, {}).get(kind, enemy_type.base_damage_for(kind))
 
-    def spawn(self, count, elapsed, *, enemy_type=None):
+    def spawn(self, count, elapsed, *, enemy_type=None, variant=None):
         if enemy_type is None:
             enemy_type = self.enemy_type
+        actor_type = variant or enemy_type  # Variants share their base fighter's training settings.
         enemies = []
         sources = tuple(self.extra_sources()) if self.extra_sources is not None else ()
         for _ in range(count):
@@ -79,7 +80,7 @@ class SpawnManager:
             # must not change later spawn sides/depths or another enemy's moves.
             enemy_rng = random.Random()
             enemy_rng.setstate(self.rng.getstate())
-            enemy = enemy_type(x, facing=facing, spawned_at=elapsed, run_speed=run_speed,
+            enemy = actor_type(x, facing=facing, spawned_at=elapsed, run_speed=run_speed,
                                ground_y=ground_y, attack_speed=attack_speed, rng=enemy_rng)
             enemy.hp, enemy.max_hp = self.starting_health_for(enemy_type)
             enemy.damage_overrides.update(self.starting_damage.get(enemy_type, {}))

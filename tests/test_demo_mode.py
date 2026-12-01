@@ -21,7 +21,7 @@ class DemoModeTests(unittest.TestCase):
         self.world.demo = True
         self.world.reset()
 
-    def test_six_manual_encounters_use_demo_enemies_native_drops_and_one_second_loading(self):
+    def test_demo_encounters_use_native_drops_manual_summons_and_one_second_loading(self):
         world = self.world
         world.player.max_hp = 725
         self.assertEqual(len(world.stages), 6)
@@ -39,21 +39,24 @@ class DemoModeTests(unittest.TestCase):
                 advance(world, 3)
                 tap(world.controls, "stage_exits")
                 world.step(config.FIXED_DT)
-                self.assertEqual(stage.spawner.spawned_count, 0)
+                guards = 4 if enemy_type is FinalBoss else 0
+                self.assertEqual(stage.spawner.spawned_count, guards)
                 self.assertNotIn(1, stage.arrow_sides)
 
                 tap(world.controls, "spawn_2")
                 world.step(config.FIXED_DT)
-                world.enemies[0].take_damage(world.enemies[0].hp)
+                for enemy in world.enemies[:guards + 1]:
+                    enemy.take_damage(enemy.hp)
                 tap(world.controls, "spawn_1")
                 world.step(config.FIXED_DT)
-                self.assertEqual([type(enemy) for enemy in world.enemies], [enemy_type] * 3)
-                world.enemies[1].take_damage(world.enemies[1].hp)
+                self.assertTrue(all(isinstance(enemy, enemy_type) for enemy in world.enemies[:guards]))
+                self.assertEqual([type(enemy) for enemy in world.enemies[guards:]], [enemy_type] * 3)
+                world.enemies[-2].take_damage(world.enemies[-2].hp)
                 world.step(config.FIXED_DT)
                 self.assertNotIn(1, stage.arrow_sides)
-                world.enemies[2].take_damage(world.enemies[2].hp)
+                world.enemies[-1].take_damage(world.enemies[-1].hp)
                 world.step(config.FIXED_DT)
-                self.assertEqual(stage.defeated_count, 3)
+                self.assertEqual(stage.defeated_count, guards + 3)
                 if index == 5:
                     self.assertIsNone(stage.destination(1))
                     break

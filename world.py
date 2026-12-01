@@ -4,6 +4,7 @@ from itertools import count
 
 import config
 from axe_collisions import axe_clash_times
+from boss_patrol import spawn_boss_patrol
 from camera import Camera
 from collision import resolve_bodies, same_floor, transit_target, world_rect
 from controls import Controls
@@ -120,9 +121,14 @@ class World:
         self.update_camera(0)
 
     def start_stage_encounter(self):
-        if self.training or self.demo or self.stage.encounter_started:
+        if self.training or self.stage.encounter_started:
             return
-        self._spawn_encounter_wave()
+        if self.stage.has_boss_patrol:
+            self.enemies.extend(spawn_boss_patrol(self.spawner, self.elapsed))
+        elif self.demo:
+            return
+        else:
+            self._spawn_encounter_wave()
         self.stage.encounter_started = True
         self.stage.reinforcement_delays.extend(self.stage.reinforcement_schedule)
 
@@ -691,6 +697,8 @@ class World:
         self.stage.constrain_actor(player)
         player.previous_x = player.x
         player.previous_ground_y = player.ground_y
+        if self.stage.has_boss_patrol:
+            self.start_stage_encounter()
         self._encounter_delay_remaining = (0.0 if self.demo or self.stage.encounter_started
                                            else config.STAGE_ENCOUNTER_DELAY)
         self.camera = Camera(player.x, self.stage.width)

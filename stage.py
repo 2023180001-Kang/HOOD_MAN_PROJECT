@@ -109,6 +109,10 @@ class Stage:
         self.traffic = None  # Road traffic is retired; no stage creates cars.
 
     @property
+    def has_boss_patrol(self):
+        return self.demo and self.image_name == config.BOSS_STAGE_IMAGES[0]
+
+    @property
     def initial_drop_kinds(self):
         if self.image_name in config.BOSS_STAGE_IMAGES:
             return ("sword", "pistol", "boss_rifle")

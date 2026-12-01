@@ -124,7 +124,7 @@ class World:
         if self.training or self.stage.encounter_started:
             return
         if self.stage.has_boss_patrol:
-            self.enemies.extend(spawn_boss_patrol(self.spawner, self.elapsed))
+            self.enemies.extend(spawn_boss_patrol(self))
         elif self.demo:
             return
         else:

@@ -2,7 +2,8 @@ import unittest
 
 import config
 from final_boss import FinalBoss
-from tests.helpers import advance
+from projectiles import RifleBullet
+from tests.helpers import advance, tap
 from world import World
 
 
@@ -61,3 +62,45 @@ class BossPatrolTests(unittest.TestCase):
         world.step(config.FIXED_DT)
         self.assertEqual(guard.state, "WALK")
         self.assertNotEqual(guard.x, start)
+
+    def test_a_landed_punch_starts_one_shot_per_distant_guard_then_all_four_hit_in_melee(self):
+        world = demo_boss_room()
+        near, *distant = world.enemies
+        player = world.player
+        player.invincible = True
+        player.ground_y = near.ground_y
+        player.x = near.x - 200
+        shots = []
+        world.on_projectile_fired = shots.append
+        tap(world.controls, "combat_a")
+        advance(world, 1)
+        self.assertTrue(all(g.patrol_role == "patrol" for g in world.enemies))
+
+        player.x = near.x - 80
+        tap(world.controls, "combat_a")
+        advance(world, 0.25)
+        self.assertLess(near.hp, near.max_hp)
+        self.assertEqual(near.patrol_role, "melee")
+        self.assertEqual([g.patrol_role for g in distant], ["ranged"] * 3)
+        contacted = set()
+        for _ in range(1800):
+            world.step(config.FIXED_DT)
+            contacted.update(g for g in world.enemies if g.state == "ATTACK" and g.has_hit)
+        self.assertEqual(contacted, set(world.enemies))
+        self.assertTrue(all(isinstance(shot, RifleBullet) for shot in shots))
+        self.assertCountEqual([shot.shooter for shot in shots], distant)
+        self.assertTrue(all(g.patrol_role == "melee" for g in world.enemies))
+
+    def test_lethal_pistol_hit_alerts_nearby_and_distant_guards(self):
+        world = demo_boss_room()
+        first, near, *distant = world.enemies
+        player = world.player
+        player.x, player.ground_y = first.x - 150, first.ground_y
+        near.x, near.ground_y = player.x + 220, player.ground_y + 90
+        first.hp = 1
+        player.equip_weapon("pistol")
+        tap(world.controls, "combat_a")
+        advance(world, 0.65)
+        self.assertFalse(first.alive)
+        self.assertEqual(near.patrol_role, "melee")
+        self.assertTrue(all(g.patrol_role == "ranged" for g in distant))

@@ -42,7 +42,8 @@ class TrainingAttacks:
         if action in ("previous", "next"):
             step = 1 if action == "next" else -1
             self.selected_attack = choices[(choices.index(key) + step) % len(choices)]
-        elif action == "reset":
+            return None
+        if action == "reset":
             self.damage_overrides.pop(key, None)
         elif action == "apply":
             if self.damage_for(key) == self.base_damage_for(key):
@@ -51,6 +52,7 @@ class TrainingAttacks:
                 self.applied_damage[key] = self.damage_for(key)
         else:
             self.damage_overrides[key] = max(1, self.damage_for(key) + action)
+        return key
 
 
 class TrainingPlayer(TrainingAttacks, Player):

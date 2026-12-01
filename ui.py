@@ -317,7 +317,7 @@ class UI:
         if target is None:
             return
         UI.draw_training_attack_editor(font, target, f"{target.opponent.name} 공격력", ENEMY_EDITOR_X)
-        pico2d.draw_rectangle(970, 308, 1250, 534, 17, 22, 29, filled=True)
+        pico2d.draw_rectangle(970, 277, 1250, 534, 17, 22, 29, filled=True)
         font.draw(986, 513, f"소환된 적  ·  {target.opponent.name}", heading)
         damage = f"{target.attack_damage}"
         if isinstance(target, HammerEnemy):
@@ -335,6 +335,7 @@ class UI:
         UI.draw_training_hp_buttons(font, ENEMY_HP_BUTTONS, body)
         hp, max_hp = world.spawner.starting_health_for(target.opponent.enemy_type)
         font.draw(986, 328, f"적 시작 HP  {hp:g} / {max_hp:g}", body)
+        font.draw(986, 299, "시연 자동 반영 · 본게임은 적용", body)
 
     @staticmethod
     def draw_training_attack_editor(font, actor, title, x):
@@ -368,7 +369,10 @@ class UI:
             if actor is not None and 12 <= y < 44:
                 for action, _, left, right in ATTACK_BUTTONS:
                     if origin + left <= x < origin + right:
-                        actor.edit_attack(action)
+                        attack = actor.edit_attack(action)
+                        if actor is not world.player and attack is not None:
+                            edits = world.demo_enemy_damage.setdefault(actor.opponent.enemy_type, {})
+                            edits[attack] = actor.damage_for(attack)
                         return
         for actor, buttons in ((world.player, PLAYER_HP_BUTTONS), (world.stage.target, ENEMY_HP_BUTTONS)):
             if actor is None:
@@ -384,6 +388,8 @@ class UI:
                         actor.restore_hp()
                     else:
                         actor.adjust_hp(action)
+                    if actor is not world.player:
+                        world.demo_enemy_hp[actor.opponent.enemy_type] = actor.hp, actor.max_hp
                     return
 
     def draw(self, assets, world):

@@ -50,6 +50,8 @@ class World:
         self.enemy_starting_hp = {}
         self.player_starting_damage = {}
         self.enemy_starting_damage = {}
+        self.demo_enemy_hp = {}
+        self.demo_enemy_damage = {}
         self.cleared_stages = set()  # Campaign record for this session, including across F5.
         self.training = False
         self.demo = False
@@ -73,9 +75,16 @@ class World:
         self._start_attempt(stage_index, starting_weapon=self.starting_weapon)
 
     def _new_stage(self, index, attack_sequence):
+        hp = self.enemy_starting_hp
+        damage = self.enemy_starting_damage
+        if self.demo:
+            hp = hp | self.demo_enemy_hp
+            damage = damage.copy()
+            for enemy_type, edits in self.demo_enemy_damage.items():
+                damage[enemy_type] = damage.get(enemy_type, {}) | edits
         return Stage(index, demo=self.demo, rng=self.spawn_rng, attack_sequence=attack_sequence,
                      traffic_rng=self.traffic_rng, item_rng=self.item_rng,
-                     enemy_starting_hp=self.enemy_starting_hp, enemy_starting_damage=self.enemy_starting_damage)
+                     enemy_starting_hp=hp, enemy_starting_damage=damage)
 
     def retry_current_map(self):
         if self.training:

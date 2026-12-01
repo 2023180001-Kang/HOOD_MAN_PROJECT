@@ -116,6 +116,71 @@ class TrainingRoomTests(unittest.TestCase):
         self.world.retry_current_map()
         self.assertCountEqual([e.attack_damage for e in self.world.enemies], [11, 11, 89, 89])
 
+    def test_demo_spawns_use_each_opponents_hp_and_each_edited_attack_without_apply(self):
+        for number, opponent in OPPONENTS.items():
+            self.press(f"spawn_{number}")
+            self.press("training_target")
+            self.world.stage.target.take_damage(number)
+            self.click_control(1190, 410)  # HP +10.
+            for index, _ in enumerate(opponent.attack_labels):
+                self.click_control(974 if index % 2 == 0 else 900, 28)
+                self.click_control(808, 28)  # Select the next attack.
+
+        self.launch("demo_start")
+        for stage, number, prefix in ((0, 1, None), (1, 2, None), (2, 3, None), (3, 4, None),
+                                      (4, 6, None), (5, 7, None), (0, 5, "giant_spawn"), (0, 8, "sniper_spawn")):
+            with self.subTest(opponent=number):
+                self.world.select_stage(stage)
+                if prefix:
+                    self.press(prefix)
+                self.press("spawn_2")
+                opponent = OPPONENTS[number]
+                for enemy in self.world.enemies[-2:]:
+                    self.assertIs(type(enemy), opponent.enemy_type)
+                    max_hp = opponent.enemy_type.max_hp + 10
+                    self.assertEqual((enemy.hp, enemy.max_hp), (max_hp - number, max_hp))
+                    for index, (attack, _) in enumerate(opponent.attack_labels):
+                        delta = 1 if index % 2 == 0 else -1
+                        self.assertEqual(enemy.damage_for(attack), enemy.base_damage_for(attack) + delta)
+
+    def test_demo_retries_use_latest_edits_and_restore_independently_of_campaign(self):
+        self.press("training_target")
+        self.click_control(1190, 410)  # Apply 210 HP and 21 damage to the campaign.
+        self.click_control(1190, 368)
+        self.click_control(974, 28)
+        self.click_control(1193, 28)
+        self.click_control(1190, 410)  # Demo now uses 220 HP and 22 damage.
+        self.click_control(974, 28)
+        self.world.stage.target.take_damage(30)  # Practice combat is not a settings edit.
+        self.launch("demo_start")
+        for restart in (False, True):
+            if restart:
+                self.press("restart")
+            self.world.retry_current_map()
+            self.press("spawn_1")
+            enemy, = self.world.enemies
+            self.assertEqual((enemy.hp, enemy.max_hp), (220, 220))
+            player = self.world.player
+            enemy.x, enemy.ground_y, enemy.facing = player.x + 75, player.ground_y, -1
+            old_hp = player.hp
+            for _ in range(240):
+                self.world.update(config.FIXED_DT)
+                if player.hp < old_hp:
+                    break
+            self.assertEqual(old_hp - player.hp, 22)
+
+        self.launch("controls")
+        self.press("training_target")
+        self.click_control(1100, 368)  # Restore default HP.
+        self.click_control(1080, 28)  # Restore default damage.
+        self.launch("demo_start")
+        self.press("spawn_1")
+        enemy, = self.world.enemies
+        self.assertEqual((enemy.hp, enemy.max_hp, enemy.attack_damage), (200, 200, 20))
+        self.launch("game_start")
+        for enemy in self.world.enemies:
+            self.assertEqual((enemy.hp, enemy.max_hp, enemy.attack_damage), (210, 210, 21))
+
     def test_back_arrow_requests_menu_only_on_left_click_in_training(self):
         back = self.game.menu.bag_back_button
         move = mouse_event(pico2d.SDL_MOUSEMOTION, back.x, back.y)

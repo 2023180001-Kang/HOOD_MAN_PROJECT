@@ -203,8 +203,7 @@ class TrainingHammer(TrainingTarget, HammerEnemy):
     _update_ai = HammerEnemy._update_ai
 
     def take_damage(self, damage):
-        if self.attack_kind == "dash":
-            self.reset_dash_charge()
+        self.interrupt_dash()
         return super().take_damage(damage)
 
 

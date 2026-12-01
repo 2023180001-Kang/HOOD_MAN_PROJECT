@@ -236,12 +236,13 @@ class Assets:
                     and -radius <= y < config.SCREEN_HEIGHT + radius):
                 pico2d.draw_circle(x, y, radius, *config.RESEARCHER_AIM_COLOR, filled=True)
 
-    def draw_dash_warning(self, hammer, camera_x, camera_y):
-        rect = hammer.dash_lane.translated(-camera_x, -camera_y)
+    def draw_dash_warning(self, hammer, target_x, camera_x, camera_y):
+        facing, lane = hammer.dash_path_toward(target_x)
+        rect = lane.translated(-camera_x, -camera_y)
         image = self.images[config.HAMMER_DASH_AREA_IMAGE]
         frame = min(7, int(hammer.dash_warning_progress * 8))
         # Fit the visible arrow to the lane, excluding the padding in each 512 x 128 cell.
-        image.clip_composite_draw(frame * 512 + 16, 28, 480, 72, 0, "h" if hammer.facing < 0 else "",
+        image.clip_composite_draw(frame * 512 + 16, 28, 480, 72, 0, "h" if facing < 0 else "",
                                   (rect.left + rect.right) / 2, (rect.bottom + rect.top) / 2,
                                   rect.right - rect.left, rect.top - rect.bottom)
 

@@ -19,7 +19,6 @@ class HammerEnemy(Enemy):
     attacks = {"swing": (4, 50), "dash": (5, 60)}
     animations = {
         **config.ENEMY_ANIMATIONS,
-        "DASH_READY": (6, 0.0, True),  # Hold the first pose throughout the warning.
         "DASH": (attacks["dash"][0], 8 / DASH_DURATION, False),
         "HIT": (6, 12.0, False),
         "KNOCKBACK": (6, 12.0, False),
@@ -39,7 +38,7 @@ class HammerEnemy(Enemy):
 
     @property
     def attack_kind(self):
-        return "dash" if self.state in ("DASH_READY", "DASH") else "swing"
+        return "dash" if self.state == "DASH" else "swing"
 
     @property
     def blocks_movement(self):
@@ -49,6 +48,11 @@ class HammerEnemy(Enemy):
     @property
     def dash_charge(self):
         return self.charge_elapsed / DASH_CHARGE_TIME
+
+    @property
+    def dash_warning_active(self):
+        return (self.alive and self.state != "DASH"
+                and self.charge_elapsed + 1e-9 >= DASH_CHARGE_TIME - DASH_WARNING)
 
     @property
     def dash_warning_progress(self):
@@ -65,18 +69,16 @@ class HammerEnemy(Enemy):
         right = min(self.dash_lane.right, max(self.previous_x, self.x) + config.ENEMY_HALF_WIDTH)
         return Rect(left, config.GROUND_Y, right, config.GROUND_Y + config.ENEMY_HEIGHT)
 
-    def aim_dash(self, player):
-        if player.x != self.x:
-            self.facing = 1 if player.x > self.x else -1
+    def dash_path_toward(self, target_x):
+        facing = self.facing
+        if target_x != self.x:
+            facing = 1 if target_x > self.x else -1
         limits = self.walkable.x_limits(self.ground_y, self.boundary_padding)
-        end = clamp(self.x + self.facing * DASH_DISTANCE, *limits)
+        end = clamp(self.x + facing * DASH_DISTANCE, *limits)
         left, right = sorted((self.x, end))
         _, bottom, _, top = self.walkable.bounds
-        self.dash_lane = Rect(left, max(bottom, self.ground_y - config.ATTACK_DEPTH_TOLERANCE),
-                              right, min(top, self.ground_y + config.ATTACK_DEPTH_TOLERANCE))
-        self.vx = self.ground_vy = 0.0
-        self.running = False
-        self.has_hit = False
+        return facing, Rect(left, max(bottom, self.ground_y - config.ATTACK_DEPTH_TOLERANCE),
+                            right, min(top, self.ground_y + config.ATTACK_DEPTH_TOLERANCE))
 
     def _update_ai(self, dt, player):
         if not self.alive or not player.alive:
@@ -96,24 +98,27 @@ class HammerEnemy(Enemy):
             self.reset_dash_charge()
 
         self.charge_elapsed = min(DASH_CHARGE_TIME, self.charge_elapsed + dt)
-        if self.charge_elapsed + 1e-9 < DASH_CHARGE_TIME - DASH_WARNING:
+        if self.charge_elapsed + 1e-9 < DASH_CHARGE_TIME:
             super()._update_ai(dt, player)
             return
 
-        self.aim_dash(player)
-        if self.charge_elapsed + 1e-9 >= DASH_CHARGE_TIME:
-            self.charge_elapsed = DASH_CHARGE_TIME
-            self.animation.set_state("DASH")
-        else:
-            self.animation.set_state("DASH_READY")
+        self.charge_elapsed = DASH_CHARGE_TIME
+        self.facing, self.dash_lane = self.dash_path_toward(player.x)
+        self.vx = self.ground_vy = 0.0
+        self.running = False
+        self.has_hit = False
+        self.animation.set_state("DASH")
 
     def reset_dash_charge(self):
         self.charge_elapsed = 0.0
         self.dash_lane = None
 
-    def take_damage(self, damage):
-        if self.attack_kind == "dash":
+    def interrupt_dash(self):
+        if self.dash_warning_active or self.state == "DASH":
             self.reset_dash_charge()
+
+    def take_damage(self, damage):
+        self.interrupt_dash()
         return super().take_damage(damage)
 
     def take_strong_hit(self, move, direction):

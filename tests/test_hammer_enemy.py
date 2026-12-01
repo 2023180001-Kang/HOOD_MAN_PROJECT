@@ -57,11 +57,11 @@ class HammerEnemyTests(unittest.TestCase):
             self.assertAlmostEqual(enemy.dash_charge, 0.5)
         self.assertAlmostEqual(later.dash_charge, 0.25)
         advance(world, 2 - config.FIXED_DT, fps=120)
-        self.assertTrue(all(e.state == "DASH_READY" and e.dash_charge < 1 for e in first))
+        self.assertTrue(all(e.dash_warning_active and e.dash_charge < 1 for e in first))
         world.update(config.FIXED_DT)
         self.assertTrue(all(e.state == "DASH" and e.dash_charge == 1 for e in first))
         self.assertGreater(player.x - later.x, DASH_DISTANCE)
-        self.assertEqual(later.state, "DASH_READY")
+        self.assertTrue(later.dash_warning_active)
         advance(world, 1)
         self.assertEqual(later.state, "DASH")
         for enemy in first:
@@ -83,30 +83,54 @@ class HammerEnemyTests(unittest.TestCase):
                 advance(world, DASH_DURATION, fps=120)
                 self.assertEqual(player.hp, player.max_hp - damage)
 
-    def test_dash_warns_for_one_and_a_half_seconds_then_hits_once(self):
+    def test_swing_continues_across_warning_and_another_swing_can_start_before_full_charge(self):
+        world = ManualSpawnWorld()
+        player = world.player
+        hammer = HammerEnemy(player.x - 88, ground_y=player.ground_y)
+        world.enemies = [hammer]
+        hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING - config.FIXED_DT
+        hammer.start_attack()
+        hammer.animation.elapsed = hammer.attack_active_frames[0] / hammer.attack_fps - config.FIXED_DT / 2
+        hp = player.hp
+        world.update(config.FIXED_DT)
+        self.assertTrue(hammer.dash_warning_active)
+        self.assertEqual((hammer.state, hammer.animation.row, player.hp), ("ATTACK", 4, hp - 50))
+        advance(world, DASH_WARNING - 2 * config.FIXED_DT, fps=120)
+        self.assertEqual(player.hp, hp - 100)
+        self.assertEqual(hammer.state, "ATTACK")
+        world.update(config.FIXED_DT)
+        self.assertEqual(hammer.state, "ATTACK")
+        world.update(config.FIXED_DT)
+        self.assertEqual((hammer.state, hammer.dash_charge), ("DASH", 1))
+        advance(world, DASH_DURATION, fps=120)
+        self.assertEqual(player.hp, hp - 160)
+
+    def test_dash_warns_while_chasing_then_locks_the_lane_and_hits_once(self):
         for facing in (-1, 1):
             with self.subTest(facing=facing):
                 world = ManualSpawnWorld()
                 player = world.player
                 player.x = 1200
-                start = player.x - facing * 260
+                start = player.x - facing * 700
                 hammer = HammerEnemy(start, ground_y=player.ground_y)
                 hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING - config.FIXED_DT
                 world.enemies = [hammer]
                 world.update(config.FIXED_DT)
-                self.assertEqual((hammer.state, hammer.animation.row), ("DASH_READY", 6))
-                self.assertEqual((hammer.dash_lane.left, hammer.dash_lane.right),
-                                 tuple(sorted((start, start + facing * DASH_DISTANCE))))
+                self.assertTrue(hammer.dash_warning_active)
+                self.assertIn(hammer.state, ("WALK", "RUN"))
+                self.assertGreater((hammer.x - start) * facing, 0)
                 hp = player.hp
                 advance(world, 0.75, fps=120)
                 self.assertAlmostEqual(hammer.dash_warning_progress, 0.5)
                 self.assertAlmostEqual(hammer.dash_charge, (DASH_CHARGE_TIME - 0.75) / DASH_CHARGE_TIME)
                 advance(world, 0.75 - config.FIXED_DT, fps=120)
-                self.assertEqual((hammer.state, hammer.x, player.hp), ("DASH_READY", start, hp))
+                launch_x = hammer.x
+                self.assertGreater((launch_x - start) * facing, 0)
+                self.assertTrue(hammer.dash_warning_active)
                 world.update(config.FIXED_DT)
-                self.assertEqual((hammer.state, hammer.animation.row, hammer.x), ("DASH", 5, start))
+                self.assertEqual((hammer.state, hammer.animation.row, hammer.x), ("DASH", 5, launch_x))
                 advance(world, DASH_DURATION, fps=120)
-                self.assertAlmostEqual(hammer.x, start + facing * DASH_DISTANCE)
+                self.assertAlmostEqual(hammer.x, launch_x + facing * DASH_DISTANCE)
                 self.assertEqual((player.hp, hammer.dash_charge), (hp - 60, 1))
                 world.update(config.FIXED_DT)
                 self.assertAlmostEqual(hammer.dash_charge, config.FIXED_DT / DASH_CHARGE_TIME)
@@ -116,18 +140,18 @@ class HammerEnemyTests(unittest.TestCase):
         player = world.player
         player.x, player.ground_y = 2400, 100
         hammer = HammerEnemy(2230, ground_y=100)
-        hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING - config.FIXED_DT
+        hammer.charge_elapsed = DASH_CHARGE_TIME - 2 * config.FIXED_DT
         world.enemies = [hammer]
         world.update(config.FIXED_DT)
-        lane = hammer.dash_lane
+        _, lane = hammer.dash_path_toward(player.x)
         right_limit = world.stage.walkable.x_limits(100, hammer.boundary_padding)[1]
         self.assertEqual(lane.right, right_limit)
         player.ground_y = lane.top + 1
-        advance(world, 1.5 + DASH_DURATION, fps=120)
+        advance(world, config.FIXED_DT + DASH_DURATION, fps=120)
         self.assertAlmostEqual(hammer.x, right_limit)
         self.assertEqual(player.hp, player.max_hp)
 
-    def test_warning_draws_all_eight_arrows_in_the_locked_lane_in_both_directions(self):
+    def test_warning_draws_all_eight_arrows_in_the_projected_lane_in_both_directions(self):
         world = ManualSpawnWorld()
         assets = Assets.__new__(Assets)
         texture = Mock()
@@ -139,11 +163,11 @@ class HammerEnemyTests(unittest.TestCase):
             hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING - config.FIXED_DT
             world.enemies = [hammer]
             world.update(config.FIXED_DT)
-            lane = hammer.dash_lane
+            _, lane = hammer.dash_path_toward(target)
             self.assertLess(lane.right - lane.left, DASH_DISTANCE)
             for frame in range(8):
                 hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING + (frame + 0.5) * DASH_WARNING / 8
-                assets.draw_dash_warning(hammer, 120, 15)
+                assets.draw_dash_warning(hammer, target, 120, 15)
                 texture.clip_composite_draw.assert_called_with(
                     frame * 512 + 16, 28, 480, 72, 0, "h" if target < start else "",
                     (lane.left + lane.right) / 2 - 120, (lane.bottom + lane.top) / 2 - 15,
@@ -165,7 +189,7 @@ class HammerEnemyTests(unittest.TestCase):
                     hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING - config.FIXED_DT
                     world.update(config.FIXED_DT)
                     advance(world, DASH_WARNING - 2 * config.FIXED_DT, fps=120)
-                    self.assertEqual(hammer.state, "DASH_READY")
+                    self.assertTrue(hammer.dash_warning_active)
                     if strong:
                         hammer.take_strong_hit(STRONG_MOVES["combat_q"], 1)
                     else:
@@ -174,7 +198,7 @@ class HammerEnemyTests(unittest.TestCase):
                     self.assertEqual((hammer.animation.row, hammer.dash_charge, hammer.dash_lane), (6, 0, None))
 
                     advance(world, DASH_CHARGE_TIME - config.FIXED_DT, fps=120)
-                    self.assertEqual(hammer.state, "DASH_READY")
+                    self.assertTrue(hammer.dash_warning_active)
                     # Cross the hammer before launch, then dodge after the lane is locked.
                     player.x = hammer.x + 150 if hammer.facing < 0 else hammer.x - 150
                     direction = -hammer.facing
@@ -202,13 +226,13 @@ class HammerEnemyTests(unittest.TestCase):
         hp = world.player.hp
         for _ in range(360):
             game.update(config.FIXED_DT)
-            self.assertNotIn(target.state, ("DASH_READY", "DASH"))
+            self.assertNotEqual(target.state, "DASH")
             if world.player.hp != hp:
                 break
         self.assertEqual(world.player.hp, hp - 50)
         target.edit_attack("next")
         target.edit_attack(1)
-        advance(world, DASH_CHARGE_TIME - DASH_WARNING, fps=120)
+        advance(world, DASH_CHARGE_TIME - target.charge_elapsed - 2 * config.FIXED_DT, fps=120)
         world.player.x = target.x - 250
         hp = world.player.hp
         for _ in range(360):
@@ -227,7 +251,7 @@ class HammerEnemyTests(unittest.TestCase):
                 hammer = HammerEnemy(world.player.x + 220, ground_y=world.player.ground_y)
                 world.enemies = [hammer]
                 advance(world, DASH_CHARGE_TIME / 2, fps=120)
-                self.assertNotEqual(hammer.state, "DASH_READY")
+                self.assertFalse(hammer.dash_warning_active)
                 hammer.hp = 75
                 tile = {"clip": (0, 0, 120, 160)}
                 assets = Mock(frames={hammer.image_name: [[tile] * 8 for _ in range(7)]},

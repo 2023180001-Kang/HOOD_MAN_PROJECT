@@ -2,6 +2,7 @@ import unittest
 
 import config
 from axe_enemy import AxeEnemy
+from combat import STRONG_MOVES
 from enemy import Enemy
 from final_boss import FinalBoss
 from giant_enemy import GiantEnemy
@@ -20,6 +21,39 @@ class DemoModeTests(unittest.TestCase):
         self.world.cleared_stages.update((0, 1))
         self.world.demo = True
         self.world.reset()
+
+    def test_strong_attacks_can_repeat_without_waiting_for_a_cooldown(self):
+        world = self.world
+        for key, move in STRONG_MOVES.items():
+            with self.subTest(key=key):
+                for _ in range(2):
+                    tap(world.controls, key)
+                    world.update(config.FIXED_DT)
+                    self.assertIs(world.player.active_move, move)
+                    if key == "combat_w":
+                        advance(world, 0.5)
+                        tap(world.controls, key)
+                    advance(world, 1)
+                    self.assertIsNone(world.player.active_move)
+                    self.assertEqual(world.player.strong_cooldowns[move.key], 0)
+
+    def test_defenses_last_until_released_or_toggled_and_can_restart_immediately(self):
+        world = self.world
+        for weapon, state in (("sword", "SWORD_PARRY"), ("shield_item", "GUARD")):
+            with self.subTest(weapon=weapon):
+                world.player.equip_weapon(weapon)
+                tap(world.controls, "combat_s")
+                advance(world, 6)
+                self.assertEqual(world.player.state, state)
+                if weapon == "sword":
+                    world.controls.release("combat_s")
+                else:
+                    tap(world.controls, "combat_s")
+                world.update(config.FIXED_DT)
+                self.assertEqual(world.player.state, "IDLE")
+                tap(world.controls, "combat_s")
+                world.update(config.FIXED_DT)
+                self.assertEqual(world.player.state, state)
 
     def test_demo_encounters_use_native_drops_manual_summons_and_half_second_loading(self):
         world = self.world
@@ -156,11 +190,13 @@ class DemoModeTests(unittest.TestCase):
         world.select_stage(4)
         world.spawn_enemies(3)
         world.retry_current_map()
+        self.assertTrue(world.player.unlimited_skills)
         self.assertEqual(world.stage.image_name, config.LAB_STAGE_IMAGES[0])
         self.assertFalse(world.enemies or world.stage.arrow_sides)
         tap(world.controls, "restart")
         world.update(config.FIXED_DT)
         self.assertEqual(world.stage.image_name, config.STAGE_IMAGE)
+        self.assertTrue(world.player.unlimited_skills)
         self.assertEqual(len(world.stages), 6)
         self.assertFalse(world.enemies or world.stage.arrow_sides)
         self.assertEqual(world.cleared_stages, {0, 1})

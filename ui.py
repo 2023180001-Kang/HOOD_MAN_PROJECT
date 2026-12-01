@@ -141,6 +141,8 @@ class UI:
         left = right - len(tiles) * size - (len(tiles) - 1) * gap
         bottom = top - size
         for key, remaining, duration in tiles:
+            if player.unlimited_skills:
+                remaining = 0
             border = (229, 174, 96) if remaining else (146, 206, 218)
             fill = (117, 77, 40)
             if key == "s" and defending:
@@ -173,9 +175,11 @@ class UI:
         elif player.weapon in config.FIREARM_MAGAZINE_SIZES:
             labels[:2] = firearm_controls(player)
         elif player.weapon == "shield_item":
-            labels.insert(1, SHIELD_GUARD_HELP)
+            labels.insert(1, "S 방어 무제한 · 다시 눌러 해제" if player.unlimited_skills else SHIELD_GUARD_HELP)
         elif player.weapon == "sword":
-            labels.insert(1, f"S 튕기기 · 최대 {config.SWORD_PARRY_DURATION:g}초 / 대기 {config.SWORD_PARRY_COOLDOWN:g}초")
+            parry_help = ("S 유지 · 무제한 튕기기" if player.unlimited_skills else
+                          f"S 튕기기 · 최대 {config.SWORD_PARRY_DURATION:g}초 / 대기 {config.SWORD_PARRY_COOLDOWN:g}초")
+            labels.insert(1, parry_help)
         for index, label in enumerate(labels):
             x = 704 + index % 2 * 270
             y = 659 - index // 2 * 24

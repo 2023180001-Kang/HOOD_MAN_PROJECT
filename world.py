@@ -105,6 +105,7 @@ class World:
             self.player.x = self.player.previous_x = config.SCREEN_WIDTH / 2
         else:
             self.player = Player()
+            self.player.unlimited_skills = self.demo
             self.player.hp = self.starting_hp
             self.player.max_hp = self.starting_max_hp
             self.player.equip_weapon(starting_weapon)

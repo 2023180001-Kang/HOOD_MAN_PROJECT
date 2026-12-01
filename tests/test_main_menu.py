@@ -331,6 +331,7 @@ class MainMenuFlowTests(unittest.TestCase):
 
         launch("demo_start")
         self.assertTrue(game.world.demo)
+        self.assertTrue(game.world.player.unlimited_skills)
         self.assertFalse(game.ui.details_visible)
         self.assertFalse(game.world.enemies)
         self.assertEqual(len(game.world.stages), 6)
@@ -346,6 +347,7 @@ class MainMenuFlowTests(unittest.TestCase):
 
         launch("game_start")
         self.assertFalse(game.world.demo)
+        self.assertFalse(game.world.player.unlimited_skills)
         self.assertEqual(len(game.world.stages), len(config.STAGE_IMAGES))
         self.assertEqual(len(game.world.enemies), config.STAGE_ENCOUNTER_SIZE)
         self.assertEqual(game.menu.cleared_stages, {0, 1})

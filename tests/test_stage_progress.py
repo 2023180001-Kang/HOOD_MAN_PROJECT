@@ -27,7 +27,7 @@ class StageProgressTests(unittest.TestCase):
         game = scene()
         menu = game.menu
         p = pico2d.SDLK_p
-        progress = click_event(menu.main_buttons[1])
+        progress = click_event(menu.main_button("stage_progress"))
         assets = Mock()
         assets.images = {name: Mock(w=32, h=24) for name in
                          (*config.STAGE_STATUS_IMAGES.values(), "stage_status_locked.png",
@@ -109,7 +109,7 @@ class StageProgressTests(unittest.TestCase):
         game.menu.equipped_weapon = "sword"
         for label, x, image, art in REGIONS:
             with self.subTest(region=label):
-                events = [click_event(game.menu.main_buttons[1])]
+                events = [click_event(game.menu.main_button("stage_progress"))]
                 if not game.menu.stages_unlocked:
                     events.extend([key_event(pico2d.SDLK_p), key_event(pico2d.SDLK_p, down=False)])
                 events.append(mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, x, 360))
@@ -167,7 +167,7 @@ class StageProgressTests(unittest.TestCase):
         game = scene()
         menu = game.menu
         p = pico2d.SDLK_p
-        progress = click_event(menu.main_buttons[1])
+        progress = click_event(menu.main_button("stage_progress"))
         back = click_event(menu.bag_back_button)
         city = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 336, 360)
         self.assertFalse(process_menu_events(game, progress, key_event(p), key_event(p, down=False)))
@@ -176,7 +176,7 @@ class StageProgressTests(unittest.TestCase):
         self.assertFalse(process_menu_events(game, mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 336, 360, SDL_BUTTON_RIGHT)))
         self.assertFalse(process_menu_events(game, city, key_event(p), key_event(p, down=False), city))
         self.assertFalse(process_menu_events(game, key_event(p), key_event(p, down=False), city, back))
-        self.assertTrue(process_menu_events(game, click_event(menu.main_buttons[0])))
+        self.assertTrue(process_menu_events(game, click_event(menu.main_button("game_start"))))
         self.assertEqual((menu.launch_action, menu.launch_stage), ("game_start", 0))
 
 

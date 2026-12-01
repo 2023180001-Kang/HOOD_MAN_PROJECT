@@ -368,7 +368,7 @@ def check_bag_wait_return_and_start(game):
                     push_key(key)
                     push_key(key, repeat=True)
                     push_key(key, down=False)
-                push_click(menu.main_buttons[0])  # Hidden start region stays inactive.
+                push_click(menu.main_button("game_start"))  # Hidden start region stays inactive.
                 push_click(menu.bag_back_button, SDL_BUTTON_RIGHT)
                 push_mouse(640, 360)
             elif perf_counter() - shown_at >= 2.2:
@@ -378,7 +378,7 @@ def check_bag_wait_return_and_start(game):
             assert not menu.bag_open
             push_key(pico2d.SDLK_RIGHT)
             push_key(pico2d.SDLK_9)
-            push_click(menu.main_buttons[0])
+            push_click(menu.main_button("game_start"))
             push_key(pico2d.SDLK_SPACE)
             push_key(pico2d.SDLK_u)
             push_key(pico2d.SDLK_F5)
@@ -440,7 +440,7 @@ def check_bag_entrypoint():
                             phase = "start"
                     elif phase == "start":
                         assert not self.menu.bag_open
-                        push_click(self.menu.main_buttons[0])
+                        push_click(self.menu.main_button("game_start"))
 
                 with patch.object(self, "draw_main_menu", side_effect=draw_and_inject):
                     super().show_main_menu()

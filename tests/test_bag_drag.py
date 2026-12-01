@@ -191,7 +191,7 @@ class BagDragFlowTests(unittest.TestCase):
         game.ui = UI()
         self.process(self.slot_event(pico2d.SDL_MOUSEBUTTONDOWN, 5),
                      mouse_event(pico2d.SDL_MOUSEBUTTONUP, 640, 420))
-        start = game.menu.main_buttons[0]
+        start = game.menu.main_button("game_start")
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, start.x, start.y)
         with patch.object(game, "draw_main_menu"), patch.object(
                 game, "handle_events", side_effect=lambda **kw: self.process(click, **kw)):

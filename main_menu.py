@@ -64,6 +64,9 @@ class MainMenu:
     def buttons(self):
         return self.main_buttons if self.screen == "main" else (self.bag_back_button,)
 
+    def main_button(self, action):
+        return next(button for button in self.main_buttons if button.action == action)
+
     def show_main(self):
         self.screen = "main"
         self.launch_action = "game_start"
@@ -184,7 +187,7 @@ class MainMenu:
         if self.hovered_button is None:
             return False
         action = self.hovered_button.action
-        if action in ("game_start", "controls"):
+        if action in ("game_start", "demo_start", "controls"):
             self.launch_action = action
             return True
         if action in ("backpack", "stage_progress"):

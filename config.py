@@ -150,6 +150,7 @@ STAGE_PROGRESS_INTROS = {
 STAGE_LOCK_CENTERS_X = tuple((left + right) // 2 for left, _, right, _ in STAGE_PROGRESS_PANELS.values())
 STAGE_LOCK_Y = SCREEN_HEIGHT - 400
 MAIN_MENU_BUTTONS = (
+    ("demo_start", "Demonstration_game_start_pico2d.png"),
     ("game_start", "menu_game_start.png"),
     ("stage_progress", "menu_stage_progress.png"),
     ("controls", "menu_controls.png"),
@@ -166,7 +167,7 @@ TRAINING_TABLE_APPROACH_Y = 280
 TRAINING_TABLE_SURFACE_Y = 383
 MAIN_MENU_BUTTON_SIZE = (580, 110)  # Preserve each 928x176 source frame's aspect ratio.
 MAIN_MENU_RIGHT_MARGIN = 48
-MAIN_MENU_TOP_MARGIN = 144
+MAIN_MENU_TOP_MARGIN = 10
 MAIN_MENU_BUTTON_GAP = 24
 ARCHIVED_BAG_UI_IMAGE = "before_sheets/bag_UI_1280x720.png"
 BAG_UI_IMAGE = "bag_UI_new.png"

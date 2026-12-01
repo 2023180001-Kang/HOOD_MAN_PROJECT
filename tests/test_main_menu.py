@@ -55,7 +55,8 @@ class MainMenuTests(unittest.TestCase):
     def test_buttons_follow_requested_order_on_the_right(self):
         self.assertEqual(
             [(button.action, button.image_name) for button in self.menu.buttons],
-            [("game_start", "menu_game_start.png"), ("stage_progress", "menu_stage_progress.png"),
+            [("demo_start", "Demonstration_game_start_pico2d.png"),
+             ("game_start", "menu_game_start.png"), ("stage_progress", "menu_stage_progress.png"),
              ("controls", "menu_controls.png"), ("backpack", "menu_backpack.png")],
         )
         for index, button in enumerate(self.menu.buttons):
@@ -103,7 +104,7 @@ class MainMenuTests(unittest.TestCase):
 
     def test_play_buttons_select_a_scene_and_submenus_have_a_back_button(self):
         for button in self.menu.buttons:
-            self.assertEqual(self.menu.click(button.x, button.y), button.action in ("controls", "game_start"))
+            self.assertEqual(self.menu.click(button.x, button.y), button.action in ("controls", "game_start", "demo_start"))
             if button.action in ("backpack", "stage_progress"):
                 self.assertEqual(self.menu.screen, button.action)
                 self.assertIsNone(self.menu.hovered_button)
@@ -139,6 +140,7 @@ class MainMenuTests(unittest.TestCase):
         hashes = {
             config.MAIN_MENU_IMAGE: "1190f788db3b24c6bf7092a5751dce3acc3632e353b254295c583119c9ed173d",
             "menu_game_start.png": "88f45c91098c68f68a7fa2707c7a79d5f7b4bb14d7593ab7e5f68a22eb26ac7f",
+            "Demonstration_game_start_pico2d.png": "60e605a077f4bd8611c6e607c3fe94a9cd6b980fea713e0d0028203cd412d4a6",
             "menu_stage_progress.png": "aa3b3e12100d4e2ba1488462f3f171d20b51c23ce18c873571bd9f821074e390",
             "menu_controls.png": "57a99fb572a98427205402b716ed288cf2ba3f055a4e9e3d32620bc72514dc58",
             "menu_backpack.png": "43efc604cdc7997a44e72034d4928e7c24c6989624d44575895c91cd9b30ff7b",
@@ -189,7 +191,7 @@ class MainMenuFlowTests(unittest.TestCase):
             self.assertFalse(self.process(mouse_event(pico2d.SDL_MOUSEMOTION, button.x, button.y)))
             self.assertIs(self.game.menu.hovered_button, button)
             self.assertEqual(self.process(mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y)),
-                             button.action in ("controls", "game_start"))
+                             button.action in ("controls", "game_start", "demo_start"))
             if self.game.menu.screen != "main":
                 back, = self.game.menu.buttons
                 self.assertFalse(self.process(mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, back.x, back.y)))
@@ -197,7 +199,8 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertIsNone(self.game.menu.hovered_button)
 
     def test_opening_progress_cancels_pending_start_and_hides_main_buttons(self):
-        start, progress, _, _ = self.game.menu.main_buttons
+        start = self.game.menu.main_button("game_start")
+        progress = self.game.menu.main_button("stage_progress")
         start_click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, start.x, start.y)
         progress_click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, progress.x, progress.y)
         self.assertFalse(self.process(start_click, progress_click, start_click))
@@ -294,7 +297,7 @@ class MainMenuFlowTests(unittest.TestCase):
 
     def test_game_start_accepts_jump_on_the_first_frame(self):
         game = self.game
-        button = game.menu.buttons[0]
+        button = game.menu.main_button("game_start")
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y)
         with patch.object(game, "draw_main_menu"), patch.object(
             game, "handle_events", side_effect=lambda **kw: process_menu_events(game, click, **kw)
@@ -312,6 +315,40 @@ class MainMenuFlowTests(unittest.TestCase):
         self.assertEqual(game.world.player.jump_count, 1)
         self.assertAlmostEqual(game.world.elapsed, config.FIXED_DT)
         self.assertLess(game.world.stage.reinforcement_delays[0], config.REINFORCEMENT_DELAYS[0])
+
+    def test_demo_click_hides_details_and_returning_to_campaign_restores_normal_encounters(self):
+        game = self.game
+        game.menu = MainMenu(cleared_stages=game.world.cleared_stages)
+        game.world.cleared_stages.update((0, 1))
+
+        def launch(action):
+            button = game.menu.main_button(action)
+            click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y)
+            with patch.object(game, "draw_main_menu"), patch.object(
+                game, "handle_events", side_effect=lambda **kw: process_menu_events(game, click, **kw)
+            ):
+                game.show_main_menu()
+
+        launch("demo_start")
+        self.assertTrue(game.world.demo)
+        self.assertFalse(game.ui.details_visible)
+        self.assertFalse(game.world.enemies)
+        self.assertEqual(len(game.world.stages), 6)
+        game.world.controls.press("toggle_details")
+        game.update(config.FIXED_DT)
+        self.assertTrue(game.ui.details_visible)
+        game.world.select_stage(2)
+        game.world.spawn_enemies(1)
+        game.world.enemies[0].take_damage(game.world.enemies[0].hp)
+        game.update(config.FIXED_DT)
+        self.assertEqual(game.menu.cleared_stages, {0, 1})
+        self.assertEqual(game.menu.region_status(4), "locked")
+
+        launch("game_start")
+        self.assertFalse(game.world.demo)
+        self.assertEqual(len(game.world.stages), len(config.STAGE_IMAGES))
+        self.assertEqual(len(game.world.enemies), config.STAGE_ENCOUNTER_SIZE)
+        self.assertEqual(game.menu.cleared_stages, {0, 1})
 
     def test_closed_game_does_not_display_or_wait_in_menu(self):
         self.game.running = False

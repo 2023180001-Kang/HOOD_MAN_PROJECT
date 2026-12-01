@@ -211,10 +211,11 @@ class Game:
             previous = now
             if self.handle_events(menu_screen=True):
                 self.world.training = self.menu.launch_action == "controls"
+                self.world.demo = self.menu.launch_action == "demo_start"
                 self.world.starting_weapon = self.menu.equipped_weapon
                 self.world.reset(stage_index=self.menu.launch_stage)
                 self.ui.update(0, self.world.player)
-                if self.menu.launch_action == "game_start":
+                if self.menu.launch_action in ("game_start", "demo_start"):
                     self.ui.details_visible = False
                 elif self.menu.launch_action == "stage_progress":
                     self.intro_elapsed = 0.0

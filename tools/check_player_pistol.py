@@ -55,7 +55,7 @@ def check_bag_equipment_and_start(game):
     assert len(variants) == 8
     push_click(menu.bag_back_button)
     assert not game.handle_events(menu_screen=True)
-    push_click(menu.main_buttons[0])
+    push_click(menu.main_button("game_start"))
     game.show_main_menu()
     assert (world.player.weapon, world.player.pistol_ammo, world.player.state) == ("pistol", 7, "IDLE")
     assert not world.controls.held and not world.controls.pressed and not world.projectiles
@@ -139,7 +139,7 @@ def check_bag_pistol_return(game):
     assert not game.handle_events(menu_screen=True) and menu.equipped_weapon is None
     push_click(menu.bag_back_button)
     assert not game.handle_events(menu_screen=True)
-    push_click(menu.main_buttons[0])
+    push_click(menu.main_button("game_start"))
     game.show_main_menu()
     assert world.player.weapon is None and world.starting_weapon is None
     push_key(pico2d.SDLK_F5)
@@ -156,7 +156,7 @@ def check_bag_pistol_return(game):
     push_mouse(640, 420, kind=pico2d.SDL_MOUSEBUTTONUP)
     push_click(menu.bag_back_button)
     assert not game.handle_events(menu_screen=True)
-    push_click(menu.main_buttons[0])
+    push_click(menu.main_button("game_start"))
     game.show_main_menu()
     assert (world.player.weapon, world.player.pistol_ammo) == ("pistol", 7)
     print("PASS: real equipped-pistol drag shows one held icon and an unarmed preview; "

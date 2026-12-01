@@ -80,7 +80,7 @@ def check_return_states(game):
         def start_click():
             push_key(pico2d.SDLK_RIGHT)
             push_key(pico2d.SDLK_9)
-            push_click(game.menu.main_buttons[0])
+            push_click(game.menu.main_button("game_start"))
             for key in (pico2d.SDLK_SPACE, pico2d.SDLK_u, pico2d.SDLK_F5):
                 push_key(key)
 
@@ -132,7 +132,7 @@ def check_return_states(game):
         push_key(pico2d.SDLK_RIGHT)
         push_key(pico2d.SDLK_ESCAPE)
         push_key(pico2d.SDLK_9)
-        push_click(game.menu.main_buttons[0])  # Must not carry into the returned menu.
+        push_click(game.menu.main_button("game_start"))  # Must not carry into the returned menu.
         with patch.object(game, "draw_main_menu", side_effect=draw_and_inject), \
                 patch.object(game, "show_main_menu", side_effect=show_and_check), \
                 patch.object(game, "update", wraps=game.update) as update, \
@@ -190,7 +190,7 @@ def check_entrypoint_cycles():
             def draw_and_inject(present=True):
                 draw(present)
                 if seen["menus"] < 3:
-                    push_click(self.menu.main_buttons[0])
+                    push_click(self.menu.main_button("game_start"))
                 else:
                     push_quit()
 

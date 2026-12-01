@@ -146,7 +146,7 @@ def check_pixels_and_placeholders(game):
         assert not game.handle_events(menu_screen=True)
         assert ImageChops.difference(normal, menu_image(game)).getbbox() is None
     assert config.ARCHIVED_TITLE_IMAGE not in game.assets.images
-    print("PASS: original background/left half, four right-side black/gray buttons, "
+    print("PASS: original background/left half, five right-side black/gray buttons, "
           "only the hovered rectangle changes, leave/focus restore pixels, "
           "stage progress shows WHO in progress, five locks and the legend, then returns to the menu.")
 
@@ -175,13 +175,13 @@ def check_wait_start_and_restart(game):
                 push_key(key, repeat=True)
                 push_key(key, down=False)
             for mouse_button in (SDL_BUTTON_RIGHT, SDL_BUTTON_MIDDLE):
-                push_click(game.menu.buttons[0], mouse_button)
+                push_click(game.menu.main_button("game_start"), mouse_button)
             push_mouse(10, 10, kind=pico2d.SDL_MOUSEBUTTONDOWN)
             push_mouse(10, 10)
         elif perf_counter() - shown_at >= 2.2 and not clicked:
             push_key(pico2d.SDLK_RIGHT)
             push_key(pico2d.SDLK_9)
-            push_click(game.menu.buttons[0])
+            push_click(game.menu.main_button("game_start"))
             push_key(pico2d.SDLK_SPACE)
             push_key(pico2d.SDLK_u)
             push_key(pico2d.SDLK_F5)
@@ -244,7 +244,7 @@ def check_menu_quit(game):
         def draw_and_quit(present=True):
             draw(present)
             if click_first:
-                push_click(game.menu.buttons[0])
+                push_click(game.menu.main_button("game_start"))
             push_quit()
 
         with patch.object(game, "draw_main_menu", side_effect=draw_and_quit), \
@@ -269,7 +269,7 @@ def check_entrypoint():
                 def draw_and_inject(present=True):
                     draw(present)
                     if scenario == "start":
-                        push_click(self.menu.buttons[0])
+                        push_click(self.menu.main_button("game_start"))
                     else:
                         push_quit()
 

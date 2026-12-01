@@ -72,7 +72,7 @@ class MenuReturnEventTests(unittest.TestCase):
         self.assertFalse(self.process(
             key_event(pico2d.SDLK_RIGHT), key_event(pico2d.SDLK_2), key_event(),
             key_event(pico2d.SDLK_F5), key_event(pico2d.SDLK_SPACE),
-            click_event(self.game.menu.main_buttons[0]), key_event(pico2d.SDLK_u),
+            click_event(self.game.menu.main_button("game_start")), key_event(pico2d.SDLK_u),
         ))
         self.assertTrue(self.game._menu_requested)
         self.assertFalse(self.game.world.controls.held)
@@ -102,7 +102,7 @@ class MenuReturnEventTests(unittest.TestCase):
             self.assertFalse(self.game.world.controls.pressed)
 
     def test_escape_held_in_menu_cannot_immediately_return_after_start_click(self):
-        self.assertTrue(self.process(key_event(), click_event(self.game.menu.main_buttons[0]),
+        self.assertTrue(self.process(key_event(), click_event(self.game.menu.main_button("game_start")),
                                      menu_screen=True))
         self.assertFalse(self.game._menu_requested)
         self.process(key_event(repeat=True), key_event())
@@ -162,7 +162,7 @@ class MenuReturnLoopTests(unittest.TestCase):
         world.select_stage(11)
         world.player.hp = 200
         old_player = world.player
-        start, bag = self.game.menu.main_buttons[0], self.game.menu.main_buttons[-1]
+        start, bag = self.game.menu.main_button("game_start"), self.game.menu.main_buttons[-1]
         back = self.game.menu.bag_back_button
         menu_inputs = iter((
             (key_event(repeat=True), key_event(pico2d.SDLK_9)),
@@ -219,7 +219,7 @@ class MenuReturnLoopTests(unittest.TestCase):
                         (key_event(down=False), key_event()), ()))
 
         def handle(*, menu_screen=False):
-            events = ((click_event(self.game.menu.main_buttons[0]),) if menu_screen
+            events = ((click_event(self.game.menu.main_button("game_start")),) if menu_screen
                       else next(batches))
             return process_menu_events(self.game, *events, menu_screen=menu_screen)
 

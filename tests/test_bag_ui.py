@@ -362,7 +362,7 @@ class BagUIFlowTests(unittest.TestCase):
             self.assertTrue(self.game.menu.bag_open)
         self.assertFalse(self.process(self.click_event(back)))
         self.assertFalse(self.game.menu.bag_open)
-        self.assertTrue(self.process(self.click_event(self.game.menu.main_buttons[0])))
+        self.assertTrue(self.process(self.click_event(self.game.menu.main_button("game_start"))))
 
     def test_bag_consumes_game_keys_and_ignores_nonleft_back_clicks(self):
         self.open_bag()
@@ -396,7 +396,7 @@ class BagUIFlowTests(unittest.TestCase):
             self.assertIsNone(self.game.menu.hovered_button)
 
     def test_navigation_cancels_earlier_start_requests_in_the_same_batch(self):
-        start, bag = self.game.menu.main_buttons[0], self.game.menu.main_buttons[-1]
+        start, bag = self.game.menu.main_button("game_start"), self.game.menu.main_buttons[-1]
         back = self.game.menu.bag_back_button
         self.assertFalse(self.process(self.click_event(start), self.click_event(bag)))
         self.assertTrue(self.game.menu.bag_open)
@@ -411,7 +411,7 @@ class BagUIFlowTests(unittest.TestCase):
         world.select_stage(11)
         player = world.player
         player.hp = 200
-        start, bag = self.game.menu.main_buttons[0], self.game.menu.main_buttons[-1]
+        start, bag = self.game.menu.main_button("game_start"), self.game.menu.main_buttons[-1]
         back = self.game.menu.bag_back_button
         steps = iter((
             self.click_event(bag),

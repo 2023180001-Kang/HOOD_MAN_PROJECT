@@ -3,7 +3,7 @@
 import ctypes
 import json
 import os
-from math import atan2, cos, radians, sin, tau
+from math import atan2, cos, hypot, radians, sin, tau
 from pathlib import Path
 
 import pico2d
@@ -195,8 +195,8 @@ class Assets:
         dx = bullet.facing * (bullet.half_width - width * scale / 2)
         dy = (bottom + height / 2 - image.h + bullet.anchor_y) * scale
         angle = 0.0
-        if bullet.deflected:
-            angle = bullet.facing * atan2(bullet.vy, bullet.horizontal_speed)
+        if bullet.deflected or bullet.depth_speed:
+            angle = bullet.facing * atan2(bullet.vy + bullet.depth_speed, bullet.horizontal_speed)
             c, s = cos(angle), sin(angle)
             dx, dy = dx * c - dy * s, dx * s + dy * c
         image.clip_composite_draw(
@@ -216,16 +216,15 @@ class Assets:
         line = researcher.aim_line
         if line is None:
             return
-        start_x, height, end_x, _ = line
+        start_x, start_y, end_x, end_y = line
         radius = config.RESEARCHER_AIM_DOT_RADIUS
-        y = height - camera_y
-        if not -radius <= y < config.SCREEN_HEIGHT + radius:
-            return
-        distance = abs(end_x - start_x)
+        dx, dy = end_x - start_x, end_y - start_y
+        distance = hypot(dx, dy)
+        step = config.RESEARCHER_AIM_DOT_SPACING / distance if distance else 0.0
         for index in range(int(distance / config.RESEARCHER_AIM_DOT_SPACING) + 1):
-            x = (start_x + researcher.facing * index * config.RESEARCHER_AIM_DOT_SPACING
-                 - camera_x)
-            if -radius <= x < config.SCREEN_WIDTH + radius:
+            x = start_x - camera_x + index * (dx * step)
+            y = start_y - camera_y + index * (dy * step)
+            if -radius <= x < config.SCREEN_WIDTH + radius and -radius <= y < config.SCREEN_HEIGHT + radius:
                 pico2d.draw_circle(x, y, radius, *config.RESEARCHER_AIM_COLOR, filled=True)
 
     def draw_throw_warning(self, enemy, camera_x, camera_y, world_width):

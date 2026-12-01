@@ -1,3 +1,4 @@
+from math import hypot
 import unittest
 
 import config
@@ -20,7 +21,8 @@ class BossPatrolTests(unittest.TestCase):
         world = demo_boss_room()
         guards = world.enemies.copy()
         self.assertEqual(len(guards), 4)
-        self.assertTrue(all(isinstance(g, FinalBoss) and g.patrol_role == "patrol" for g in guards))
+        self.assertTrue(all(isinstance(g, FinalBoss) for g in guards))
+        self.assertCountEqual([g.patrol_role for g in guards], ["melee", "patrol", "patrol", "patrol"])
         self.assertEqual(len({g.patrol_bounds for g in guards}), 4)
         index = world.stage_index
         world.select_stage(index - 1)
@@ -30,6 +32,30 @@ class BossPatrolTests(unittest.TestCase):
         world.retry_current_map()
         self.assertEqual(len(world.enemies), 4)
         self.assertTrue(set(guards).isdisjoint(world.enemies))
+        self.assertEqual(sum(g.patrol_role == "melee" for g in world.enemies), 1)
+
+    def test_only_the_closest_guard_approaches_and_hits_before_the_player_attacks(self):
+        world = World()
+        world.demo = True
+        world.reset(stage_index=len(config.DEMO_STAGE_IMAGES) - 2)
+        world.spawn_enemies(1)
+        world.enemies[0].take_damage(world.enemies[0].hp)
+        world.step(config.FIXED_DT)
+        world.player.x = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN
+        world.controls.press("right")
+        self.assertTrue(world.try_stage_transition())
+        world.controls.release("right")
+        world.update(config.STAGE_LOADING_DURATION)
+        player = world.player
+        closest = min(world.enemies, key=lambda g: hypot(g.x - player.x, g.ground_y - player.ground_y))
+        self.assertEqual(closest.patrol_role, "melee")
+        initial_gap = abs(closest.x - player.x)
+        hp = player.hp
+        advance(world, 3)
+        self.assertLess(abs(closest.x - player.x), initial_gap)
+        self.assertLess(player.hp, hp)
+        self.assertTrue(all(g.patrol_role == "patrol" for g in world.enemies if g is not closest))
+        self.assertTrue(all(g.ammo == config.FIREARM_MAGAZINE_SIZES["boss_rifle"] for g in world.enemies))
 
     def test_campaign_boss_room_keeps_delayed_wave_and_rifle_burst(self):
         world = World()
@@ -45,6 +71,7 @@ class BossPatrolTests(unittest.TestCase):
 
     def test_patrol_turns_at_both_limits_and_watches_the_player_inside_sight(self):
         world = demo_boss_room()
+        world.player.invincible = True
         guard = world.enemies[0]
         left, right = guard.patrol_bounds
         visited = []
@@ -63,44 +90,57 @@ class BossPatrolTests(unittest.TestCase):
         self.assertEqual(guard.state, "WALK")
         self.assertNotEqual(guard.x, start)
 
-    def test_a_landed_punch_starts_one_shot_per_distant_guard_then_all_four_hit_in_melee(self):
+    def test_missed_attack_triggers_one_simultaneous_volley_then_all_guards_close_for_melee(self):
         world = demo_boss_room()
-        near, *distant = world.enemies
+        patrol = [g for g in world.enemies if g.patrol_role == "patrol"]
+        self.assertEqual(len(patrol), 3)
         player = world.player
         player.invincible = True
-        player.ground_y = near.ground_y
-        player.x = near.x - 200
+        player.x, player.ground_y = 130, 210
         shots = []
-        world.on_projectile_fired = shots.append
+        world.on_projectile_fired = lambda shot: shots.append((world.elapsed, shot))
         tap(world.controls, "combat_a")
-        advance(world, 1)
-        self.assertTrue(all(g.patrol_role == "patrol" for g in world.enemies))
-
-        player.x = near.x - 80
-        tap(world.controls, "combat_a")
-        advance(world, 0.25)
-        self.assertLess(near.hp, near.max_hp)
-        self.assertEqual(near.patrol_role, "melee")
-        self.assertEqual([g.patrol_role for g in distant], ["ranged"] * 3)
+        world.step(config.FIXED_DT)
+        self.assertTrue(all(g.state == "AIM" for g in patrol))
+        self.assertTrue(all(g.hp == g.max_hp for g in world.enemies))
+        advance(world, FinalBoss.aim_duration - config.FIXED_DT, fps=120)
+        self.assertFalse(shots)
+        world.step(config.FIXED_DT)
+        self.assertCountEqual([shot.shooter for _, shot in shots], patrol)
+        self.assertEqual(len({time for time, _ in shots}), 1)
+        self.assertTrue(all(isinstance(shot, RifleBullet) for _, shot in shots))
+        self.assertTrue(all(g.state == "RIFLE_RECOIL" for g in patrol))
         contacted = set()
         for _ in range(1800):
             world.step(config.FIXED_DT)
             contacted.update(g for g in world.enemies if g.state == "ATTACK" and g.has_hit)
         self.assertEqual(contacted, set(world.enemies))
-        self.assertTrue(all(isinstance(shot, RifleBullet) for shot in shots))
-        self.assertCountEqual([shot.shooter for shot in shots], distant)
+        self.assertTrue(all(shot.impact_target is player for _, shot in shots))
+        self.assertEqual(len(shots), 3)
         self.assertTrue(all(g.patrol_role == "melee" for g in world.enemies))
 
-    def test_lethal_pistol_hit_alerts_nearby_and_distant_guards(self):
+    def test_pistol_attack_starts_the_volley_and_a_lethally_interrupted_guard_cannot_fire(self):
         world = demo_boss_room()
-        first, near, *distant = world.enemies
+        patrol = [g for g in world.enemies if g.patrol_role == "patrol"]
+        first = patrol[0]
         player = world.player
         player.x, player.ground_y = first.x - 150, first.ground_y
-        near.x, near.ground_y = player.x + 220, player.ground_y + 90
+        player.invincible = True
         first.hp = 1
         player.equip_weapon("pistol")
+        player.facing = -1
+        player.pistol_ammo -= 1
+        tap(world.controls, "combat_r")
+        advance(world, 1.5)
+        self.assertTrue(all(g.patrol_role == "patrol" for g in patrol))
+        player.x, player.ground_y = first.x - 150, first.ground_y
+        player.facing = 1
+        shots = []
+        world.on_projectile_fired = shots.append
         tap(world.controls, "combat_a")
-        advance(world, 0.65)
+        world.step(config.FIXED_DT)
+        self.assertTrue(all(g.state == "AIM" for g in patrol))
+        self.assertTrue(first.alive)
+        advance(world, 1.5)
         self.assertFalse(first.alive)
-        self.assertEqual(near.patrol_role, "melee")
-        self.assertTrue(all(g.patrol_role == "ranged" for g in distant))
+        self.assertCountEqual([s.shooter for s in shots if type(s) is RifleBullet], patrol[1:])

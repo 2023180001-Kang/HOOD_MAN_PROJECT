@@ -54,9 +54,9 @@ class HammerEnemyTests(unittest.TestCase):
         world.enemies.append(later)
         advance(world, 1)
         for enemy in first:
-            self.assertAlmostEqual(enemy.dash_charge, 0.5)
-        self.assertAlmostEqual(later.dash_charge, 0.25)
-        advance(world, 2 - config.FIXED_DT, fps=120)
+            self.assertAlmostEqual(enemy.dash_charge, 2 / DASH_CHARGE_TIME)
+        self.assertAlmostEqual(later.dash_charge, 1 / DASH_CHARGE_TIME)
+        advance(world, DASH_CHARGE_TIME - 2 - config.FIXED_DT, fps=120)
         self.assertTrue(all(e.dash_warning_active and e.dash_charge < 1 for e in first))
         world.update(config.FIXED_DT)
         self.assertTrue(all(e.state == "DASH" and e.dash_charge == 1 for e in first))

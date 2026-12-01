@@ -255,7 +255,7 @@ class World:
             x, ground_y = area.project(enemy.x + offset, enemy.ground_y, config.DROP_ITEM_HALF_WIDTH)
             self.stage.drop_items.append(DropItem(
                 kind, x, ground_y, enemy.facing, floor=enemy.floor,
-                jump_height=max(0.0, enemy.y + config.WEAPON_DROP_HAND_HEIGHT - ground_y),
+                jump_height=0.0 if kind == "hammer" else max(0.0, enemy.y + config.WEAPON_DROP_HAND_HEIGHT - ground_y),
                 pistol_ammo=enemy.ammo if kind == "pistol" else None,
                 rifle_ammo=enemy.ammo if kind in config.PLAYER_RIFLES else None,
                 reserve_magazines=enemy.reserve_magazines if kind in config.FIREARM_MAGAZINE_SIZES else None,

@@ -7,6 +7,7 @@ from assets import Assets
 from ar_soldier import ARSoldier
 from drop_items import DropItem
 from enemy import Enemy
+from hammer_enemy import HammerEnemy
 from researcher import Researcher
 from sniper import Sniper
 from sword_enemy import SwordEnemy
@@ -232,6 +233,23 @@ class EnemyDeathDropTests(unittest.TestCase):
                 advance(world, 6, fps)
                 self.assertEqual(world.enemies, [])
                 self.assertEqual([item.kind for item in world.stage.drop_items], ["steel_club"])
+
+    def test_hammer_enemy_leaves_one_grounded_hammer_ready_for_g(self):
+        world, _ = drop_world()
+        enemy = HammerEnemy(world.player.x, ground_y=world.player.ground_y)
+        world.enemies = [enemy]
+        enemy.take_damage(enemy.max_hp)
+        world.step(config.FIXED_DT)
+        item, = world.stage.drop_items
+        self.assertEqual((item.kind, item.x, item.surface_y, item.floor),
+                         ("hammer", enemy.x, enemy.ground_y, enemy.floor))
+        self.assertTrue(item.grounded)
+        self.assertIs(world.pickup_item, item)
+        tap(world.controls, "weapon_interact")
+        advance(world, 0.5)
+        self.assertEqual((world.player.weapon, world.player.sprite_image, world.player.sprite_row),
+                         ("hammer", config.PLAYER_HAMMER_IMAGE, 1))
+        self.assertFalse(world.stage.drop_items)
 
     def test_sword_enemy_drops_its_sword_and_sniper_drops_nothing(self):
         world, _ = drop_world()

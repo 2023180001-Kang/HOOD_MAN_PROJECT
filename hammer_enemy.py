@@ -15,7 +15,7 @@ DASH_CHARGE_TIME = 5.0
 class HammerEnemy(Enemy):
     image_name = config.HAMMER_ENEMY_IMAGE
     max_hp = 300
-    death_drop_kind = None
+    death_drop_kind = "hammer"
     attacks = {"swing": (4, 50), "dash": (5, 60)}
     animations = {
         **config.ENEMY_ANIMATIONS,

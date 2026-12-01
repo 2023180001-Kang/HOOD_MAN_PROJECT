@@ -220,6 +220,10 @@ STATIC_DROP_SPRITES = {
     "boss_rifle": StaticDropSprite(BOSS_RIFLE_ITEM_IMAGE, BOSS_RIFLE_ITEM_CLIP, 108 * SPRITE_SCALE / 232),
     "sword": StaticDropSprite(SWORD_ITEM_IMAGE, SWORD_ITEM_CLIP, SPRITE_SCALE,
                               rest_angle=-69, rest_size=(142, 20)),
+    # The eight hammer cells contain the same pixels at different heights.
+    # Lay the first one flat and scale its 266px length to the equipped hammer.
+    "hammer": StaticDropSprite("hammer_drop_pico2d.png", (27, 18, 201, 208),
+                               108 * SPRITE_SCALE / 266, rest_angle=-45, rest_size=(266, 96)),
 }
 # Item order and visible source clips (pico2d bottom-left coordinates).
 # Alpha > 8 ignores almost-invisible stray pixels in the club/axe originals.
@@ -250,6 +254,7 @@ PLAYER_BOSS_RIFLE_FIRE_IMAGE = "assets/boss_rifle_fire.png"
 BOSS_RIFLE_FIRE_CELL_HEIGHT = 160
 BOSS_RIFLE_SCALE = SPRITE_SCALE * 2048 / PLAYER_BOSS_RIFLE_SHEET_SIZE[0]
 PLAYER_STEEL_CLUB_IMAGE = "HoodMan_SteelClub_newChanged_version_8x8.png"
+PLAYER_HAMMER_IMAGE = "HoodMan_Hammer_8x8.png"
 PLAYER_SWORD_IMAGE = "HoodMan_Sword_Spin_Walk_Run_8x10_2048x2560.png"
 SWORD_PARRY_FPS = 24.0
 SWORD_BULLET_PARRY_SOUND = "hoodman_sword_block_combo.wav"
@@ -314,7 +319,8 @@ THROWN_WEAPON_SPRITES = {
 PLAYER_EQUIPPED_SHEETS = {"pistol": PLAYER_PISTOL_IMAGE, "ar_rifle": PLAYER_RIFLE_IMAGE,
                           "boss_rifle": PLAYER_BOSS_RIFLE_IMAGE,
                           "steel_club": PLAYER_STEEL_CLUB_IMAGE, "axe": PLAYER_AXE_IMAGE,
-                          "shield_item": PLAYER_SHIELD_IMAGE, "sword": PLAYER_SWORD_IMAGE}
+                          "shield_item": PLAYER_SHIELD_IMAGE, "sword": PLAYER_SWORD_IMAGE,
+                          "hammer": PLAYER_HAMMER_IMAGE}
 PISTOL_SHOT_SOUND = "hoodman_single_gunshot.wav"
 PISTOL_RELOAD_SOUND = "hoodman_pistol_reload.wav"
 RIFLE_SHOT_SOUND = "assets/hoodman_ak47_single_shot.wav"
@@ -431,7 +437,7 @@ COMBAT_MOVE_SPECS = (
 )
 WEAPON_NAMES = {"combat_knife": "단검", "steel_pipe": "쇠파이프", "pistol": "권총",
                 "steel_club": "쇠몽둥이", "axe": "도끼", "ar_rifle": "AR 소총",
-                "shield_item": "방패", "sword": "검", "boss_rifle": "최종 병기 소총"}
+                "shield_item": "방패", "sword": "검", "boss_rifle": "최종 병기 소총", "hammer": "망치"}
 WEAPON_HIT_IMAGES = {"combat_knife": PUNCH_KICK_HIT_IMAGE, "steel_pipe": CLUB_HIT_IMAGE}
 # Impact windows follow the source strike poses; jump attacks hit on their downswing.
 WEAPON_MOVE_SPECS = {
@@ -781,6 +787,7 @@ PLAYER_BOSS_RIFLE_ANIMATIONS = {
     "RELOAD": (10, 8.0, False), "WALK_RELOAD": (13, 8.0, False), "RUN_RELOAD": (14, 8.0, False),
 }
 EQUIPPED_ANIMATIONS = {"steel_club": ARMED_PLAYER_POSES, "axe": ARMED_PLAYER_POSES,
+                       "hammer": ARMED_PLAYER_POSES,
                        "sword": {**ARMED_PLAYER_POSES, "SWORD_PARRY": (6, SWORD_PARRY_FPS, True)},
                        "shield_item": {**PLAYER_ANIMATIONS, "GUARD": (6, 12.0, False),
                                        "HIT": (9, 12.0, False), "DYING": (10, 10.0, False),

@@ -152,6 +152,11 @@ AXE_THROW = Move("s", "도끼 던지기", 6, config.AXE_THROW_DAMAGE, 0, 0, 16.0
                  image_name=config.PLAYER_AXE_IMAGE, active_frames=())
 WEAPON_LOADOUTS["axe"] = {**MOVES, "combat_a": AXE_SWING, "combat_s": AXE_THROW}
 AXE_DIVE = replace(AXE_SWING, key="d", name="도끼 내려찍기", damage=40, jump_attack=True)
+HAMMER_SWING = Move("a", "망치 휘두르기", 5, 80, 160.0, 146.0, 16.0,
+                    image_name=config.PLAYER_HAMMER_IMAGE, active_frames=(4, 5), hit_image=config.CLUB_HIT_IMAGE)
+HAMMER_DIVE = replace(HAMMER_SWING, key="d", name="망치 내려찍기", damage=100,
+                      jump_attack=True, strike_during_dive=True)
+WEAPON_LOADOUTS["hammer"] = {**MOVES, "combat_a": HAMMER_SWING}
 SWORD_SLASH = Move("a", "검 베기", 5, 70, 140.0, 146.0, 16.0, image_name=config.PLAYER_SWORD_IMAGE,
                    active_frames=(3, 4, 5), hit_image=config.CLUB_HIT_IMAGE)
 SWORD_DIVE = replace(SWORD_SLASH, key="d", name="검 급강하 베기", jump_attack=True, strike_during_dive=True)
@@ -164,6 +169,7 @@ SHIELD_THROW = replace(STEEL_CLUB_THROW, key="d", name="방패 던지기", row=8
                        image_name=config.PLAYER_SHIELD_IMAGE)
 WEAPON_LOADOUTS["shield_item"] = {"combat_a": SHIELD_BASH, "combat_d": SHIELD_THROW, "combat_f": MOVES["combat_f"]}
 DOUBLE_JUMP_LOADOUTS = {
+    "hammer": {**WEAPON_LOADOUTS["hammer"], "combat_d": HAMMER_DIVE},
     "steel_club": {**WEAPON_LOADOUTS["steel_club"], "combat_d": STEEL_CLUB_DIVE},
     "axe": {**WEAPON_LOADOUTS["axe"], "combat_d": AXE_DIVE},
     "sword": {**WEAPON_LOADOUTS["sword"], "combat_d": SWORD_DIVE},

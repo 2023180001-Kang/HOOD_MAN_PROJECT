@@ -144,7 +144,8 @@ class World:
             self.spawn_enemies(partner_count, partner, encounter=True)
 
     def spawn_enemies(self, count, enemy_type=None, *, encounter=False):
-        spawned = self.spawner.spawn(count, self.elapsed, enemy_type=enemy_type)
+        spawned = self.spawner.spawn(count, self.elapsed, enemy_type=enemy_type,
+                                     alternate_edges=self.demo and not encounter)
         for enemy in spawned:
             enemy.encounter_member = encounter
         place_ranged_spawns(self.player, self.enemies, spawned,

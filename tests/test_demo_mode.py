@@ -22,6 +22,27 @@ class DemoModeTests(unittest.TestCase):
         self.world.demo = True
         self.world.reset()
 
+    def test_numeric_summons_alternate_map_edges_across_batches_and_enemy_types(self):
+        world = self.world
+        for index in range(len(world.stages)):
+            with self.subTest(stage=index):
+                world.select_stage(index)
+                next_side = -1
+                for count, prefix in ((1, None), (1, None), (9, None), (3, "hammer_spawn"), (4, None)):
+                    before = len(world.enemies)
+                    if prefix:
+                        tap(world.controls, prefix)
+                    tap(world.controls, f"spawn_{count}")
+                    if prefix:
+                        world.controls.release(prefix)
+                    world.update(config.FIXED_DT)
+                    spawned = world.enemies[before:]
+                    self.assertEqual(len(spawned), count)
+                    for enemy in spawned:
+                        self.assertEqual(enemy.spawn_source, ("edge", next_side))
+                        self.assertGreater((enemy.x - config.WORLD_WIDTH / 2) * next_side, 0)
+                        next_side = -next_side
+
     def test_strong_attacks_can_repeat_without_waiting_for_a_cooldown(self):
         world = self.world
         for key, move in STRONG_MOVES.items():

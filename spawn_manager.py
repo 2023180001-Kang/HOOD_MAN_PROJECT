@@ -50,18 +50,23 @@ class SpawnManager:
         enemy_type = self.enemy_type if enemy_type is None else enemy_type
         return self.starting_damage.get(enemy_type, {}).get(kind, enemy_type.base_damage_for(kind))
 
-    def spawn(self, count, elapsed, *, enemy_type=None, variant=None):
+    def spawn(self, count, elapsed, *, enemy_type=None, variant=None, alternate_edges=False):
         if enemy_type is None:
             enemy_type = self.enemy_type
         actor_type = variant or enemy_type  # Variants share their base fighter's training settings.
         enemies = []
-        sources = tuple(self.extra_sources()) if self.extra_sources is not None else ()
+        sources = ()
+        if not alternate_edges and self.extra_sources is not None:
+            sources = tuple(self.extra_sources())
         for _ in range(count):
             # Two edge entries plus each fully opened, in-world door instance.
-            # With no open doors keep the original RNG sequence exactly.
             point = self.rng.choice((None, None, *sources)) if sources else None
             if point is None:
-                side = self.rng.choice((-1, 1))
+                if alternate_edges:
+                    # Continue across key presses, including repeated single summons.
+                    side = (-1, 1)[self.spawned_count % 2]
+                else:
+                    side = self.rng.choice((-1, 1))
                 x = (config.ENEMY_HALF_WIDTH if side < 0
                      else config.WORLD_WIDTH - config.ENEMY_HALF_WIDTH)
                 _, bottom, _, top = self.spawn_area.bounds

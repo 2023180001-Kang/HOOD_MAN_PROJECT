@@ -1,7 +1,7 @@
-"""Laboratory hammer fighters and their shared dash roles."""
+"""Hammer fighters with a timed charge and a telegraphed dash."""
 
 import config
-from collision import Rect, same_floor
+from collision import Rect
 from enemy import Enemy
 from physics import clamp
 
@@ -9,7 +9,7 @@ from physics import clamp
 DASH_WARNING = 1.5
 DASH_DISTANCE = 560.0
 DASH_DURATION = 0.4
-DASH_COOLDOWN = 4.0
+DASH_CHARGE_TIME = 4.0
 
 
 class HammerEnemy(Enemy):
@@ -30,10 +30,8 @@ class HammerEnemy(Enemy):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.dash_cooldown = 0.0
+        self.charge_elapsed = 0.0
         self.dash_lane = None
-        self.has_swung = False
-        self.dash_role = True  # A lone hammer can use both attacks.
 
     @property
     def sprite_image(self):
@@ -50,9 +48,11 @@ class HammerEnemy(Enemy):
 
     @property
     def dash_charge(self):
-        if self.state == "DASH_READY":
-            return min(1.0, self.animation.elapsed / DASH_WARNING)
-        return 0.0
+        return self.charge_elapsed / DASH_CHARGE_TIME
+
+    @property
+    def dash_warning_progress(self):
+        return clamp(1 - (DASH_CHARGE_TIME - self.charge_elapsed) / DASH_WARNING, 0.0, 1.0)
 
     @property
     def attack_box(self):
@@ -65,15 +65,9 @@ class HammerEnemy(Enemy):
         right = min(self.dash_lane.right, max(self.previous_x, self.x) + config.ENEMY_HALF_WIDTH)
         return Rect(left, config.GROUND_Y, right, config.GROUND_Y + config.ENEMY_HEIGHT)
 
-    def try_start_dash(self, player):
-        dx = player.x - self.x
-        if (not self.has_swung or not self.dash_role or self.dash_cooldown > 0
-                or self.knockback_started or not player.alive
-                or self.navigation_target is not None or self.falling_from_upper
-                or not same_floor(self, player) or abs(player.ground_y - self.ground_y) > config.ATTACK_DEPTH_TOLERANCE
-                or not config.ENEMY_ATTACK_REACH + config.PLAYER_HALF_WIDTH < abs(dx) <= DASH_DISTANCE):
-            return False
-        self.facing = 1 if dx > 0 else -1
+    def aim_dash(self, player):
+        if player.x != self.x:
+            self.facing = 1 if player.x > self.x else -1
         limits = self.walkable.x_limits(self.ground_y, self.boundary_padding)
         end = clamp(self.x + self.facing * DASH_DISTANCE, *limits)
         left, right = sorted((self.x, end))
@@ -83,20 +77,14 @@ class HammerEnemy(Enemy):
         self.vx = self.ground_vy = 0.0
         self.running = False
         self.has_hit = False
-        self.dash_cooldown = DASH_COOLDOWN
-        self.animation.set_state("DASH_READY")
-        return True
 
     def _update_ai(self, dt, player):
-        if self.attack_kind == "dash":
-            if not player.alive or self.navigation_target is not None or self.falling_from_upper:
-                self.stop()
-            elif self.state == "DASH_READY":
-                self.animation.update(dt)
-                if self.animation.elapsed + 1e-9 >= DASH_WARNING:
-                    self.animation.set_state("DASH")
-                return
-            elif self.animation.elapsed + 1e-9 < DASH_DURATION:
+        if not self.alive or not player.alive:
+            self.reset_dash_charge()
+            super()._update_ai(dt, player)
+            return
+        if self.state == "DASH":
+            if self.animation.elapsed + 1e-9 < DASH_DURATION:
                 self.animation.update(dt)
                 fraction = min(1.0, self.animation.elapsed / DASH_DURATION)
                 start, end = self.dash_lane.left, self.dash_lane.right
@@ -104,22 +92,28 @@ class HammerEnemy(Enemy):
                     start, end = end, start
                 self.x = start + (end - start) * fraction
                 return
-            else:
-                self.stop()
-        self.dash_cooldown = max(0.0, self.dash_cooldown - dt)
-        if self.state in ("IDLE", "WALK", "RUN") and self.try_start_dash(player):
-            return
-        super()._update_ai(dt, player)
-        if self.state == "ATTACK" and self.animation.frame >= self.attack_active_frames[0]:
-            self.has_swung = True
+            self.stop()
+            self.reset_dash_charge()
 
-    def interrupt_dash_windup(self):
-        if self.state == "DASH_READY":
-            self.dash_lane = None
-            self.has_swung = False  # Earn the next dash by swinging again after recovery.
+        self.charge_elapsed = min(DASH_CHARGE_TIME, self.charge_elapsed + dt)
+        if self.charge_elapsed + 1e-9 < DASH_CHARGE_TIME - DASH_WARNING:
+            super()._update_ai(dt, player)
+            return
+
+        self.aim_dash(player)
+        if self.charge_elapsed + 1e-9 >= DASH_CHARGE_TIME:
+            self.charge_elapsed = DASH_CHARGE_TIME
+            self.animation.set_state("DASH")
+        else:
+            self.animation.set_state("DASH_READY")
+
+    def reset_dash_charge(self):
+        self.charge_elapsed = 0.0
+        self.dash_lane = None
 
     def take_damage(self, damage):
-        self.interrupt_dash_windup()
+        if self.attack_kind == "dash":
+            self.reset_dash_charge()
         return super().take_damage(damage)
 
     def take_strong_hit(self, move, direction):
@@ -133,14 +127,3 @@ class HammerEnemy(Enemy):
             return False
         self.animation.definitions["DEAD"] = self.animations["CAR_HIT"]
         return True
-
-
-def assign_hammer_dash_roles(enemies):
-    hammers = [enemy for enemy in enemies if isinstance(enemy, HammerEnemy) and enemy.alive]
-    # Alternate roles by spawn order. Reserve a slot for a dash already announced
-    # so that reinforcements or deaths do not interrupt its warning or movement.
-    dash_order = hammers[1::2] + hammers[::2]
-    dash_order.sort(key=lambda hammer: hammer.attack_kind != "dash")
-    dash_slots = max(1, len(hammers) // 2)
-    for index, hammer in enumerate(dash_order):
-        hammer.dash_role = index < dash_slots

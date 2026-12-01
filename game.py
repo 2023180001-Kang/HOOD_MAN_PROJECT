@@ -290,6 +290,7 @@ class Game:
             camera_x += (clamp(target, 0, self.world.camera.max_x) - camera_x) * pan
         self.draw_world(camera_x, self.world.camera.render_y)
         self.ui.draw(self.assets, self.world)
+        self.ui.draw_hammer_charge(self.assets, self.world.player, camera_x, self.world.camera.render_y)
         if self.world.training:
             self.menu.draw_button(self.assets, self.menu.bag_back_button)
         if entering and self.world.stage_loading_remaining < config.FACTORY_FADE_DURATION:

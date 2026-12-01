@@ -104,7 +104,7 @@ class PlayerHammerTests(unittest.TestCase):
         assets = Mock(frames={config.PLAYER_HAMMER_IMAGE: [[tile] * 8 for _ in range(8)]}, damage_font=None)
         advance(world, DASH_CHARGE_TIME / 2 - config.FIXED_DT, fps=120)
         with patch("pico2d.draw_rectangle") as draw:
-            ui.draw_enemy_health(assets, world, 110, 20)
+            ui.draw_hammer_charge(assets, player, 110, 20)
         left, bottom, right, _, *color = draw.call_args.args
         self.assertEqual(color, [48, 151, 255])
         self.assertEqual(left, player.x - 110 - config.ENEMY_HP_BAR_WIDTH / 2)

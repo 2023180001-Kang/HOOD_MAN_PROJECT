@@ -204,11 +204,12 @@ class UI:
         return (actor.x - camera_x - config.ENEMY_HP_BAR_WIDTH / 2,
                 actor.y - camera_y + height + config.ENEMY_HP_BAR_GAP)
 
-    def draw_enemy_health(self, assets, world, camera_x, camera_y):
-        player = world.player
+    def draw_hammer_charge(self, assets, player, camera_x, camera_y):
         if player.alive and player.weapon == "hammer":
             left, bottom = self.overhead_bar_position(assets, player, player.sprite_row, camera_x, camera_y)
             self.draw_enemy_bar(left, bottom, player.hammer_charge / DASH_CHARGE_TIME, (20, 44, 86), (48, 151, 255))
+
+    def draw_enemy_health(self, assets, world, camera_x, camera_y):
         for enemy in world.enemies:
             hammer = isinstance(enemy, HammerEnemy)
             if not enemy.alive or (world.training and not hammer):
@@ -284,6 +285,8 @@ class UI:
             labels["combat_s"] = turn
         elif player.weapon == "shield_item":
             labels["combat_s"] = "S 방어 무제한 · 다시 눌러 해제"
+        elif player.weapon == "hammer":
+            labels["combat_s"] += f"  ·  {DASH_CHARGE_TIME:g}초 충전"
         elif player.weapon == "sword":
             labels["combat_s"] = "S 유지  총알·도끼·단검 무제한 튕기기"
         for i, key in enumerate(("combat_a", "combat_s", "combat_d", "combat_f")):

@@ -164,7 +164,7 @@ class TrainingRoomTests(unittest.TestCase):
         items = list(self.world.stage.drop_items)
         self.assertEqual([item.kind for item in sorted(items, key=lambda item: item.x)],
                          ["steel_pipe", "combat_knife", "steel_club", "axe",
-                          "pistol", "boss_rifle", "shield_item", "sword"])
+                          "pistol", "boss_rifle", "hammer", "sword"])
         for item in items:
             self.assertTrue(item.grounded)
             self.assertLess(376, item.surface_y)

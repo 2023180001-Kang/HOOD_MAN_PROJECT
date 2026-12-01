@@ -16,7 +16,7 @@ from enemy_spacing import place_ranged_spawns, prepare_enemy_spacing, resolve_en
 from physics import clamp
 from player import Player
 from projectiles import BossRifleProjectile, EnemyAxeProjectile, PlayerProjectile, ThrownWeaponProjectile
-from stage import Stage, enemy_type_for_stage
+from stage import REGION_ENCOUNTER_ENEMIES, Stage, enemy_type_for_stage
 from sword_enemy import SwordEnemy
 from sniper import Sniper
 from training_room import TrainingPlayer, TrainingRoom
@@ -120,14 +120,7 @@ class World:
     def _spawn_encounter_wave(self):
         total = config.STAGE_ENCOUNTER_SIZE
         image = self.stage.image_name
-        if image in config.CITY_STAGE_IMAGES:
-            primary = SwordEnemy
-        elif image in config.LAB_STAGE_IMAGES:
-            primary = HammerEnemy
-        elif image in config.BOSS_STAGE_IMAGES:
-            primary = FinalBoss
-        else:
-            primary = enemy_type_for_stage(self.stage_index)
+        primary = REGION_ENCOUNTER_ENEMIES.get(image) or enemy_type_for_stage(self.stage.index)
         partner = Sniper if image == config.BOSS_STAGE_IMAGES[-1] else None
         partner_count = total // 2 if partner is not None else 0
         self.spawn_enemies(total - partner_count, primary, encounter=True)

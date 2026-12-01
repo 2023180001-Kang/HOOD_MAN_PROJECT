@@ -1,8 +1,16 @@
 import unittest
 
 import config
+from axe_enemy import AxeEnemy
+from enemy import Enemy
+from final_boss import FinalBoss
+from giant_enemy import GiantEnemy
+from hammer_enemy import HammerEnemy
+from researcher import Researcher
+from sniper import Sniper
 from stage import Stage
-from tests.helpers import advance, expected_numeric_summons, tap
+from sword_enemy import SwordEnemy
+from tests.helpers import advance, tap
 from world import World
 
 
@@ -13,10 +21,12 @@ class DemoModeTests(unittest.TestCase):
         self.world.demo = True
         self.world.reset()
 
-    def test_six_manual_encounters_use_native_enemies_drops_and_one_second_loading(self):
+    def test_six_manual_encounters_use_demo_enemies_native_drops_and_one_second_loading(self):
         world = self.world
         self.assertEqual(len(world.stages), 6)
-        for index, source_index in enumerate((0, 2, 4, 6, 8, 10)):
+        lineup = ((0, Enemy), (2, SwordEnemy), (4, AxeEnemy), (6, Researcher),
+                  (8, HammerEnemy), (10, FinalBoss))
+        for index, (source_index, enemy_type) in enumerate(lineup):
             with self.subTest(source_index=source_index):
                 stage = world.stage
                 native = Stage(source_index)
@@ -36,8 +46,7 @@ class DemoModeTests(unittest.TestCase):
                 world.enemies[0].take_damage(world.enemies[0].hp)
                 tap(world.controls, "spawn_1")
                 world.step(config.FIXED_DT)
-                self.assertEqual([type(enemy) for enemy in world.enemies],
-                                 expected_numeric_summons(source_index, 3))
+                self.assertEqual([type(enemy) for enemy in world.enemies], [enemy_type] * 3)
                 world.enemies[1].take_damage(world.enemies[1].hp)
                 world.step(config.FIXED_DT)
                 self.assertNotIn(1, stage.arrow_sides)
@@ -87,6 +96,33 @@ class DemoModeTests(unittest.TestCase):
         self.assertFalse(world.entering_factory_gate)
         world.update(1.0)
         self.assertEqual(world.stage.image_name, config.FACTORY_INSIDE_IMAGES[0])
+
+    def test_special_summons_and_m_override_the_demo_default_and_retry_restores_it(self):
+        world = self.world
+        for index, default in ((1, SwordEnemy), (4, HammerEnemy), (5, FinalBoss)):
+            with self.subTest(index=index):
+                world.select_stage(index)
+                for key, kind in (("sword_spawn", SwordEnemy), ("sniper_spawn", Sniper),
+                                  ("boss_spawn", FinalBoss), ("hammer_spawn", HammerEnemy),
+                                  ("giant_spawn", GiantEnemy)):
+                    before = len(world.enemies)
+                    tap(world.controls, key)
+                    tap(world.controls, "spawn_2")
+                    world.controls.release(key)
+                    world.update(config.FIXED_DT)
+                    allowed = kind is not Sniper or world.sniper_stage
+                    self.assertEqual([type(e) for e in world.enemies[before:]], [kind] * (2 if allowed else 0))
+                tap(world.controls, "spawn_1")
+                world.update(config.FIXED_DT)
+                self.assertIs(type(world.enemies[-1]), default)
+                tap(world.controls, "cycle_spawn_enemy")
+                tap(world.controls, "spawn_1")
+                world.update(config.FIXED_DT)
+                self.assertIs(type(world.enemies[-1]), Enemy)
+                world.retry_current_map()
+                tap(world.controls, "spawn_1")
+                world.update(config.FIXED_DT)
+                self.assertIs(type(world.enemies[-1]), default)
 
     def test_retry_and_restart_keep_manual_spawning_and_campaign_progress(self):
         world = self.world

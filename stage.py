@@ -12,18 +12,28 @@ from doors import StageDoor
 from drop_items import spawn_drop_items
 from enemy import Enemy
 from enemy02 import Enemy02
+from final_boss import FinalBoss
+from hammer_enemy import HammerEnemy
 from physics import clamp
 from researcher import Researcher
 from shield_soldier import ShieldSoldier
 from sniper import Sniper
 from spawn_manager import SpawnManager, SpawnPoint
 from stairs import Staircase, can_use_stairs
+from sword_enemy import SwordEnemy
 from walkable import WalkableArea, for_stage
 
 
 NUMERIC_SUMMON_GROUPS = {
     **dict.fromkeys(config.LAB_STAGE_IMAGES, (ShieldSoldier, Researcher)),
     config.BOSS_STAGE_IMAGES[-1]: (ARSoldier, Sniper),
+}
+
+# These regions share their primary campaign fighter with the demo's number keys.
+REGION_ENCOUNTER_ENEMIES = {
+    **dict.fromkeys(config.CITY_STAGE_IMAGES, SwordEnemy),
+    **dict.fromkeys(config.LAB_STAGE_IMAGES, HammerEnemy),
+    **dict.fromkeys(config.BOSS_STAGE_IMAGES, FinalBoss),
 }
 
 
@@ -63,7 +73,11 @@ class Stage:
                              if self.image_name == config.FACTORY_EXTERIOR_IMAGE else None)
         self.opening_gate_x = None
         self.spawn_cycle_index = None  # None preserves this map's native default.
+        enemy_type = enemy_type_for_stage(self.index)
         group = NUMERIC_SUMMON_GROUPS.get(self.image_name)
+        if demo and self.image_name in REGION_ENCOUNTER_ENEMIES:
+            enemy_type = REGION_ENCOUNTER_ENEMIES[self.image_name]
+            group = None
         self.summon_cycle = cycle(group) if group else None
         self.enemies = []
         self.effects = []
@@ -90,7 +104,7 @@ class Stage:
                            else self.walkable)
         self.spawner = SpawnManager(rng=rng, walkable=self.walkable, spawn_area=self.spawn_area,
                                     attack_sequence=attack_sequence,
-                                    enemy_type=enemy_type_for_stage(self.index), extra_sources=self.open_door_spawns,
+                                    enemy_type=enemy_type, extra_sources=self.open_door_spawns,
                                     starting_hp=enemy_starting_hp, starting_damage=enemy_starting_damage)
         self.traffic = None  # Road traffic is retired; no stage creates cars.
 

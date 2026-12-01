@@ -7,7 +7,7 @@ from physics import clamp
 
 
 DASH_WARNING = 1.5
-DASH_DISTANCE = 420.0
+DASH_DISTANCE = 560.0
 DASH_DURATION = 0.4
 DASH_COOLDOWN = 4.0
 

@@ -52,6 +52,7 @@ class World:
         self.enemy_starting_damage = {}
         self.cleared_stages = set()  # Campaign record for this session, including across F5.
         self.training = False
+        self.demo = False
         self.reset()
 
     def reset(self, *, stage_index=0):
@@ -65,13 +66,14 @@ class World:
                                         enemy_starting_damage=self.enemy_starting_damage)]
         else:
             attack_sequence = count()
-            self.stages = [self._new_stage(index, attack_sequence) for index in range(len(config.STAGE_IMAGES))]
+            route = config.DEMO_STAGE_IMAGES if self.demo else config.STAGE_IMAGES
+            self.stages = [self._new_stage(index, attack_sequence) for index in range(len(route))]
         self._map_clears_pending_heal = set()
         self.elapsed = 0.0
         self._start_attempt(stage_index, starting_weapon=self.starting_weapon)
 
     def _new_stage(self, index, attack_sequence):
-        return Stage(index, rng=self.spawn_rng, attack_sequence=attack_sequence,
+        return Stage(index, demo=self.demo, rng=self.spawn_rng, attack_sequence=attack_sequence,
                      traffic_rng=self.traffic_rng, item_rng=self.item_rng,
                      enemy_starting_hp=self.enemy_starting_hp, enemy_starting_damage=self.enemy_starting_damage)
 
@@ -109,7 +111,7 @@ class World:
         self.update_camera(0)
 
     def start_stage_encounter(self):
-        if self.training or self.stage.encounter_started:
+        if self.training or self.demo or self.stage.encounter_started:
             return
         self._spawn_encounter_wave()
         self.stage.encounter_started = True
@@ -139,6 +141,8 @@ class World:
         place_ranged_spawns(self.player, self.enemies, spawned,
                             include_snipers=self.stage.image_name == config.BOSS_STAGE_IMAGES[-1])
         self.enemies.extend(spawned)
+        if self.demo and spawned and self.stage.factory_gate is not None:
+            self.stage.factory_gate.set_state("CLOSED")
 
     def update_camera(self, dt):
         self.camera.update(dt, self.player.x, player_y=self.player.y,
@@ -163,7 +167,7 @@ class World:
 
     @property
     def entering_factory_gate(self):
-        return (self.stage.factory_gate is not None
+        return (not self.demo and self.stage.factory_gate is not None
                 and self.pending_stage_index == self.stage_index + 1)
 
     @property
@@ -457,15 +461,17 @@ class World:
                 if self.stage.reinforcement_schedule and not enemy.encounter_member:
                     continue
                 self.stage.defeated_count += 1
-                if self.stage.factory_gate is None and self.stage.defeated_count == self.stage.defeats_required:
+                if (self.stage.defeated_count == self.stage.defeats_required
+                        and (self.demo or self.stage.factory_gate is None)):
                     self.stage.arrows_visible = True
                     if not self.training:
                         self._record_map_clear()
         if (self.stage.factory_gate is not None and self.stage.factory_gate.state == "CLOSED"
-                and self.stage.encounter_started and self.stage.defeated_count > 0 and self.player.alive
+                and (self.demo or self.stage.encounter_started)
+                and self.stage.defeated_count > 0 and self.player.alive
                 and not self.stage.reinforcement_delays and not any(enemy.alive for enemy in self.enemies)):
             self._record_map_clear()
-            self.stage.arrows_visible = False
+            self.stage.arrows_visible = self.demo
             self.stage.opening_gate_x, _ = self.stage.factory_doorway(self.player.x)
             self.stage.factory_gate.set_state("OPENING")
         elif self.opening_factory_exit:
@@ -604,9 +610,13 @@ class World:
                 or not player.alive or player.active_move is not None
                 or player.state in ("SHOOT", "RELOAD", "HIT", "DYING", "DEAD")):
             return False
+        # A summon at an open exit belongs to this map, even on the crossing tick.
+        if self.demo and any(key in SPAWN_REQUESTS for key in self.controls.pressed):
+            return False
         if self.stage.at_open_factory_gate(player):
             self.pending_stage_index = self.stage_index + 1
-            self.stage_loading_remaining = config.FACTORY_FADE_DURATION
+            self.stage_loading_remaining = (config.STAGE_LOADING_DURATION if self.demo
+                                            else config.FACTORY_FADE_DURATION)
             self.controls.pressed.clear()
             return True
         for side in self.stage.arrow_sides:
@@ -617,7 +627,7 @@ class World:
                        (player.vx == 0 and self.controls.direction == side))
             if destination is None or not at_exit or not outward:
                 continue
-            if (self.stage_index, destination) in config.STAGE_LOADING_TRANSITIONS:
+            if self.demo or (self.stage_index, destination) in config.STAGE_LOADING_TRANSITIONS:
                 self.pending_stage_index = destination
                 self.stage_loading_remaining = config.STAGE_LOADING_DURATION
                 self.controls.pressed.clear()
@@ -627,6 +637,8 @@ class World:
         return False
 
     def _record_map_clear(self):
+        if self.demo:
+            return
         self.cleared_stages.add(self.stage_index)
         self._map_clears_pending_heal.add(self.stage_index)
 
@@ -679,7 +691,7 @@ class World:
         self.stage.constrain_actor(player)
         player.previous_x = player.x
         player.previous_ground_y = player.ground_y
-        self._encounter_delay_remaining = (0.0 if self.stage.encounter_started
+        self._encounter_delay_remaining = (0.0 if self.demo or self.stage.encounter_started
                                            else config.STAGE_ENCOUNTER_DELAY)
         self.camera = Camera(player.x, self.stage.width)
         self.update_camera(0)

@@ -47,11 +47,15 @@ class Stage:
     width = config.WORLD_WIDTH
 
     def __init__(self, index=0, *, rng=None, attack_sequence=None, traffic_rng=None, item_rng=None,
-                 walkable=None, drop_items=None, enemy_starting_hp=None, enemy_starting_damage=None):
-        self.index = index
+                 walkable=None, drop_items=None, enemy_starting_hp=None, enemy_starting_damage=None,
+                 demo=False):
+        self.demo = demo
+        self.route = config.DEMO_STAGE_IMAGES if demo else config.STAGE_IMAGES
+        self.route_index = index
+        self.index = config.STAGE_IMAGES.index(self.route[index]) if demo else index
         self.arrows_visible = False
         self.encounter_started = False
-        self.reinforcement_schedule = config.STAGE_REINFORCEMENTS.get(self.image_name, ())
+        self.reinforcement_schedule = () if demo else config.STAGE_REINFORCEMENTS.get(self.image_name, ())
         self.reinforcement_delays = []
         self.defeated_count = 0
         self.factory_gate = (Animation(dict.fromkeys(("CLOSED", "OPENING"), (1, config.FACTORY_GATE_FPS, False)),
@@ -68,7 +72,7 @@ class Stage:
         self.projectiles = []
         self.doors = [StageDoor(kind, rect)
                       for kind, rect in config.STAGE_DOOR_SPECS.get(self.image_name, ())]
-        self.walkable = for_stage(index) if walkable is None else walkable
+        self.walkable = for_stage(self.index) if walkable is None else walkable
         self.route_rng = random.Random()
         if rng is not None:
             # Navigation decisions never consume spawn or combat randomness.
@@ -86,7 +90,7 @@ class Stage:
                            else self.walkable)
         self.spawner = SpawnManager(rng=rng, walkable=self.walkable, spawn_area=self.spawn_area,
                                     attack_sequence=attack_sequence,
-                                    enemy_type=enemy_type_for_stage(index), extra_sources=self.open_door_spawns,
+                                    enemy_type=enemy_type_for_stage(self.index), extra_sources=self.open_door_spawns,
                                     starting_hp=enemy_starting_hp, starting_damage=enemy_starting_damage)
         self.traffic = None  # Road traffic is retired; no stage creates cars.
 
@@ -377,24 +381,27 @@ class Stage:
 
     @property
     def defeats_required(self):
+        if self.demo:
+            return self.spawner.spawned_count
         return config.STAGE_ENCOUNTER_SIZE * (1 + len(self.reinforcement_schedule))
 
     @property
     def forward_exit_locked(self):
+        if self.demo:
+            return self.defeats_required == 0 or self.defeated_count < self.defeats_required
         return bool(self.reinforcement_schedule) and self.defeated_count < self.defeats_required
 
     @property
     def arrow_sides(self):
         if not self.arrows_visible:
             return ()
-        if self.factory_gate is not None or self.forward_exit_locked:
-            return (-1,) if self.index > 0 else ()
-        return tuple(side for side in (-1, 1) if 0 <= self.index + side < len(config.STAGE_IMAGES))
+        if self.forward_exit_locked or (self.factory_gate is not None and not self.demo):
+            return (-1,) if self.route_index > 0 else ()
+        return tuple(side for side in (-1, 1) if 0 <= self.route_index + side < len(self.route))
 
     def destination(self, side):
-        target = self.index + side
         if side in self.arrow_sides:
-            return target
+            return self.route_index + side
         return None
 
     def factory_doorway(self, world_x):

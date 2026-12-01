@@ -275,7 +275,7 @@ class UI:
         elif player.weapon == "shield_item":
             labels["combat_s"] = "S 방어 무제한 · 다시 눌러 해제"
         elif player.weapon == "sword":
-            labels["combat_s"] = "S 유지  총알·투척 도끼 무제한 튕기기"
+            labels["combat_s"] = "S 유지  총알·도끼·단검 무제한 튕기기"
         for i, key in enumerate(("combat_a", "combat_s", "combat_d", "combat_f")):
             font.draw(text_left + (i % 2) * 280, 637 - (i // 2) * 28, labels[key], body)
         strong = " · ".join(f"{move.key.upper()} {move.name} {player.damage_for(move)}" for move in STRONG_MOVES.values())
@@ -479,9 +479,9 @@ class UI:
                                  "D 투척 · 이단 점프 중 D → D 내려찍기")
                 elif world.player.weapon == "sword":
                     if world.player.state == "SWORD_PARRY":
-                        help_text = "S 유지로 총알·투척 도끼 튕기기 · 방향키 걷기 · Shift + 방향키 달리기 · 근접 공격에는 피격"
+                        help_text = "S 유지로 총알·투척 도끼·투척 단검 튕기기 · 방향키 걷기 · Shift + 방향키 달리기 · 근접 공격에는 피격"
                     else:
-                        help_text = "A 검 베기 · S 유지로 총알·투척 도끼 튕기기 · 이단 점프 중 D 조준 → D 급강하 베기"
+                        help_text = "A 검 베기 · S 유지로 총알·투척 도끼·투척 단검 튕기기 · 이단 점프 중 D 조준 → D 급강하 베기"
                 else:
                     help_text = "A 쇠파이프 내려치기 · S 관통 투척 · 이단 점프 중 D 조준 → D 내려찍기"
                 assets.font.draw(22, 132, help_text, (126, 218, 255))

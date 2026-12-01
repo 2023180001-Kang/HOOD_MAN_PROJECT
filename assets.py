@@ -246,6 +246,14 @@ class Assets:
                                   (rect.left + rect.right) / 2, (rect.bottom + rect.top) / 2,
                                   rect.right - rect.left, rect.top - rect.bottom)
 
+    @staticmethod
+    def draw_player_dash_range(lane, camera_x, camera_y):
+        rect = lane.translated(-camera_x, -camera_y)
+        if rect.right <= rect.left:
+            return
+        draw_translucent_rectangle(rect.left, rect.bottom, rect.right, rect.top, (230, 34, 42, 78))
+        pico2d.draw_rectangle(rect.left, rect.bottom, rect.right, rect.top, 244, 57, 62)
+
     def draw_stage_door(self, door, background, tile_x, bottom, scale, *, mirrored=False):
         image = self.images[door.image_name]
         cell = config.DOOR_CELL_SIZE

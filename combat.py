@@ -4,6 +4,7 @@ from collections import deque
 from dataclasses import dataclass, replace
 
 import config
+from hammer_dash import DASH_DURATION
 
 
 class CrowdEscape:
@@ -156,7 +157,9 @@ HAMMER_SWING = Move("a", "망치 휘두르기", 5, 80, 160.0, 146.0, 16.0,
                     image_name=config.PLAYER_HAMMER_IMAGE, active_frames=(4, 5), hit_image=config.CLUB_HIT_IMAGE)
 HAMMER_DIVE = replace(HAMMER_SWING, key="d", name="망치 내려찍기", damage=100,
                       jump_attack=True, strike_during_dive=True)
-WEAPON_LOADOUTS["hammer"] = {**MOVES, "combat_a": HAMMER_SWING}
+HAMMER_DASH = replace(HAMMER_SWING, key="s", name="망치 대시", row=6, damage=90,
+                      fps=8 / DASH_DURATION, active_frames=tuple(range(8)))
+WEAPON_LOADOUTS["hammer"] = {**MOVES, "combat_a": HAMMER_SWING, "combat_s": HAMMER_DASH}
 SWORD_SLASH = Move("a", "검 베기", 5, 70, 140.0, 146.0, 16.0, image_name=config.PLAYER_SWORD_IMAGE,
                    active_frames=(3, 4, 5), hit_image=config.CLUB_HIT_IMAGE)
 SWORD_DIVE = replace(SWORD_SLASH, key="d", name="검 급강하 베기", jump_attack=True, strike_during_dive=True)

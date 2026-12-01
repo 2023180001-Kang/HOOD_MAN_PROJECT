@@ -306,6 +306,9 @@ class Game:
         player = self.world.player
         if player.weapon == "pistol":
             self.assets.draw_researcher_aim(player, camera_x, camera_y)
+        dash_range = player.hammer_dash_range
+        if dash_range is not None:
+            self.assets.draw_player_dash_range(dash_range, camera_x, camera_y)
         for enemy in self.world.enemies:
             if isinstance(enemy, HammerEnemy) and enemy.dash_warning_active and player.alive:
                 self.assets.draw_dash_warning(enemy, player.x, camera_x, camera_y)

@@ -1,15 +1,12 @@
 """Hammer fighters with a timed charge and a telegraphed dash."""
 
 import config
-from collision import Rect
 from enemy import Enemy
+from hammer_dash import DASH_CHARGE_TIME, DASH_DISTANCE, DASH_DURATION, DashLane
 from physics import clamp
 
 
 DASH_WARNING = 1.5
-DASH_DISTANCE = 560.0
-DASH_DURATION = 0.4
-DASH_CHARGE_TIME = 5.0
 
 
 class HammerEnemy(Enemy):
@@ -62,23 +59,13 @@ class HammerEnemy(Enemy):
     def attack_box(self):
         if self.state != "DASH":
             return super().attack_box
-        if self.has_hit or self.previous_x == self.x:
-            return None
-        # Only the part swept this step can hit, with both ends inside the marked lane.
-        left = max(self.dash_lane.left, min(self.previous_x, self.x) - config.ENEMY_HALF_WIDTH)
-        right = min(self.dash_lane.right, max(self.previous_x, self.x) + config.ENEMY_HALF_WIDTH)
-        return Rect(left, config.GROUND_Y, right, config.GROUND_Y + config.ENEMY_HEIGHT)
+        return None if self.has_hit else self.dash_lane.swept_box(self)
 
     def dash_path_toward(self, target_x):
         facing = self.facing
         if target_x != self.x:
             facing = 1 if target_x > self.x else -1
-        limits = self.walkable.x_limits(self.ground_y, self.boundary_padding)
-        end = clamp(self.x + facing * DASH_DISTANCE, *limits)
-        left, right = sorted((self.x, end))
-        _, bottom, _, top = self.walkable.bounds
-        return facing, Rect(left, max(bottom, self.ground_y - config.ATTACK_DEPTH_TOLERANCE),
-                            right, min(top, self.ground_y + config.ATTACK_DEPTH_TOLERANCE))
+        return facing, DashLane.for_actor(self, facing)
 
     def _update_ai(self, dt, player):
         if not self.alive or not player.alive:
@@ -88,11 +75,7 @@ class HammerEnemy(Enemy):
         if self.state == "DASH":
             if self.animation.elapsed + 1e-9 < DASH_DURATION:
                 self.animation.update(dt)
-                fraction = min(1.0, self.animation.elapsed / DASH_DURATION)
-                start, end = self.dash_lane.left, self.dash_lane.right
-                if self.facing < 0:
-                    start, end = end, start
-                self.x = start + (end - start) * fraction
+                self.x = self.dash_lane.x_at(self.facing, self.animation.elapsed)
                 return
             self.stop()
             self.reset_dash_charge()

@@ -272,8 +272,8 @@ class World:
             self.stage.drop_items.remove(item)
             if item.axe_owner is not None:
                 item.axe_owner.abandon_axe_recovery()
-            if item.kind in config.FIREARM_MAGAZINE_SIZES and item.kind == player.weapon:
-                # Two guns of the same kind still have separate magazines and actions.
+            if item.kind == player.weapon and (item.kind in config.FIREARM_MAGAZINE_SIZES or item.kind == "hammer"):
+                # A replacement has its own magazine or dash charge.
                 player.equip_weapon(None)
             player.equip_weapon(item.kind, ammo=item.firearm_ammo, reserve_magazines=item.reserve_magazines)
             return True

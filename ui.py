@@ -7,6 +7,7 @@ from combat import STRONG_MOVES, moves_for_weapon
 from death_screen import DeathScreen
 from final_boss import FinalBoss
 from hammer_enemy import HammerEnemy
+from hammer_dash import DASH_CHARGE_TIME
 from physics import clamp
 from sword_enemy import SwordEnemy
 from training_room import OPPONENTS
@@ -195,16 +196,24 @@ class UI:
             assets.font.draw(704, 470, f"R {config.WEAPON_NAMES[player.weapon]} 재장전 · 점프 중에도 사용 가능",
                              (126, 218, 255))
 
+    @staticmethod
+    def overhead_bar_position(assets, actor, row, camera_x, camera_y):
+        tile = assets.frames[actor.sprite_image][row - 1][actor.animation.frame]
+        scale = config.SPRITE_IMAGE_SCALES.get(actor.sprite_image, config.SPRITE_SCALE)
+        height = (tile["clip"][3] + tile.get("offset_y", 0)) * scale
+        return (actor.x - camera_x - config.ENEMY_HP_BAR_WIDTH / 2,
+                actor.y - camera_y + height + config.ENEMY_HP_BAR_GAP)
+
     def draw_enemy_health(self, assets, world, camera_x, camera_y):
+        player = world.player
+        if player.alive and player.weapon == "hammer":
+            left, bottom = self.overhead_bar_position(assets, player, player.sprite_row, camera_x, camera_y)
+            self.draw_enemy_bar(left, bottom, player.hammer_charge / DASH_CHARGE_TIME, (20, 44, 86), (48, 151, 255))
         for enemy in world.enemies:
             hammer = isinstance(enemy, HammerEnemy)
             if not enemy.alive or (world.training and not hammer):
                 continue
-            tile = assets.frames[enemy.sprite_image][enemy.animation.row - 1][enemy.animation.frame]
-            scale = config.SPRITE_IMAGE_SCALES.get(enemy.sprite_image, config.SPRITE_SCALE)
-            height = (tile["clip"][3] + tile.get("offset_y", 0)) * scale
-            left = enemy.x - camera_x - config.ENEMY_HP_BAR_WIDTH / 2
-            bottom = enemy.y - camera_y + height + config.ENEMY_HP_BAR_GAP
+            left, bottom = self.overhead_bar_position(assets, enemy, enemy.animation.row, camera_x, camera_y)
             if hammer:
                 self.draw_enemy_bar(left, bottom, enemy.dash_charge, (20, 44, 86), (48, 151, 255))
                 bottom += config.ENEMY_HP_BAR_HEIGHT + 3
@@ -475,6 +484,8 @@ class UI:
                     help_text = "A 휘두르기 · S 던지기 · G 회수 · 이단 점프 중 D 조준 → D 내려찍기"
                 elif world.player.weapon == "axe":
                     help_text = "A 도끼 휘두르기 · S 도끼 던지기 · G 회수 · 이단 점프 중 D 조준 → D 내려찍기"
+                elif world.player.weapon == "hammer":
+                    help_text = "A 망치 휘두르기 · 파란 게이지 완충 후 S 대시 · 이단 점프 중 D 조준 → D 내려찍기"
                 elif world.player.weapon == "shield_item":
                     help_text = (f"A 밀치기 · S 방어 종료 후 {config.SHIELD_GUARD_EXIT_IMMUNITY:g}초 무적 · "
                                  "D 투척 · 이단 점프 중 D → D 내려찍기")

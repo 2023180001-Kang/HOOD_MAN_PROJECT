@@ -6,9 +6,10 @@ from math import ceil, hypot
 import config
 from animation import Animation
 from collision import Rect, attack_hits_body
-from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
+from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, HAMMER_DASH, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
                     STEEL_CLUB_DIVE, STEEL_CLUB_SWING, STEEL_CLUB_THROW, STRONG_MOVES, WEAPON_MOVES,
                     SWORD_DIVE, SWORD_SLASH, CrowdEscape, moves_for_weapon)
+from hammer_dash import DASH_CHARGE_TIME, DASH_DURATION, DashLane
 from physics import approach, approach_vector
 from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
                          ShieldProjectile, SteelClubProjectile, SteelPipeProjectile)
@@ -70,6 +71,8 @@ class Player:
         # Counts down the active window in SWORD_PARRY, then the wait for a new press.
         self.sword_parry_timer = 0.0
         self.shield_guard_timer = 0.0
+        self.hammer_charge = 0.0  # Seconds accumulated with the hammer equipped.
+        self.hammer_dash_lane = None
         self.pistol_reload_interrupted = False
         self.active_move = None
         self.strong_cooldowns = dict.fromkeys(config.STRONG_ATTACK_COOLDOWNS, 0.0)
@@ -190,6 +193,7 @@ class Player:
         self.pistol_shot_pending = False
         self.rifle_trigger = False
         self.active_move = None
+        self.hammer_dash_lane = None
         self.hit_enemies.clear()
         self.weapon_leap_phase = None
         self.weapon_leap_direction = (float(self.facing), 0.0)
@@ -207,6 +211,7 @@ class Player:
         if weapon == self.weapon or (weapon is not None and weapon not in config.WEAPON_NAMES):
             return
         self.weapon = weapon
+        self.hammer_charge = 0.0
         if weapon in config.FIREARM_MAGAZINE_SIZES:
             self.firearm_ammo = config.FIREARM_MAGAZINE_SIZES[weapon] if ammo is None else ammo
             self.reserve_magazines = (config.FIREARM_MAGAZINE_COUNTS[weapon] - 1
@@ -403,6 +408,10 @@ class Player:
             return
         if move.jump_attack and (self.grounded or self.jump_count != 2):
             return
+        if move is HAMMER_DASH:
+            lane = self.hammer_dash_range
+            if lane is None or lane.left >= lane.right:
+                return
         if move is STRONG_MOVES["combat_w"]:
             if not self.grounded and self.air_kicks_used >= config.AIR_KICK_MAX_COUNT:
                 return
@@ -411,6 +420,10 @@ class Player:
         velocity = self.vx, self.ground_vy
         self.cancel_combat()
         self.active_move = move
+        if move is HAMMER_DASH:
+            self.hammer_dash_lane = lane
+            self.hammer_charge = 0.0
+            direction = self.facing
         if move.key in self.strong_cooldowns and not self.unlimited_skills:
             self.strong_cooldowns[move.key] = config.STRONG_ATTACK_COOLDOWNS[move.key]
         self.vx = 0.0
@@ -535,7 +548,18 @@ class Player:
         return None
 
     @property
+    def hammer_dash_range(self):
+        if self.hammer_dash_lane is not None:
+            return self.hammer_dash_lane
+        if (self.weapon == "hammer" and self.hammer_charge + 1e-9 >= DASH_CHARGE_TIME
+                and self.alive and self.staircase is None and self.state != "HIT"):
+            return DashLane.for_actor(self, self.facing)
+        return None
+
+    @property
     def attack_box(self):
+        if self.hammer_dash_lane is not None:
+            return self.hammer_dash_lane.swept_box(self)
         move = self.active_move
         if (not self.alive or move is None or self.state != move.state
                 or self.animation.frame not in move.active_frames or not self.in_weapon_strike_phase(move)):
@@ -711,7 +735,7 @@ class Player:
         jump_pressed = controls.take_press("jump")
         if self.staircase is not None or self.state in ("CAR_HIT", "HIT", "DYING", "DEAD"):
             return
-        if self.active_move in THROW_PROJECTILES:
+        if self.active_move in THROW_PROJECTILES or self.hammer_dash_lane is not None:
             return
         if self.weapon == "boss_rifle" and combat_pressed == "combat_s":
             self.start_move(BOSS_RIFLE_THROW, controls.direction)
@@ -786,6 +810,8 @@ class Player:
                 self.start_move(move, controls.direction)
 
     def _update(self, dt, controls):
+        if self.weapon == "hammer" and self.alive and self.hammer_dash_lane is None:
+            self.hammer_charge = min(DASH_CHARGE_TIME, self.hammer_charge + dt)
         if self.rifle_cooldown > 0:
             self.rifle_cooldown = max(0.0, self.rifle_cooldown - dt)
         if self.state == "CAR_HIT":
@@ -839,6 +865,15 @@ class Player:
             return
 
         if self.active_move is not None:
+            if self.hammer_dash_lane is not None:
+                # Leave the final swept segment active for World's contact check.
+                if self.animation.elapsed + 1e-9 >= DASH_DURATION:
+                    self.finish_move()
+                else:
+                    self.animation.update(dt)
+                    self.x = self.hammer_dash_lane.x_at(self.facing, self.animation.elapsed)
+                    self.update_vertical(dt)
+                return
             if self.air_kick_phase is not None:
                 self.update_air_kick(dt, controls)
                 return

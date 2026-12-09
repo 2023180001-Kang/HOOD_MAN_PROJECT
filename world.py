@@ -427,6 +427,7 @@ class World:
         if self.player.alive:
             player_box = self.player.attack_box
             if player_box is not None:
+                move = self.player.striking_move
                 for enemy in self.enemies:
                     transit = transit_target(enemy)
                     if self.player.try_hit(enemy):
@@ -439,9 +440,9 @@ class World:
                         self.effects.append(HitEffect.at_contact(contact_box, contact_body,
                                                                  self.player.facing,
                                                                  depth=contact_depth,
-                                                                 image_name=self.player.active_move.hit_image))
+                                                                 image_name=move.hit_image))
                         strength = (config.WEAPON_DIVE_SHAKE_STRENGTH
-                                    if self.player.active_move.jump_attack else config.SHAKE_STRENGTH)
+                                    if move.jump_attack else config.SHAKE_STRENGTH)
                         self.camera.shake(strength=strength)
             for enemy in self.enemies:
                 enemy_box = enemy.attack_box

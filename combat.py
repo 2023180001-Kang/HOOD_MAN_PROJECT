@@ -162,6 +162,8 @@ HAMMER_DASH = replace(HAMMER_SWING, key="s", name="망치 대시", row=6, damage
 WEAPON_LOADOUTS["hammer"] = {**MOVES, "combat_a": HAMMER_SWING, "combat_s": HAMMER_DASH}
 SWORD_SLASH = Move("a", "검 베기", 5, 70, 112.0, 146.0, 16.0, image_name=config.PLAYER_SWORD_IMAGE,
                    active_frames=(3, 4, 5), hit_image=config.CLUB_HIT_IMAGE)
+SWORD_PARRY_STRIKE = replace(SWORD_SLASH, key="s", name="검 튕기기 타격", row=6, damage=30,
+                            fps=config.SWORD_PARRY_FPS, active_frames=(2, 3, 4, 5))
 SWORD_DIVE = replace(SWORD_SLASH, key="d", name="검 급강하 베기", jump_attack=True, strike_during_dive=True)
 WEAPON_LOADOUTS["sword"] = {"combat_a": SWORD_SLASH, "combat_d": MOVES["combat_d"], "combat_f": MOVES["combat_f"]}
 SHIELD_BASH = replace(STEEL_CLUB_SWING, name="방패 밀치기", damage=40, reach=112.0,

@@ -8,7 +8,7 @@ from animation import Animation
 from collision import Rect, attack_hits_body
 from combat import (ALL_MOVES, COMBAT_INPUTS, AXE_THROW, BOSS_RIFLE_THROW, HAMMER_DASH, KNIFE_THROW, PIPE_THROW, SHIELD_THROW,
                     STEEL_CLUB_DIVE, STEEL_CLUB_SWING, STEEL_CLUB_THROW, STRONG_MOVES, WEAPON_MOVES,
-                    SWORD_DIVE, SWORD_SLASH, CrowdEscape, moves_for_weapon)
+                    SWORD_DIVE, SWORD_PARRY_STRIKE, SWORD_SLASH, CrowdEscape, moves_for_weapon)
 from hammer_dash import DASH_CHARGE_TIME, DASH_DURATION, DashLane
 from physics import approach, approach_vector
 from projectiles import (AxeProjectile, BossRifleProjectile, KnifeProjectile, PlayerPistolBullet, PlayerRifleBullet,
@@ -557,12 +557,25 @@ class Player:
         return None
 
     @property
+    def striking_move(self):
+        frame = self.animation.frame
+        if self.state == "SWORD_PARRY":
+            move = SWORD_PARRY_STRIKE
+            # The moving rows show the first blade arc one cell earlier.
+            if frame == 1 and self.sword_parry_gait in config.SWORD_PARRY_MOVING_ROWS:
+                return move
+        else:
+            move = self.active_move
+            if move is None or self.state != move.state:
+                return None
+        return move if frame in move.active_frames else None
+
+    @property
     def attack_box(self):
         if self.hammer_dash_lane is not None:
             return self.hammer_dash_lane.swept_box(self)
-        move = self.active_move
-        if (not self.alive or move is None or self.state != move.state
-                or self.animation.frame not in move.active_frames or not self.in_weapon_strike_phase(move)):
+        move = self.striking_move
+        if not self.alive or move is None or not self.in_weapon_strike_phase(move):
             return None
         if self.air_kick_phase is not None and (
                 self.air_kick_phase != "KICK" or self.animation.frame != self.air_kick_strike_frame):
@@ -577,7 +590,7 @@ class Player:
         if (not enemy.alive or enemy in self.hit_enemies or not attack_hits_body(self, enemy, box)):
             return False
         self.hit_enemies.add(enemy)
-        move = self.active_move
+        move = self.striking_move
         damage = self.damage_for(move)
         if move.enemy_hit_row is not None:
             if damage != move.damage:
@@ -696,6 +709,7 @@ class Player:
         if self.unlimited_skills and self.state == state:
             return 0.0
         if self.state == state and remaining <= dt + 1e-9:
+            self.hit_enemies.clear()
             self.animation.set_state(self.movement_state(controls))
             remaining += cooldown
         return 0.0 if remaining <= dt + 1e-9 else remaining - dt
@@ -843,13 +857,14 @@ class Player:
                 self.vx = self.ground_vy = 0.0
             self.update_vertical(dt)
             self.sword_parry_gait = self.movement_state(controls)
-            if self.sword_parry_gait in config.SWORD_PARRY_MOVING_ROWS:
-                self.animation.update(dt)
-                return
-            # The stationary spin loops only source cells 2 through 6.
-            first = 1 / config.SWORD_PARRY_FPS
-            duration = 5 / config.SWORD_PARRY_FPS
-            self.animation.elapsed = first + (self.animation.elapsed - first + dt) % duration
+            moving = self.sword_parry_gait in config.SWORD_PARRY_MOVING_ROWS
+            first = (0 if moving else 1) / config.SWORD_PARRY_FPS
+            end = (8 if moving else 6) / config.SWORD_PARRY_FPS
+            elapsed = max(first, self.animation.elapsed) + dt
+            if elapsed >= end:
+                self.hit_enemies.clear()
+                elapsed = first + (elapsed - end) % (end - first)
+            self.animation.elapsed = elapsed
             return
 
         if self.state == "GUARD":

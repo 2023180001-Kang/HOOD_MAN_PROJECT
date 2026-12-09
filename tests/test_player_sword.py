@@ -128,7 +128,7 @@ class PlayerSwordTests(unittest.TestCase):
         for _ in range(75):
             world.step(config.FIXED_DT)
             self.assertEqual((player.sprite_image, player.sprite_row), (config.PLAYER_SWORD_IMAGE, 6))
-            self.assertIsNone(player.attack_box)
+            self.assertEqual(player.attack_box is not None, player.animation.frame in (2, 3, 4, 5))
             if not sequence or sequence[-1] != player.animation.frame:
                 sequence.append(player.animation.frame)
         self.assertEqual(sequence[:15], [1, 2, 3, 4, 5] * 3)
@@ -136,6 +136,31 @@ class PlayerSwordTests(unittest.TestCase):
         world.controls.release("combat_s")
         world.step(config.FIXED_DT)
         self.assertEqual((player.state, player.sprite_row), ("IDLE", 1))
+
+    def test_each_parry_swing_deals_thirty_once_per_enemy_in_reach(self):
+        for facing in (-1, 1):
+            with self.subTest(facing=facing):
+                world = equipped_world("sword")
+                player = world.player
+                player.facing = facing
+                first = target(world, side=facing)
+                second = target(world, side=facing)
+                second.x += facing * 32
+                behind = target(world, side=-facing)
+                distant = target(world, side=facing)
+                distant.x += facing * 100
+                off_lane = target(world, side=facing)
+                off_lane.ground_y += config.ATTACK_DEPTH_TOLERANCE + 20
+                world.controls.press("combat_s")
+                advance(world, 0.20, fps=120)
+                self.assertEqual((first.hp, second.hp), (170, 170))
+                self.assertEqual([n.damage for n in world.damage_numbers], [30, 30])
+                advance(world, 0.20, fps=120)
+                self.assertEqual((first.hp, second.hp), (140, 140))
+                world.controls.release("combat_s")
+                advance(world, 0.25, fps=120)
+                self.assertEqual((first.hp, second.hp), (140, 140))
+                self.assertEqual((behind.hp, distant.hp, off_lane.hp), (200, 200, 200))
 
     def test_moving_parry_uses_full_stride_and_deflects_at_walking_and_running_speed(self):
         for key, facing, running, row in (("left", -1, False, 9), ("right", 1, True, 10)):

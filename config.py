@@ -420,6 +420,7 @@ STRONG_MOVE_SPECS = (
 COMBAT_JAB_FPS = 32.0
 COMBAT_STRAIGHT_FPS = 20.0
 COMBAT_KICK_FPS = 14.0
+STEEL_PIPE_ATTACK_FPS = 20.0
 PLAYER_ACTIVE_FRAMES = (3, 4)
 CLUB_HIT_IMAGE = "club_hit_effect_4x2.png"
 PUNCH_KICK_HIT_IMAGE = "punch_kick_hit_effect_4x2.png"
@@ -445,8 +446,8 @@ WEAPON_MOVE_SPECS = {
         ("a", "단검 찌르기", 5, 10, 150.0, 146.0, COMBAT_JAB_FPS, (3, 4)),
     ),
     "steel_pipe": (
-        ("a", "쇠파이프 내려치기", 5, 40, 160.0, 146.0, 16.0, (4, 5)),
-        ("d", "쇠파이프 도약 내려찍기", 7, 60, 170.0, 146.0, COMBAT_KICK_FPS, (5, 6)),
+        ("a", "쇠파이프 내려치기", 5, 40, 160.0, 146.0, STEEL_PIPE_ATTACK_FPS, (4, 5)),
+        ("d", "쇠파이프 도약 내려찍기", 7, 60, 170.0, 146.0, 17.5, (5, 6)),
     ),
 }
 # Retired H/J/K/L art is preserved but never loaded by normal gameplay.

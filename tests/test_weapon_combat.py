@@ -51,9 +51,10 @@ class WeaponCombatTests(unittest.TestCase):
         for swings, targets in ((1, []), (2, [Enemy, Enemy02])):
             enemies = [target(world, kind) for kind in targets]
             tap(world.controls, "combat_a")
-            advance(world, 0.175, fps=120)
+            sound_time = 3 / world.player.moves["combat_a"].fps
+            advance(world, sound_time - config.FIXED_DT, fps=120)
             self.assertEqual(sound.call_count, swings - 1)
-            advance(world, 0.025, fps=120)
+            advance(world, 2 * config.FIXED_DT, fps=120)
             self.assertEqual((world.player.animation.frame, sound.call_count), (3, swings))
             advance(world, 0.5)
             self.assertEqual(sound.call_count, swings)
@@ -120,7 +121,7 @@ class WeaponCombatTests(unittest.TestCase):
                         self.assertTrue(player.try_hit(enemy))
 
     def test_g_pickup_remaps_asd_to_each_weapon_and_keeps_f_as_the_kick(self):
-        cases = {"combat_knife": (("a", 5, 10, 32),), "steel_pipe": (("a", 5, 40, 16), ("d", 7, 60, 14))}
+        cases = {"combat_knife": (("a", 5, 10, 32),), "steel_pipe": (("a", 5, 40, 20), ("d", 7, 60, 17.5))}
         for kind, attacks in cases.items():
             for key, row, damage, fps in attacks:
                 world = equipped_world(kind)

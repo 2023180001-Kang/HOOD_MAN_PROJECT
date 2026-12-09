@@ -23,8 +23,7 @@ class ThrowPiercingTests(unittest.TestCase):
                 player = world.player
                 player.facing = facing
                 tap(world.controls, "combat_s")
-                for _ in range(29):
-                    world.step(config.FIXED_DT)
+                advance(world, 0.20 - config.FIXED_DT, fps=120)
                 self.assertEqual((player.sprite_row, player.animation.frame, player.weapon), (6, 3, "steel_pipe"))
                 self.assertFalse(world.projectiles)
                 world.step(config.FIXED_DT)

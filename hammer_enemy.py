@@ -2,10 +2,11 @@
 
 import config
 from enemy import Enemy
-from hammer_dash import DASH_CHARGE_TIME, DASH_DISTANCE, DASH_DURATION, DashLane
+from hammer_dash import DASH_DISTANCE, DASH_DURATION, DashLane
 from physics import clamp
 
 
+DASH_CHARGE_TIME = 7.0
 DASH_WARNING = 1.5
 DASH_HIT_DELAY = 0.25
 

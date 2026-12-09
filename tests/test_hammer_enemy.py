@@ -48,17 +48,22 @@ class HammerEnemyTests(unittest.TestCase):
         world = ManualSpawnWorld()
         player = world.player
         player.x, player.invincible = 2400, True
-        world.enemies = [HammerEnemy(100 + 160 * i, ground_y=100) for i in range(3)]
+        # Keep the group outside melee range throughout the longer first charge.
+        world.enemies = [HammerEnemy(100 + 160 * i, ground_y=100, run_speed=config.ENEMY_SPEED)
+                         for i in range(3)]
         first = list(world.enemies)
         self.assertTrue(all(e.dash_charge == 0 for e in first))
         advance(world, 1)
-        later = HammerEnemy(200, ground_y=100)
+        later = HammerEnemy(200, ground_y=100, run_speed=config.ENEMY_SPEED)
         world.enemies.append(later)
         advance(world, 1)
         for enemy in first:
             self.assertAlmostEqual(enemy.dash_charge, 2 / DASH_CHARGE_TIME)
         self.assertAlmostEqual(later.dash_charge, 1 / DASH_CHARGE_TIME)
-        advance(world, DASH_CHARGE_TIME - 2 - config.FIXED_DT, fps=120)
+        advance(world, 3)
+        self.assertAlmostEqual(first[0].dash_charge, 5 / 7)
+        self.assertFalse(first[0].dash_warning_active)
+        advance(world, DASH_CHARGE_TIME - 5 - config.FIXED_DT, fps=120)
         self.assertTrue(all(e.dash_warning_active and e.dash_charge < 1 for e in first))
         world.update(config.FIXED_DT)
         self.assertTrue(all(e.state == "DASH" and e.dash_charge == 1 for e in first))

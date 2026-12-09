@@ -4,7 +4,7 @@ from itertools import count
 
 import config
 from axe_collisions import axe_clash_times
-from boss_patrol import spawn_boss_patrol
+from boss_patrol import alert_patrol_on_pass, spawn_boss_patrol
 from camera import Camera
 from collision import resolve_bodies, same_floor, transit_target, world_rect
 from controls import Controls
@@ -421,6 +421,7 @@ class World:
             area = self.stage.area_for(self.player)
             resolve_bodies(self.player, self.enemies, area)
             resolve_enemy_spacing(self.player, self.enemies, dt, area)
+            alert_patrol_on_pass(self.stage, self.player)
         self.update_traffic(dt)
         self.handle_death()
         stagger_escape = self.player.crowd_escape.stagger_escape_active

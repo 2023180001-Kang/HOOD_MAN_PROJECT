@@ -119,6 +119,57 @@ class BossPatrolTests(unittest.TestCase):
         self.assertEqual(len(shots), 3)
         self.assertTrue(all(g.patrol_role == "melee" for g in world.enemies))
 
+    def test_passing_the_lead_guard_without_attacking_triggers_one_patrol_volley(self):
+        for side, moving, jump in ((1, "right", False), (-1, "left", True)):
+            with self.subTest(moving=moving, jump=jump):
+                world = demo_boss_room()
+                player = world.player
+                lead, = (g for g in world.enemies if g.patrol_role == "melee")
+                patrol = [g for g in world.enemies if g is not lead]
+                player.x = lead.x - side * 125
+                player.ground_y = lead.ground_y if jump else lead.ground_y + 90
+                shots = []
+                world.on_projectile_fired = lambda shot: shots.append((world.elapsed, shot))
+                world.controls.press(moving)
+                if jump:
+                    world.controls.press("left_shift")
+                    tap(world.controls, "jump")
+                for tick in range(180):
+                    if jump and tick == 15:
+                        tap(world.controls, "jump")
+                    world.step(config.FIXED_DT)
+                    if side * (player.x - lead.x) > 0:
+                        break
+                    self.assertTrue(all(g.patrol_role == "patrol" for g in patrol))
+                self.assertGreater(side * (player.x - lead.x), 0)
+                if jump:
+                    self.assertGreater(player.jump_height, 0)
+                world.controls.release(moving)
+                world.step(config.FIXED_DT)
+                self.assertTrue(all(g.state == "AIM" for g in patrol))
+                self.assertEqual(len({g.volley_target for g in patrol}), 1)
+                advance(world, 0.95)
+                self.assertFalse(shots)
+                advance(world, 1.5)
+                self.assertCountEqual([shot.shooter for _, shot in shots], patrol)
+                self.assertEqual(len({when for when, _ in shots}), 1)
+                self.assertTrue(all(g.patrol_role == "melee" for g in patrol))
+
+    def test_passing_a_patroller_while_retreating_from_the_lead_guard_does_not_trigger_fire(self):
+        world = demo_boss_room()
+        player = world.player
+        lead, = (g for g in world.enemies if g.patrol_role == "melee")
+        patrol = [g for g in world.enemies if g is not lead]
+        nearest_patroller = min(patrol, key=lambda g: abs(g.x - player.x))
+        self.assertLess(nearest_patroller.x, player.x)
+        self.assertGreater(lead.x, player.x)
+        player.ground_y = world.stage.walkable.bounds[3]
+        world.controls.press("left")
+        world.controls.press("left_shift")
+        advance(world, 0.9)
+        self.assertLess(player.x, nearest_patroller.x)
+        self.assertTrue(all(g.patrol_role == "patrol" for g in patrol))
+
     def test_pistol_attack_starts_the_volley_and_a_lethally_interrupted_guard_cannot_fire(self):
         world = demo_boss_room()
         patrol = [g for g in world.enemies if g.patrol_role == "patrol"]

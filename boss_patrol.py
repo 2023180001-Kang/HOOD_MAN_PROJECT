@@ -66,11 +66,11 @@ class DemoBossGuard(FinalBoss):
             if self.animation.finished:
                 self.stop()
             return
-        if (self.patrol_role != "patrol" or not self.alive or not player.alive
+        if (self.patrol_role not in ("patrol", "alerted") or not self.alive or not player.alive
                 or self.state not in ("IDLE", "WALK", "RUN")):
             super()._update_ai(dt, player)
             return
-        if player.active_move is not None or player.state == "SHOOT":
+        if self.patrol_role == "alerted" or player.active_move is not None or player.state == "SHOOT":
             self.patrol_role = "ranged"
             self.volley_target = player.x, player.ground_y
             self._aim_at(player)
@@ -91,6 +91,22 @@ class DemoBossGuard(FinalBoss):
         self.animation.update(dt)
 
 
+def alert_patrol_on_pass(stage, player):
+    """Check the resolved movement of both actors so a blocked approach is not a pass."""
+    leader = stage.boss_patrol_leader
+    if leader is None or not same_floor(player, leader):
+        return
+    before = player.previous_x - leader.previous_x
+    after = player.x - leader.x
+    passed_right = player.x > player.previous_x and before <= 0 < after
+    passed_left = player.x < player.previous_x and before >= 0 > after
+    if passed_right or passed_left:
+        for guard in stage.enemies:
+            if isinstance(guard, DemoBossGuard) and guard.patrol_role == "patrol":
+                guard.patrol_role = "alerted"
+        stage.boss_patrol_leader = None
+
+
 def spawn_boss_patrol(world):
     guards = world.spawner.spawn(4, world.elapsed, enemy_type=FinalBoss, variant=DemoBossGuard)
 
@@ -103,4 +119,5 @@ def spawn_boss_patrol(world):
     player = world.player
     nearest = min(guards, key=lambda guard: hypot(guard.x - player.x, guard.ground_y - player.ground_y))
     nearest.patrol_role = "melee"
+    world.stage.boss_patrol_leader = nearest
     return guards

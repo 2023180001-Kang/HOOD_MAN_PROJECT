@@ -65,6 +65,7 @@ class Stage:
         self.index = config.STAGE_IMAGES.index(self.route[index]) if demo else index
         self.arrows_visible = False
         self.encounter_started = False
+        self.boss_patrol_leader = None
         self.reinforcement_schedule = () if demo else config.STAGE_REINFORCEMENTS.get(self.image_name, ())
         self.reinforcement_delays = []
         self.defeated_count = 0

@@ -443,11 +443,11 @@ WEAPON_HIT_IMAGES = {"combat_knife": PUNCH_KICK_HIT_IMAGE, "steel_pipe": CLUB_HI
 # Impact windows follow the source strike poses; jump attacks hit on their downswing.
 WEAPON_MOVE_SPECS = {
     "combat_knife": (
-        ("a", "단검 찌르기", 5, 10, 150.0, 146.0, COMBAT_JAB_FPS, (3, 4)),
+        ("a", "단검 찌르기", 5, 10, 120.0, 146.0, COMBAT_JAB_FPS, (3, 4)),
     ),
     "steel_pipe": (
-        ("a", "쇠파이프 내려치기", 5, 40, 160.0, 146.0, STEEL_PIPE_ATTACK_FPS, (4, 5)),
-        ("d", "쇠파이프 도약 내려찍기", 7, 60, 170.0, 146.0, 17.5, (5, 6)),
+        ("a", "쇠파이프 내려치기", 5, 40, 128.0, 146.0, STEEL_PIPE_ATTACK_FPS, (4, 5)),
+        ("d", "쇠파이프 도약 내려찍기", 7, 60, 136.0, 146.0, 17.5, (5, 6)),
     ),
 }
 # Retired H/J/K/L art is preserved but never loaded by normal gameplay.

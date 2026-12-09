@@ -89,11 +89,13 @@ class WeaponCombatTests(unittest.TestCase):
 
     def test_weapon_strikes_hit_one_pixel_inside_their_forward_reach_and_miss_outside(self):
         reaches = {
-            "combat_knife": {"a": 150},
-            "steel_pipe": {"a": 160, "d": 170},
-            "steel_club": {"a": 160, "d": 170},
-            "axe": {"a": 160, "d": 160},
-            "shield_item": {"a": 140, "d": 140},
+            "combat_knife": {"a": 120},
+            "steel_pipe": {"a": 128, "d": 136},
+            "steel_club": {"a": 128, "d": 136},
+            "axe": {"a": 128, "d": 128},
+            "hammer": {"a": 128, "d": 128},
+            "sword": {"a": 112, "d": 112},
+            "shield_item": {"a": 112, "d": 112},
         }
         for kind, attacks in reaches.items():
             for key, reach in attacks.items():
@@ -109,7 +111,7 @@ class WeaponCombatTests(unittest.TestCase):
                         tap(world.controls, f"combat_{key}")
                         for _ in range(120):
                             world.step(config.FIXED_DT)
-                            if player.attack_box is not None:
+                            if player.attack_box is not None and (key != "d" or player.grounded):
                                 break
                         self.assertIsNotNone(player.attack_box)
                         if key == "d":

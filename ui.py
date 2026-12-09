@@ -3,7 +3,7 @@
 from math import ceil, floor, hypot
 
 import config
-from combat import STRONG_MOVES, moves_for_weapon
+from combat import STRONG_MOVES, SWORD_PARRY_STRIKE, moves_for_weapon
 from death_screen import DeathScreen
 from final_boss import FinalBoss
 from hammer_enemy import HammerEnemy
@@ -177,9 +177,9 @@ class UI:
         elif player.weapon == "shield_item":
             labels.insert(1, "S 방어 무제한 · 다시 눌러 해제" if player.unlimited_skills else SHIELD_GUARD_HELP)
         elif player.weapon == "sword":
-            parry_help = ("S 유지 · 무제한 튕기기" if player.unlimited_skills else
-                          f"S 튕기기 · 최대 {config.SWORD_PARRY_DURATION:g}초 / 대기 {config.SWORD_PARRY_COOLDOWN:g}초")
-            labels.insert(1, parry_help)
+            duration = ("무제한" if player.unlimited_skills else
+                        f"최대 {config.SWORD_PARRY_DURATION:g}초 / 대기 {config.SWORD_PARRY_COOLDOWN:g}초")
+            labels.insert(1, f"S 튕기기 ({player.damage_for(SWORD_PARRY_STRIKE)}) · {duration}")
         for index, label in enumerate(labels):
             x = 704 + index % 2 * 270
             y = 659 - index // 2 * 24
@@ -292,7 +292,7 @@ class UI:
         elif player.weapon == "hammer":
             labels["combat_s"] += f"  ·  {DASH_CHARGE_TIME:g}초 충전"
         elif player.weapon == "sword":
-            labels["combat_s"] = "S 유지  총알·도끼·단검 무제한 튕기기"
+            labels["combat_s"] = f"S 총알·도끼·단검 무제한 튕기기 · 타격 {player.damage_for(SWORD_PARRY_STRIKE)}"
         for i, key in enumerate(("combat_a", "combat_s", "combat_d", "combat_f")):
             font.draw(text_left + (i % 2) * 280, 637 - (i // 2) * 28, labels[key], body)
         strong = " · ".join(f"{move.key.upper()} {move.name} {player.damage_for(move)}" for move in STRONG_MOVES.values())

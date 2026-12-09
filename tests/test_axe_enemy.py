@@ -253,6 +253,7 @@ class AxeEnemyTests(unittest.TestCase):
             world.select_stage(4)
             player = world.player
             player.equip_weapon("sword")
+            player.facing = -side  # Isolate the three returning axes from the forward sword strikes.
             tap(world.controls, "spawn_5")
             world.controls.press("combat_s")
             world.step(config.FIXED_DT)
@@ -300,6 +301,7 @@ class AxeEnemyTests(unittest.TestCase):
                 self.assertFalse(world.projectiles)
                 self.assertAlmostEqual(b.x - a.x, a.half_width + b.half_width)
                 self.assertEqual({drop.axe_owner for drop in world.stage.drop_items}, {first, second})
+                world.controls.release("combat_s")
                 advance(world, 1)
                 self.assertTrue(all(drop.grounded for drop in world.stage.drop_items))
 

@@ -180,6 +180,7 @@ class PlayerSwordTests(unittest.TestCase):
                     world.step(config.FIXED_DT)
                     self.assertEqual((player.state, player.sprite_row, player.facing), ("SWORD_PARRY", row, facing))
                     self.assertEqual(player.vx, facing * speed)
+                    self.assertEqual(player.attack_box is not None, player.animation.frame in (1, 2, 3, 4, 5))
                     frames.add(player.animation.frame)
                 self.assertEqual(frames, set(range(8)))
                 self.assertAlmostEqual(player.x - start, facing * speed * 48 * config.FIXED_DT)
@@ -192,6 +193,32 @@ class PlayerSwordTests(unittest.TestCase):
                 world.controls.release("combat_s")
                 world.step(config.FIXED_DT)
                 self.assertEqual((player.sprite_row, player.vx), (3 if running else 2, facing * speed))
+
+    def test_sword_contact_and_projectile_deflection_can_happen_on_the_same_tick(self):
+        for gait, facing in (("IDLE", 1), ("WALK", -1), ("RUN", 1)):
+            for kind, return_damage in ((ResearcherBullet, 40), (EnemyAxeProjectile, 50)):
+                with self.subTest(gait=gait, kind=kind):
+                    world = equipped_world("sword")
+                    player = world.player
+                    player.invincible = False
+                    if gait != "IDLE":
+                        world.controls.press("right" if facing > 0 else "left")
+                        if gait == "RUN":
+                            world.controls.press("left_shift")
+                        advance(world, 0.4)
+                    enemy = target(world, side=facing)
+                    world.controls.press("combat_s")
+                    if gait == "IDLE":
+                        advance(world, 4 * config.FIXED_DT, fps=120)  # Stationary windup.
+                    incoming = kind(player.x, player.ground_y, 80, -facing)
+                    world.projectiles.append(incoming)
+                    world.step(config.FIXED_DT)
+                    self.assertTrue(incoming.deflected)
+                    self.assertEqual((player.sword_parry_gait, enemy.hp), (gait, enemy.max_hp - 30))
+                    advance(world, 0.1, fps=120)
+                    self.assertEqual(enemy.hp, enemy.max_hp - 30 - return_damage)
+                    self.assertEqual([n.damage for n in world.damage_numbers], [30, return_damage])
+                    self.assertEqual(player.hp, player.max_hp)
 
     def test_parry_expires_at_five_seconds_and_needs_a_fresh_press_after_ten_more(self):
         world = equipped_world("sword")

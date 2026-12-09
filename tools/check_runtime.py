@@ -510,7 +510,7 @@ def ready_enemy(x, facing=1):
     enemy = Enemy(x, facing)
     enemy.animation.set_state("ATTACK")
     enemy.animation.elapsed = 4 / config.ENEMY_ANIMATIONS["ATTACK"][1]
-    enemy.cooldown = config.ENEMY_ATTACK_INTERVAL
+    enemy.cooldown = enemy.attack_interval
     return enemy
 
 

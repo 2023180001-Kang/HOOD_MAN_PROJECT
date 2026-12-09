@@ -16,7 +16,7 @@ class HammerEnemy(Enemy):
     death_drop_kind = "hammer"
     attacks = {"swing": (4, 50), "dash": (5, 60)}
     animations = {
-        **config.ENEMY_ANIMATIONS,
+        **config.BASE_ENEMY_ANIMATIONS,
         "DASH": (attacks["dash"][0], 8 / DASH_DURATION, False),
         "HIT": (6, 12.0, False),
         "KNOCKBACK": (6, 12.0, False),

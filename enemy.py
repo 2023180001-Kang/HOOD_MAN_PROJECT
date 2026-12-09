@@ -64,11 +64,11 @@ class Enemy:
         self.encounter_member = False
         self.car_hit = False
         self.attack_speed = attack_speed
-        self.attack_interval = config.ENEMY_ATTACK_INTERVAL / attack_speed
         definitions = dict(self.animations)
         definitions["FALL"] = self.animations["HIT"]
         row, fps, loop = definitions["ATTACK"]
         self.attack_fps = fps * attack_speed
+        self.attack_interval = config.ENEMY_ATTACK_CYCLE_FRAMES / self.attack_fps
         definitions["ATTACK"] = (row, self.attack_fps, loop)
         self.animation = Animation(definitions)
         self.formation_side = None

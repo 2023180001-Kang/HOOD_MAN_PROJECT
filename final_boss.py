@@ -18,7 +18,7 @@ class FinalBoss(Enemy02):
     peer_spacing_depth = config.AR_SOLDIER_SPACING_DEPTH
     formation_ground_min = None
     animations = {
-        **config.ENEMY_ANIMATIONS,
+        **config.BASE_ENEMY_ANIMATIONS,
         "AIM": (6, 8, False), "FIRE": (6, 10, False), "RELOAD": (7, 8, False),
         "HIT": (11, 12, False), "KNOCKBACK": (11, 12, False),
         "DYING": (12, 10, False), "DEAD": (12, 10, False), "CAR_HIT": (12, 10, False),

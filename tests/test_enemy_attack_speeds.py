@@ -21,8 +21,9 @@ class EnemyAttackSpeedTests(unittest.TestCase):
         self.assertEqual([stage.spawner.spawned_count for stage in world.stages],
                           [200] * len(world.stages))
         for enemy in enemies:
-            self.assertAlmostEqual(enemy.attack_fps, 12 * enemy.attack_speed)
-            self.assertAlmostEqual(enemy.attack_interval, 1 / enemy.attack_speed)
+            fps, interval = (9.6, 1.25) if type(enemy) is Enemy else (12, 1)
+            self.assertAlmostEqual(enemy.attack_fps, fps * enemy.attack_speed)
+            self.assertAlmostEqual(enemy.attack_interval, interval / enemy.attack_speed)
 
     def test_each_enemy_has_an_independent_attack_clock_and_definitions(self):
         original = dict(config.ENEMY_ANIMATIONS)
@@ -31,9 +32,9 @@ class EnemyAttackSpeedTests(unittest.TestCase):
         for enemy in (slow, fast):
             enemy.animation.set_state("ATTACK")
             enemy.animation.update(0.25)
-        self.assertEqual((slow.animation.frame, fast.animation.frame), (2, 4))
-        slow.animation.update(0.3)
-        fast.animation.update(0.3)
+        self.assertEqual((slow.animation.frame, fast.animation.frame), (1, 3))
+        slow.animation.update(0.4)
+        fast.animation.update(0.4)
         self.assertFalse(slow.animation.finished)
         self.assertTrue(fast.animation.finished)
         self.assertIsNot(slow.animation.definitions, fast.animation.definitions)
@@ -48,7 +49,7 @@ class EnemyAttackSpeedTests(unittest.TestCase):
             enemy = Enemy(world.player.x + 80, -1, attack_speed=speed)
             world.enemies = [enemy]
             starts, hits = [], []
-            for _ in range(3 * 120):
+            for _ in range(4 * 120):
                 old_state, old_hit = enemy.state, enemy.has_hit
                 world.step(config.FIXED_DT)
                 if enemy.state == "ATTACK" and old_state != "ATTACK":

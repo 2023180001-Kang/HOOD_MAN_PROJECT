@@ -18,9 +18,9 @@ class CombatTests(unittest.TestCase):
     def test_windup_does_not_damage_and_active_frames_deal_twenty(self):
         world = World()
         world.enemies = [Enemy(config.START_X - 80)]
-        advance(world, 0.3)
+        advance(world, 0.4)
         self.assertEqual(world.player.hp, config.MAX_HP)
-        advance(world, 0.15)
+        advance(world, 0.05)
         self.assertEqual(world.player.hp, config.MAX_HP - 20)
         self.assertEqual(world.player.state, "HIT")
         self.assertEqual(world.player.animation.row, 6)
@@ -82,7 +82,7 @@ class CombatTests(unittest.TestCase):
         world.enemies = [Enemy(config.START_X - 80), Enemy(config.START_X + 80, -1)]
         advance(world, 0.5)
         self.assertEqual(world.player.hp, config.MAX_HP - 40)
-        advance(world, 1)
+        advance(world, world.enemies[0].attack_interval)
         self.assertEqual(world.player.hp, config.MAX_HP - 80)
 
     def test_lethal_crowd_attack_stops_at_zero_and_preserves_death_state(self):
@@ -135,8 +135,7 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(second.cooldown, 0)
         self.assertGreater(first.cooldown, 0)
         self.assertEqual(second.state, "IDLE")
-        for _ in range(90):
-            first.update(config.FIXED_DT, world.player)
+        first.update(8 / first.attack_fps, world.player)
         self.assertNotEqual(first.state, "ATTACK")
 
     def test_shake_is_render_only_and_expires_at_map_edges(self):

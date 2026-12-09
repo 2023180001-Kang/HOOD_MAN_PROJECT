@@ -23,7 +23,7 @@ def ready_all(enemies):
         enemy.animation.set_state("ATTACK")
         enemy.animation.elapsed = 4 / config.ENEMY_ANIMATIONS["ATTACK"][1]
         enemy.has_hit = False
-        enemy.cooldown = config.ENEMY_ATTACK_INTERVAL
+        enemy.cooldown = enemy.attack_interval
 
 
 class EnemySpacingTests(unittest.TestCase):

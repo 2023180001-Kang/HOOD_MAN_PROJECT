@@ -78,7 +78,7 @@ class EnemyPursuitTests(unittest.TestCase):
         enemy.update(0.2, world.player)
         self.assertEqual(enemy.state, "ATTACK")
         self.assertEqual(enemy.vx, 0)
-        enemy.update(0.5, world.player)
+        enemy.update(8 / enemy.attack_fps - enemy.animation.elapsed, world.player)
         enemy.update(config.FIXED_DT, world.player)
         self.assertEqual(enemy.state, "RUN")
         self.assertEqual(enemy.vx, 540)

@@ -118,6 +118,7 @@ class HammerEnemyTests(unittest.TestCase):
         hammer.charge_elapsed = DASH_CHARGE_TIME - DASH_WARNING - config.FIXED_DT
         hammer.start_attack()
         hammer.animation.elapsed = hammer.attack_active_frames[0] / hammer.attack_fps - config.FIXED_DT / 2
+        hammer.cooldown -= hammer.animation.elapsed
         hp = player.hp
         world.update(config.FIXED_DT)
         self.assertTrue(hammer.dash_warning_active)

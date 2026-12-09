@@ -182,7 +182,7 @@ def check_midair_collisions(game):
             world.stage_index = index
             world.enemies = [enemy]
             world.stage.traffic = None
-            tick(game, 30)
+            tick(game, round((2 / enemy.attack_fps + 1 / 3) * 60))
             assert enemy.leaping
             push_key(pico2d.SDLK_SPACE)
             for _ in range(90):

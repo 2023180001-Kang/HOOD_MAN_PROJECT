@@ -276,7 +276,12 @@ class Enemy02LeapTests(unittest.TestCase):
                     world.stage.traffic = None
                     enemy = Enemy02(world.player.x + side * 400, -side)
                     world.enemies = [enemy]
-                    advance(world, 0.5, fps)
+                    for _ in range(120):
+                        world.step(config.FIXED_DT)
+                        if enemy.leaping:
+                            break
+                    self.assertTrue(enemy.leaping)
+                    advance(world, 1 / 3, fps)
                     world.controls.press("jump")
                     for _ in range(fps):
                         world.update(1 / fps)

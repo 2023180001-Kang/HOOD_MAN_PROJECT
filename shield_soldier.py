@@ -36,7 +36,7 @@ class ShieldSoldier(Enemy):
         self.vx = self.ground_vy = 0.0
         self.running = False
         self.has_hit = True
-        self.cooldown = self.attack_interval
+        self.cooldown = config.ENEMY_ATTACK_CYCLE_FRAMES / self.animation.definitions["GUARD"][1]
         self.animation.set_state("GUARD")
         self.animation.elapsed = 0.0
 

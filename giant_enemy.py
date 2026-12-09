@@ -11,9 +11,9 @@ class GiantEnemy(Enemy):
     base_damage = 80
     death_drop_kind = None
     animations = {
-        **config.BASE_ENEMY_ANIMATIONS,
+        **config.ENEMY_ANIMATIONS,
         "RUN": (2, 13.0, True),
-        "ATTACK": (3, 12.0, False),
+        "ATTACK": (3, config.ENEMY_MELEE_ATTACK_FPS, False),
         "HIT": (4, 12.0, False),
         "KNOCKBACK": (4, 12.0, False),
         "DYING": (5, 10.0, False),

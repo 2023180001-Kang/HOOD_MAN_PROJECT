@@ -3,6 +3,7 @@ import unittest
 
 import config
 from enemy import Enemy
+from researcher import Researcher
 from tests.helpers import advance
 from tests.helpers import ManualSpawnWorld as World
 
@@ -21,7 +22,7 @@ class EnemyAttackSpeedTests(unittest.TestCase):
         self.assertEqual([stage.spawner.spawned_count for stage in world.stages],
                           [200] * len(world.stages))
         for enemy in enemies:
-            fps, interval = (9.6, 1.25) if type(enemy) is Enemy else (12, 1)
+            fps, interval = (12, 1) if isinstance(enemy, Researcher) else (9.6, 1.25)
             self.assertAlmostEqual(enemy.attack_fps, fps * enemy.attack_speed)
             self.assertAlmostEqual(enemy.attack_interval, interval / enemy.attack_speed)
 

@@ -139,6 +139,7 @@ class ResearcherTests(unittest.TestCase):
                 world.on_projectile_fired, world.on_reload_started = shots.append, reloads.append
                 until(world, lambda: bool(shots))
                 self.assertEqual((enemy.animation.row, enemy.ammo, shots[0].damage), (4, 0, 40))
+                self.assertAlmostEqual(enemy.animation.definitions["ATTACK"][1], 12 * enemy.attack_speed)
                 for _ in range(120):
                     if enemy.state != "ATTACK":
                         break
@@ -146,6 +147,8 @@ class ResearcherTests(unittest.TestCase):
                     self.assertIsNone(enemy.attack_box)
                     world.step(config.FIXED_DT)
                 self.assertEqual((enemy.state, enemy.animation.row), ("IDLE", 9))
+                self.assertAlmostEqual(enemy.animation.definitions["ATTACK"][1], 9.6 * enemy.attack_speed)
+                self.assertAlmostEqual(enemy.attack_interval, 1.25 / enemy.attack_speed)
                 for state, row in (("RUN", 11), ("WALK", 10), ("ATTACK", 8)):
                     until(world, lambda: enemy.state == state)
                     self.assertEqual((enemy.animation.row, enemy.facing), (row, -side))

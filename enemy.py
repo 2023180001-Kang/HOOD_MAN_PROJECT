@@ -13,6 +13,7 @@ from walkable import default_area
 
 class Enemy:
     attacks = {}
+    attack_fps_by_kind = {}
     attack_kind = "basic"
     base_damage = config.ENEMY_DAMAGE
     death_drop_kind = "steel_club"
@@ -67,9 +68,7 @@ class Enemy:
         definitions = dict(self.animations)
         definitions["FALL"] = self.animations["HIT"]
         row, fps, loop = definitions["ATTACK"]
-        self.attack_fps = fps * attack_speed
-        self.attack_interval = config.ENEMY_ATTACK_CYCLE_FRAMES / self.attack_fps
-        definitions["ATTACK"] = (row, self.attack_fps, loop)
+        definitions["ATTACK"] = (row, fps * attack_speed, loop)
         self.animation = Animation(definitions)
         self.formation_side = None
         self.formation_slot = None
@@ -79,6 +78,15 @@ class Enemy:
     @property
     def state(self):
         return self.animation.state
+
+    @property
+    def attack_fps(self):
+        fps = self.attack_fps_by_kind.get(self.attack_kind, self.animations["ATTACK"][1])
+        return fps * self.attack_speed
+
+    @property
+    def attack_interval(self):
+        return config.ENEMY_ATTACK_CYCLE_FRAMES / self.attack_fps
 
     @property
     def death_drop_kinds(self):

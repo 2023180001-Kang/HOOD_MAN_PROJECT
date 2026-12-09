@@ -490,6 +490,7 @@ class FinalBossTests(unittest.TestCase):
         for row, damage, speed in ((4, 40, 1.5), (5, 50, 1.5), (8, 30, 1.0)):
             boss.start_attack()
             self.assertEqual((boss.animation.row, boss.attack_damage), (row, damage))
+            self.assertAlmostEqual(boss.animation.definitions["ATTACK"][1], 9.6 * boss.attack_speed * speed)
             self.assertAlmostEqual(boss.cooldown, boss.attack_interval / speed)
             boss.animation.update(4 / (boss.attack_fps * speed) - config.FIXED_DT)
             self.assertFalse(boss.try_hit(player))

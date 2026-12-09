@@ -131,6 +131,7 @@ class AxeEnemyTests(unittest.TestCase):
                 world.step(config.FIXED_DT)
                 axe, = world.projectiles
                 self.assertEqual((enemy.animation.row, enemy.animation.frame), (7, 4))
+                self.assertAlmostEqual(enemy.animation.definitions["ATTACK"][1], 12 * speed)
                 self.assertFalse(list(enemy.throw_warning_points(world.stage.width)))
                 for x, y in points:
                     self.assertAlmostEqual(axe.x, x)

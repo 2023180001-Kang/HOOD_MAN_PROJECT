@@ -11,6 +11,7 @@ from projectiles import ResearcherBullet
 class Researcher(Enemy):
     death_drop_kind = "pistol"
     attacks = {"punch": (8, config.RESEARCHER_PUNCH_DAMAGE)}
+    attack_fps_by_kind = {"punch": config.ENEMY_MELEE_ATTACK_FPS}
     max_hp = config.RESEARCHER_MAX_HP
     attack_kind = "shot"
     base_damage = config.RESEARCHER_DAMAGE

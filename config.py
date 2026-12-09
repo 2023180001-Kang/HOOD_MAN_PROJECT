@@ -56,6 +56,8 @@ ENEMY_RUN_STOP_DISTANCE = 220.0
 ENEMY_ATTACK_DISTANCE = 88.0
 ENEMY_DAMAGE = 20
 ENEMY_ATTACK_CYCLE_FRAMES = 12  # Eight swing frames followed by four frames of recovery.
+ENEMY_MELEE_ATTACK_FPS = 9.6
+ENEMY_RANGED_ATTACK_FPS = 12.0
 ENEMY_ATTACK_SPEED_RANGE = (0.8, 1.4)
 ENEMY_ATTACK_REACH = 106.0
 ENEMY_ACTIVE_FRAMES = (4, 5)  # zero-based columns of source row 4
@@ -796,20 +798,20 @@ EQUIPPED_ANIMATIONS = {"steel_club": ARMED_PLAYER_POSES, "axe": ARMED_PLAYER_POS
                                        "DEAD": (10, 10.0, False)},
                        "pistol": PLAYER_PISTOL_ANIMATIONS, "ar_rifle": PLAYER_RIFLE_ANIMATIONS,
                        "boss_rifle": PLAYER_BOSS_RIFLE_ANIMATIONS}
-BASE_ENEMY_ANIMATIONS = {
+ENEMY_ANIMATIONS = {
     "IDLE": (1, 7.0, True),
     "WALK": (2, 10.0, True),
     "RUN": (3, 13.0, True),
-    "ATTACK": (4, 12.0, False),
+    "ATTACK": (4, ENEMY_MELEE_ATTACK_FPS, False),
     "HIT": (5, 12.0, False),
     "CAR_HIT": (1, CAR_HIT_FPS, False),
     "KNOCKBACK": (5, 12.0, False),
     "DYING": (6, 10.0, False),
     "DEAD": (6, 10.0, False),
 }
-ENEMY_ANIMATIONS = {**BASE_ENEMY_ANIMATIONS, "ATTACK": (4, 9.6, False)}  # Steel-club thug.
+RANGED_ENEMY_ANIMATIONS = {**ENEMY_ANIMATIONS, "ATTACK": (4, ENEMY_RANGED_ATTACK_FPS, False)}
 AXE_ENEMY_ANIMATIONS = {
-    **BASE_ENEMY_ANIMATIONS,
+    **ENEMY_ANIMATIONS,
     "CAR_HIT": (6, CAR_HIT_FPS, False),
 }
 AXE_ENEMY_UNARMED_ANIMATIONS = {
@@ -819,7 +821,7 @@ AXE_ENEMY_UNARMED_ANIMATIONS = {
     "CAR_HIT": (7, CAR_HIT_FPS, False),
 }
 RESEARCHER_ANIMATIONS = {
-    **BASE_ENEMY_ANIMATIONS,
+    **RANGED_ENEMY_ANIMATIONS,
     "RELOAD": (5, RESEARCHER_RELOAD_FPS, False),
     "HIT": (6, 12.0, False),
     "KNOCKBACK": (6, 12.0, False),
@@ -831,7 +833,7 @@ RESEARCHER_UNARMED_MOVEMENT = {
     "IDLE": (9, 7.0, True), "WALK": (10, 10.0, True), "RUN": (11, 13.0, True),
 }
 AR_SOLDIER_ANIMATIONS = {
-    **BASE_ENEMY_ANIMATIONS,
+    **RANGED_ENEMY_ANIMATIONS,
     "RELOAD": (6, AR_SOLDIER_RELOAD_FPS, False),
     "HIT": (5, 12.0, False),
     "KNOCKBACK": (5, 12.0, False),
@@ -841,9 +843,9 @@ AR_SOLDIER_ANIMATIONS = {
 }
 SNIPER_ANIMATIONS = {**RESEARCHER_ANIMATIONS, "RELOAD": (5, 8 / SNIPER_RELOAD_TIME, False)}
 SHIELD_SOLDIER_ANIMATIONS = {
-    **BASE_ENEMY_ANIMATIONS,
+    **ENEMY_ANIMATIONS,
     "GUARD": (4, 12.0, False),
-    "ATTACK": (5, 12.0, False),
+    "ATTACK": (5, ENEMY_MELEE_ATTACK_FPS, False),
     "HIT": (6, 12.0, False),
     "KNOCKBACK": (6, 12.0, False),
     "DYING": (7, 10.0, False),
@@ -851,7 +853,7 @@ SHIELD_SOLDIER_ANIMATIONS = {
     "CAR_HIT": (7, CAR_HIT_FPS, False),
 }
 ENEMY02_ANIMATIONS = {
-    **BASE_ENEMY_ANIMATIONS,
+    **ENEMY_ANIMATIONS,
     "HIT": (6, 12.0, False),
     "KNOCKBACK": (6, 12.0, False),
     "DYING": (7, 10.0, False),

@@ -11,6 +11,7 @@ class AxeEnemy(Enemy):
     max_hp = config.AXE_ENEMY_MAX_HP
     image_name = config.AXE_ENEMY_IMAGE
     animations = config.AXE_ENEMY_ANIMATIONS
+    attack_fps_by_kind = {"throw": config.ENEMY_RANGED_ATTACK_FPS}
 
     attacks = {
         "swing": (4, config.AXE_ENEMY_DAMAGE),

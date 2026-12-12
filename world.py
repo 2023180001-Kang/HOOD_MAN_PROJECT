@@ -322,6 +322,23 @@ class World:
             return True
         return False
 
+    def _update_mission_fade(self, dt):
+        remaining = self.mission_fade_remaining
+        if remaining == 0:
+            # Present one fully black frame before revealing the completion screen.
+            self.mission_fade_remaining = None
+            return
+        # Finish the last hit in real time without processing attacks or projectile damage.
+        dt = min(max(0.0, dt), remaining)
+        for enemy in self.enemies:
+            enemy.update(dt, self.player, self.stage.area_for(enemy))
+        for item in self.stage.drop_items:
+            item.update(dt)
+        self.update_combat_effects(dt)
+        self.update_camera(dt)
+        remaining -= dt
+        self.mission_fade_remaining = remaining if remaining > 1e-9 else 0.0
+
     def update(self, dt):
         if self.controls.take_press("restart"):
             self.reset()
@@ -329,13 +346,7 @@ class World:
         if self.mission_complete:
             self.controls.pressed.clear()
             if self.mission_fade_remaining is not None:
-                if self.mission_fade_remaining == 0:
-                    # The previous frame presented the fully black screen.
-                    self.mission_fade_remaining = None
-                else:
-                    self.mission_fade_remaining -= max(0.0, dt)
-                    if self.mission_fade_remaining <= 1e-9:
-                        self.mission_fade_remaining = 0.0
+                self._update_mission_fade(dt)
             return
         if self.stage_loading:
             # Loading uses real elapsed time, independent of the physics dt cap.

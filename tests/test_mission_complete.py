@@ -5,6 +5,7 @@ import pico2d
 from sdl2 import SDL_BUTTON_RIGHT, SDL_Event, SDL_WINDOWEVENT, SDL_WINDOWEVENT_FOCUS_LOST, SDL_WINDOWEVENT_LEAVE
 
 import config
+from projectiles import RifleBullet
 from tests.helpers import advance, tap
 from tests.test_main_menu import mouse_event, process_menu_events
 from tests.test_menu_return import click_event, key_event, scene
@@ -94,6 +95,29 @@ class MissionCompleteTests(unittest.TestCase):
         self.game.update(1 / 60)
         self.assert_button_frame(0)
         self.background.draw.assert_called_once()
+
+    def test_last_enemy_falls_and_drops_settle_without_further_damage_during_fade(self):
+        world = self.world
+        advance(world, 2)
+        player = world.player
+        hp = player.hp
+        world.spawn_projectile(RifleBullet(player.x + 180, player.ground_y, 92, -1))
+        defeat_all(world)
+        last = world.enemies[-1]
+        drop = world.stage.drop_items[-1]
+        self.assertEqual(last.state, "DYING")
+        self.assertFalse(drop.grounded)
+        advance(world, 0.5)
+        self.assertGreater(last.animation.frame, 0)
+        self.assertTrue(drop.grounded)
+        self.assertAlmostEqual(world.mission_fade_remaining, 0.5)
+        advance(world, 0.5)
+        self.assertEqual(last.state, "DEAD")
+        self.assertEqual(player.hp, hp)
+        self.assertEqual(world.mission_fade_remaining, 0)
+        self.assertFalse(world.mission_screen_visible)
+        world.update(1 / 60)
+        self.assertTrue(world.mission_screen_visible)
 
     def test_button_starts_dark_and_glows_only_while_hovered(self):
         advance(self.world, 2)

@@ -116,6 +116,7 @@ class World:
         self.camera = Camera(self.player.x, self.stage.width)
         self.pending_stage_index = None
         self.stage_loading_remaining = 0.0
+        self.mission_fade_remaining = None
         self.death_handled = False
         self.accumulator = 0.0
         self._dive_afterimage_remaining = 0.0
@@ -186,6 +187,10 @@ class World:
     def mission_complete(self):
         # The demo's defeat quota includes pending reinforcements and manual summons.
         return self.stage.has_boss_patrol and self.player.alive and not self.stage.forward_exit_locked
+
+    @property
+    def mission_screen_visible(self):
+        return self.mission_complete and self.mission_fade_remaining is None
 
     @property
     def opening_factory_exit(self):
@@ -320,6 +325,17 @@ class World:
     def update(self, dt):
         if self.controls.take_press("restart"):
             self.reset()
+            return
+        if self.mission_complete:
+            self.controls.pressed.clear()
+            if self.mission_fade_remaining is not None:
+                if self.mission_fade_remaining == 0:
+                    # The previous frame presented the fully black screen.
+                    self.mission_fade_remaining = None
+                else:
+                    self.mission_fade_remaining -= max(0.0, dt)
+                    if self.mission_fade_remaining <= 1e-9:
+                        self.mission_fade_remaining = 0.0
             return
         if self.stage_loading:
             # Loading uses real elapsed time, independent of the physics dt cap.
@@ -675,6 +691,8 @@ class World:
             self.cleared_stages.add(self.stage_index)
         elif self.mission_complete:
             self.controls.reset_for_restart()
+            self.stage.arrows_visible = False
+            self.mission_fade_remaining = config.MISSION_FADE_DURATION
         self._map_clears_pending_heal.add(self.stage_index)
 
     def _finish_stage_exit(self, destination):

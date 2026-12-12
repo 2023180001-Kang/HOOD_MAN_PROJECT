@@ -153,7 +153,7 @@ class Game:
                             retry_requested = True
                         else:
                             self.request_main_menu()
-            elif ((self.world.training or self.world.mission_complete)
+            elif ((self.world.training or self.world.mission_screen_visible)
                   and event.type in (pico2d.SDL_MOUSEMOTION, pico2d.SDL_MOUSEBUTTONDOWN)):
                 pointer = event.motion if event.type == pico2d.SDL_MOUSEMOTION else event.button
                 back = self.menu.return_to_title_button if self.world.mission_complete else self.menu.bag_back_button
@@ -277,7 +277,7 @@ class Game:
             art = config.STAGE_PROGRESS_INTROS[self.world.stage_index]
             self.draw_stage_intro(art, self.intro_elapsed, present)
             return
-        if self.world.mission_complete:
+        if self.world.mission_screen_visible:
             pico2d.clear_canvas()
             self.assets.images[config.MISSION_COMPLETE_IMAGE].draw(
                 config.SCREEN_WIDTH / 2, config.SCREEN_HEIGHT / 2, config.SCREEN_WIDTH, config.SCREEN_HEIGHT,
@@ -312,6 +312,9 @@ class Game:
             draw_black_overlay(alpha)
         if not self.world.player.alive:
             self.ui.death_screen.draw(self.assets)
+        if self.world.mission_fade_remaining is not None:
+            alpha = round(255 * (1 - self.world.mission_fade_remaining / config.MISSION_FADE_DURATION))
+            draw_black_overlay(alpha)
         if present:
             pico2d.update_canvas()
 

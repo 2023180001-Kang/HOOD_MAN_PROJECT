@@ -68,11 +68,11 @@ class DemoBossGuard(FinalBoss):
 def spawn_boss_patrol(world, *, scouts):
     guards = world.spawner.spawn(config.DEMO_BOSS_GROUP_SIZE, world.elapsed,
                                  enemy_type=FinalBoss, variant=DemoBossGuard)
-    _, bottom, _, top = world.stage.walkable.bounds
-    # Stagger the three silhouettes across the visible floor, facing the entrance.
-    first_x = config.STAGE_ENTRY_MARGIN + (340 if scouts else 760)
+    _, bottom, right, top = world.stage.walkable.bounds
     for index, guard in enumerate(guards):
+        # Stagger scouts near the entrance. Reinforcements run in from the map boundary.
+        x = config.STAGE_ENTRY_MARGIN + 340 + index * 120 if scouts else right
         lane = (index + 1) / (len(guards) + 1)
         guard.spawn_source = ("scout" if scouts else "reinforcement", index)
-        guard.deploy(first_x + index * 120, bottom + lane * (top - bottom), world.player, scout=scouts)
+        guard.deploy(x, bottom + lane * (top - bottom), world.player, scout=scouts)
     return guards

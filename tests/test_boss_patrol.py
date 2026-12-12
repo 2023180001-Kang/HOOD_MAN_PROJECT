@@ -73,17 +73,36 @@ class BossPatrolTests(unittest.TestCase):
         reinforcements = world.enemies[3:]
         self.assertEqual(len(reinforcements), 3)
         self.assertTrue(all(g.encounter_member and g.uses_melee_slots for g in world.enemies))
+        self.assertEqual(len({g.previous_ground_y for g in reinforcements}), 3)
+        for guard in reinforcements:
+            # The first pursuit step runs in the same tick as deployment.
+            self.assertEqual(guard.previous_x, world.stage.width - guard.boundary_padding)
+            self.assertGreater(guard.x, world.camera.x + config.SCREEN_WIDTH)
+            self.assertLess(guard.x, guard.previous_x)
         positions = [g.x for g in reinforcements]
         world.player.invincible = True
         advance(world, 0.25)
         for guard, start in zip(reinforcements, positions):
             self.assertTrue(world.player.x < guard.x < start)
         melee_attackers = set()
-        for _ in range(3 * 60):
+        for _ in range(7 * 60):
             world.update(1 / 60)
             melee_attackers.update(g for g in reinforcements if g.state == "ATTACK" and g.attack_kind != "throw")
         self.assertEqual(sum(isinstance(shot, RifleBullet) for shot in shots), 3)
         self.assertEqual(melee_attackers, set(reinforcements))
+
+    def test_reinforcements_turn_toward_the_players_new_position(self):
+        world = demo_boss_room()
+        world.player.invincible = True
+        advance(world, 4)
+        guards = world.enemies[3:]
+        self.assertEqual(len(guards), 3)
+        self.assertTrue(all(g.vx < 0 for g in guards))
+        world.player.x = world.stage.width - config.STAGE_ENTRY_MARGIN
+        world.step(config.FIXED_DT)
+        for guard in guards:
+            self.assertEqual(guard.facing, 1)
+            self.assertTrue(guard.previous_x < guard.x < world.player.x)
 
     def test_moving_out_of_aim_and_interrupting_a_scout(self):
         world = demo_boss_room()
@@ -164,7 +183,8 @@ class BossPatrolTests(unittest.TestCase):
         world.player.invincible = True
         shots = []
         world.on_projectile_fired = shots.append
-        advance(world, 10)
+        # Allow the rear group to cross the entire room and finish its first combo.
+        advance(world, 14)
         self.assertCountEqual([s.shooter for s in shots if isinstance(s, EnemyKnifeProjectile)], world.enemies)
         self.assertEqual(sum(item.kind == "combat_knife" for item in world.stage.drop_items), 6)
         unarmed = set()

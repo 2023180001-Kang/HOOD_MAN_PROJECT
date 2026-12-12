@@ -105,7 +105,7 @@ class World:
             self.player.x = self.player.previous_x = config.SCREEN_WIDTH / 2
         else:
             self.player = Player()
-            if self.demo:
+            if self.demo and stage_index != 0:
                 self.player.x = self.player.previous_x = config.STAGE_ENTRY_MARGIN
             self.player.unlimited_skills = self.demo
             self.player.hp = self.starting_hp

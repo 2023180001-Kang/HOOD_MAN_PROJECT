@@ -331,6 +331,11 @@ class MainMenuFlowTests(unittest.TestCase):
 
         launch("demo_start")
         self.assertTrue(game.world.demo)
+        player = game.world.player
+        self.assertEqual(game.world.stage.image_name, config.STAGE_IMAGE)
+        self.assertEqual(player.x, game.world.stage.width / 2)
+        self.assertEqual(player.previous_x, player.x)
+        self.assertEqual(player.x - game.world.camera.render_x, config.SCREEN_WIDTH / 2)
         self.assertTrue(game.world.player.unlimited_skills)
         self.assertFalse(game.ui.details_visible)
         self.assertFalse(game.world.enemies)

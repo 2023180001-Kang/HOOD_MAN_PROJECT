@@ -186,6 +186,22 @@ class BagDragFlowTests(unittest.TestCase):
     def slot_event(self, kind, slot, **kwargs):
         return mouse_event(kind, *slot_center(slot), **kwargs)
 
+    def test_hammer_equips_from_fifth_slot_and_returns_to_another_slot(self):
+        menu = self.game.menu
+        self.process(self.slot_event(pico2d.SDL_MOUSEBUTTONDOWN, 4),
+                     mouse_event(pico2d.SDL_MOUSEMOTION, 640, 420),
+                     mouse_event(pico2d.SDL_MOUSEBUTTONUP, 640, 420))
+        self.assertEqual(menu.equipped_weapon, "hammer")
+        self.assertIsNone(self.game.world.player.weapon)
+        assets = Mock()
+        menu.draw_bag_player(assets)
+        self.assertEqual(assets.draw_sprite.call_args.args[:3], (config.PLAYER_HAMMER_IMAGE, 1, 0))
+        self.process(mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, 780, 590),
+                     self.slot_event(pico2d.SDL_MOUSEBUTTONUP, 2))
+        self.assertIsNone(menu.equipped_weapon)
+        self.assertEqual(menu.bag_items[2][0], "hammer")
+        self.assertCountEqual(menu.bag_items, config.BAG_ITEM_SPECS)
+
     def test_bag_rifle_can_fire_on_the_first_playable_frame(self):
         game = self.game
         game.ui = UI()

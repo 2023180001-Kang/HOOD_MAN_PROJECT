@@ -185,7 +185,7 @@ BAG_EQUIPPED_PISTOL_RECT = (640, 196, 752, 262)  # Grab the pistol/hand, not the
 BAG_EQUIPPED_RECTS = {
     "pistol": BAG_EQUIPPED_PISTOL_RECT,
     "sword": (528, 24, 766, 410),  # Include the blade to the right of the preview.
-    "shield_item": BAG_PLAYER_RECT,
+    "hammer": (620, 60, 828, 330),  # Handle to head across all eight idle poses.
     "steel_club": (642, 162, 784, 276),
     "axe": (687, 150, 833, 292),
     "boss_rifle": (604, 164, 790, 280),  # Stock to muzzle across the eight idle poses.
@@ -234,7 +234,7 @@ BAG_ITEM_SPECS = (
     ("sword", SWORD_ITEM_IMAGE, SWORD_ITEM_CLIP),
     ("axe", "axe_weapon.png", (393, 273, 496, 730)),
     ("pistol", PISTOL_ITEM_IMAGE, PISTOL_ITEM_CLIP),
-    ("shield_item", "HOOD_MAN_shield_item_256x256.png", (62, 16, 132, 224)),
+    ("hammer", STATIC_DROP_SPRITES["hammer"].image, (27, 18, 201, 208)),  # First drop frame.
     ("boss_rifle", BOSS_RIFLE_ITEM_IMAGE, BOSS_RIFLE_ITEM_CLIP),
 )
 # Screen-space slot frames after fitting the new 1672x941 background to 1280x720.

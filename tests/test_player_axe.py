@@ -56,17 +56,17 @@ class PlayerAxeTests(unittest.TestCase):
         self.assertEqual(world.player.sprite_image, config.PLAYER_AXE_IMAGE)
         self.assertFalse(world.stage.drop_items)
 
-    def test_a_swings_on_row_five_and_deals_sixty_once(self):
+    def test_a_swings_on_row_five_and_deals_eighty_once_per_enemy(self):
         world = equipped_world("axe")
-        enemy = target(world)
-        hp = enemy.hp
+        enemies = [target(world), target(world)]
+        enemies[1].x += 30
         tap(world.controls, "combat_a")
         advance(world, 0.2)
         self.assertIs(world.player.active_move, AXE_SWING)
         self.assertEqual((world.player.sprite_image, world.player.sprite_row), (config.PLAYER_AXE_IMAGE, 5))
-        self.assertEqual(enemy.hp, hp)
+        self.assertTrue(all(enemy.hp == enemy.max_hp for enemy in enemies))
         advance(world, 0.4)
-        self.assertEqual(enemy.hp, hp - 60)
+        self.assertEqual([enemy.max_hp - enemy.hp for enemy in enemies], [80, 80])
         self.assertEqual(world.player.weapon, "axe")
         self.assertFalse(world.projectiles)
 

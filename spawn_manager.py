@@ -35,6 +35,7 @@ class SpawnManager:
                  enemy_type=Enemy, extra_sources=None, starting_hp=None, starting_damage=None):
         self.rng = random.Random() if rng is None else rng
         self.spawned_count = 0
+        self.next_edge = -1
         self.walkable = default_area() if walkable is None else walkable
         self.spawn_area = self.walkable if spawn_area is None else spawn_area
         self.attack_sequence = count() if attack_sequence is None else attack_sequence
@@ -64,7 +65,8 @@ class SpawnManager:
             if point is None:
                 if alternate_edges:
                     # Continue across key presses, including repeated single summons.
-                    side = (-1, 1)[self.spawned_count % 2]
+                    side = self.next_edge
+                    self.next_edge = -side
                 else:
                     side = self.rng.choice((-1, 1))
                 x = (config.ENEMY_HALF_WIDTH if side < 0

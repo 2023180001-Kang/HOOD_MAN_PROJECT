@@ -65,7 +65,6 @@ class Stage:
         self.index = config.STAGE_IMAGES.index(self.route[index]) if demo else index
         self.arrows_visible = False
         self.encounter_started = False
-        self.boss_patrol_leader = None
         self.reinforcement_schedule = () if demo else config.STAGE_REINFORCEMENTS.get(self.image_name, ())
         self.reinforcement_delays = []
         self.defeated_count = 0
@@ -112,6 +111,14 @@ class Stage:
     @property
     def has_boss_patrol(self):
         return self.demo and self.image_name == config.BOSS_STAGE_IMAGES[0]
+
+    @property
+    def waiting_for_boss_volley(self):
+        # A hit can interrupt the last scout before it fires.
+        return self.has_boss_patrol and any(
+            enemy.encounter_member and enemy.alive and enemy.state in ("AIM", "FIRE")
+            for enemy in self.enemies
+        )
 
     @property
     def initial_drop_kinds(self):
@@ -403,6 +410,8 @@ class Stage:
         if self.demo:
             # Early manual summons cannot clear the map before the scheduled wave.
             pending = 0 if self.encounter_started else config.DEMO_STAGE_ENCOUNTER_SIZE
+            if self.has_boss_patrol and self.reinforcement_delays:
+                pending = config.DEMO_BOSS_GROUP_SIZE
             return self.spawner.spawned_count + pending
         return config.STAGE_ENCOUNTER_SIZE * (1 + len(self.reinforcement_schedule))
 

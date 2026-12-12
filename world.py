@@ -4,7 +4,7 @@ from itertools import count
 
 import config
 from axe_collisions import axe_clash_times
-from boss_patrol import alert_patrol_on_pass, spawn_boss_patrol
+from boss_patrol import spawn_boss_patrol
 from camera import Camera
 from collision import resolve_bodies, same_floor, transit_target, world_rect
 from controls import Controls
@@ -119,22 +119,33 @@ class World:
         self.death_handled = False
         self.accumulator = 0.0
         self._dive_afterimage_remaining = 0.0
-        self._encounter_delay_remaining = config.STAGE_ENCOUNTER_DELAY if self.demo else 0.0
-        if not self.demo:
-            self.start_stage_encounter()
+        self._prepare_stage_encounter(immediate=not self.demo)
         self.update_camera(0)
+
+    def _prepare_stage_encounter(self, *, immediate=False):
+        self._encounter_delay_remaining = 0.0
+        if self.training or self.stage.encounter_started:
+            return
+        if immediate or self.stage.has_boss_patrol:
+            self.start_stage_encounter()
+        else:
+            self._encounter_delay_remaining = config.STAGE_ENCOUNTER_DELAY
 
     def start_stage_encounter(self):
         if self.training or self.stage.encounter_started:
             return
         if self.stage.has_boss_patrol:
-            self.enemies.extend(spawn_boss_patrol(self))
+            self.enemies.extend(spawn_boss_patrol(self, scouts=True))
+            self.stage.reinforcement_delays.append(config.DEMO_BOSS_REINFORCEMENT_DELAY)
         else:
             self._spawn_encounter_wave()
         self.stage.encounter_started = True
         self.stage.reinforcement_delays.extend(self.stage.reinforcement_schedule)
 
     def _spawn_encounter_wave(self):
+        if self.stage.has_boss_patrol:
+            self.enemies.extend(spawn_boss_patrol(self, scouts=False))
+            return
         total = config.DEMO_STAGE_ENCOUNTER_SIZE if self.demo else config.STAGE_ENCOUNTER_SIZE
         image = self.stage.image_name
         primary = REGION_ENCOUNTER_ENEMIES.get(image) or enemy_type_for_stage(self.stage.index)
@@ -362,7 +373,8 @@ class World:
             if self._encounter_delay_remaining <= 1e-9:
                 self._encounter_delay_remaining = 0.0
                 self.start_stage_encounter()
-        elif not entered_stage and self.player.alive and self.stage.reinforcement_delays:
+        elif (not entered_stage and self.player.alive and self.stage.reinforcement_delays
+              and not self.stage.waiting_for_boss_volley):
             delays = self.stage.reinforcement_delays
             delays[0] -= real_dt
             if delays[0] <= 1e-9:
@@ -422,7 +434,6 @@ class World:
             area = self.stage.area_for(self.player)
             resolve_bodies(self.player, self.enemies, area)
             resolve_enemy_spacing(self.player, self.enemies, dt, area)
-            alert_patrol_on_pass(self.stage, self.player)
         self.update_traffic(dt)
         self.handle_death()
         stagger_escape = self.player.crowd_escape.stagger_escape_active
@@ -707,7 +718,7 @@ class World:
         self.stage.constrain_actor(player)
         player.previous_x = player.x
         player.previous_ground_y = player.ground_y
-        self._encounter_delay_remaining = (0.0 if self.stage.encounter_started else config.STAGE_ENCOUNTER_DELAY)
+        self._prepare_stage_encounter()
         self.camera = Camera(player.x, self.stage.width)
         self.update_camera(0)
 

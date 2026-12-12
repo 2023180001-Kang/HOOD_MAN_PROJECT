@@ -78,7 +78,7 @@ class DemoModeTests(unittest.TestCase):
                 world.update(config.FIXED_DT)
                 self.assertEqual(world.player.state, state)
 
-    def test_each_demo_map_spawns_three_per_edge_one_second_after_arrival(self):
+    def test_demo_route_spawns_three_per_edge_except_for_the_boss_room(self):
         world = self.world
         world.player.max_hp = 725
         world.player.invincible = True
@@ -96,18 +96,23 @@ class DemoModeTests(unittest.TestCase):
                 self.assertTrue(all(item.kind in native.initial_drop_kinds for item in stage.drop_items))
                 expected_x = stage.width / 2 if index == 0 else config.STAGE_ENTRY_MARGIN
                 self.assertEqual(world.player.x, expected_x)
+                if enemy_type is FinalBoss:
+                    self.assertEqual([g.state for g in world.enemies], ["AIM"] * 3)
+                    advance(world, 1)
                 advance(world, 1 - config.FIXED_DT, fps=120)
-                self.assertFalse(world.enemies)
+                self.assertEqual(len(world.enemies), 3 if enemy_type is FinalBoss else 0)
                 self.assertTrue(stage.forward_exit_locked)
                 tap(world.controls, "stage_exits")
                 world.step(config.FIXED_DT)
                 self.assertEqual(stage.spawner.spawned_count, 6)
-                self.assertEqual([enemy.spawn_source for enemy in world.enemies],
-                                 [("edge", -1), ("edge", 1)] * 3)
+                if enemy_type is not FinalBoss:
+                    self.assertEqual([enemy.spawn_source for enemy in world.enemies],
+                                     [("edge", -1), ("edge", 1)] * 3)
                 for enemy in world.enemies:
                     self.assertIsInstance(enemy, enemy_type)
                     self.assertTrue(enemy.encounter_member)
-                    self.assertGreater((enemy.x - stage.width / 2) * enemy.spawn_source[1], 0)
+                    if enemy_type is not FinalBoss:
+                        self.assertGreater((enemy.x - stage.width / 2) * enemy.spawn_source[1], 0)
                 self.assertNotIn(1, stage.arrow_sides)
 
                 tap(world.controls, "spawn_2")

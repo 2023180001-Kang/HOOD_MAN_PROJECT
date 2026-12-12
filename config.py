@@ -100,6 +100,7 @@ REINFORCEMENT_DELAYS = (1.0, 0.5)  # Seconds after the preceding wave.
 
 ARCHIVED_TITLE_IMAGE = "before_sheets/HOOD_MAN_TITLE_SCREEN_1280x720.png"
 MAIN_MENU_IMAGE = "HOOD_MAN_main_menu_background_1280x720.png"
+MISSION_COMPLETE_IMAGE = "mission_complete.png"
 
 
 class StageIntroArt(NamedTuple):

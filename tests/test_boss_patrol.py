@@ -132,13 +132,14 @@ class BossPatrolTests(unittest.TestCase):
         self.assertEqual(world.spawner.spawned_count, 4)
         world.step(config.FIXED_DT)
         self.assertEqual(world.spawner.spawned_count, 7)
-        for guard in world.enemies[-3:]:
-            guard.take_damage(guard.hp)
-        world.step(config.FIXED_DT)
-        self.assertFalse(world.stage.forward_exit_locked)
         tap(world.controls, "spawn_1")
         world.step(config.FIXED_DT)
         self.assertEqual(world.enemies[-1].spawn_source, ("edge", 1))
+        for guard in world.enemies[-4:]:
+            guard.take_damage(guard.hp)
+        world.step(config.FIXED_DT)
+        self.assertFalse(world.stage.forward_exit_locked)
+        self.assertTrue(world.mission_complete)
 
     def test_revisit_resumes_pending_wave_and_retry_starts_a_new_volley(self):
         world = demo_boss_room()

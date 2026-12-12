@@ -183,6 +183,11 @@ class World:
         return self.pending_stage_index is not None
 
     @property
+    def mission_complete(self):
+        # The demo's defeat quota includes pending reinforcements and manual summons.
+        return self.stage.has_boss_patrol and self.player.alive and not self.stage.forward_exit_locked
+
+    @property
     def opening_factory_exit(self):
         gate = self.stage.factory_gate
         return gate is not None and gate.state == "OPENING" and not gate.finished
@@ -335,12 +340,12 @@ class World:
         while self.accumulator + 1e-12 >= config.FIXED_DT:
             self.step(config.FIXED_DT)
             self.accumulator = max(0.0, self.accumulator - config.FIXED_DT)
-            if self.stage_loading:
+            if self.stage_loading or self.mission_complete:
                 self.accumulator = 0.0
                 break
 
     def step(self, dt):
-        if self.stage_loading:
+        if self.stage_loading or self.mission_complete:
             self.controls.pressed.clear()
             return
         for actor in [self.player, *self.enemies]:
@@ -668,6 +673,8 @@ class World:
     def _record_map_clear(self):
         if not self.demo:
             self.cleared_stages.add(self.stage_index)
+        elif self.mission_complete:
+            self.controls.reset_for_restart()
         self._map_clears_pending_heal.add(self.stage_index)
 
     def _finish_stage_exit(self, destination):

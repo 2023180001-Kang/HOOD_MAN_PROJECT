@@ -168,6 +168,8 @@ class Game:
                         self.ui.click_training_controls(self.world, x, y)
             elif not self._menu_requested and event.type in (pico2d.SDL_KEYDOWN, pico2d.SDL_KEYUP):
                 key = KEYS.get(event.key.keysym.sym)
+                if self.world.mission_complete and key != "restart":
+                    continue
                 if (event.key.keysym.sym == pico2d.SDLK_EQUALS
                         and (event.key.keysym.mod & pico2d.KMOD_SHIFT or event.type == pico2d.SDL_KEYUP)):
                     key = "training_target"
@@ -271,6 +273,14 @@ class Game:
         if self.intro_elapsed is not None:
             art = config.STAGE_PROGRESS_INTROS[self.world.stage_index]
             self.draw_stage_intro(art, self.intro_elapsed, present)
+            return
+        if self.world.mission_complete:
+            pico2d.clear_canvas()
+            self.assets.images[config.MISSION_COMPLETE_IMAGE].draw(
+                config.SCREEN_WIDTH / 2, config.SCREEN_HEIGHT / 2, config.SCREEN_WIDTH, config.SCREEN_HEIGHT,
+            )
+            if present:
+                pico2d.update_canvas()
             return
         entering = self.world.entering_factory_gate
         if self.world.stage_loading and not entering:

@@ -2,11 +2,12 @@ import unittest
 from unittest.mock import Mock, patch
 
 import pico2d
+from sdl2 import SDL_BUTTON_RIGHT, SDL_Event, SDL_WINDOWEVENT, SDL_WINDOWEVENT_FOCUS_LOST, SDL_WINDOWEVENT_LEAVE
 
 import config
 from tests.helpers import advance, tap
-from tests.test_main_menu import process_menu_events
-from tests.test_menu_return import key_event, scene
+from tests.test_main_menu import mouse_event, process_menu_events
+from tests.test_menu_return import click_event, key_event, scene
 
 
 def defeat_all(world):
@@ -23,10 +24,21 @@ class MissionCompleteTests(unittest.TestCase):
         self.world.demo = True
         self.world.reset(stage_index=len(config.DEMO_STAGE_IMAGES) - 1)
         self.background = Mock()
-        self.game.assets = Mock(images={config.MISSION_COMPLETE_IMAGE: self.background})
+        self.button = self.game.menu.return_to_title_button
+        self.sheet = Mock(w=1536, h=104)
+        self.game.assets = Mock(images={
+            config.MISSION_COMPLETE_IMAGE: self.background,
+            config.RETURN_TO_TITLE_IMAGE: self.sheet,
+        })
 
     def events(self, *events):
         process_menu_events(self.game, *events, menu_screen=False)
+
+    def assert_button_frame(self, left):
+        self.sheet.clip_draw.reset_mock()
+        with patch("game.pico2d.clear_canvas"):
+            self.game.draw(present=False)
+        self.sheet.clip_draw.assert_called_once_with(left, 0, 384, 104, 640, 116, 384, 104)
 
     def test_waits_for_reinforcements_and_manual_summons_before_replacing_combat(self):
         world = self.world
@@ -52,6 +64,35 @@ class MissionCompleteTests(unittest.TestCase):
         draw_world.assert_not_called()
         self.background.draw.assert_called_once_with(640, 360, 1280, 720)
 
+    def test_button_starts_dark_and_glows_only_while_hovered(self):
+        advance(self.world, 2)
+        defeat_all(self.world)
+        button = self.button
+        self.assert_button_frame(0)
+        self.events(mouse_event(pico2d.SDL_MOUSEMOTION, button.x, button.y))
+        self.assert_button_frame(384)
+        self.events(mouse_event(pico2d.SDL_MOUSEMOTION, button.x + button.width / 2, button.y))
+        self.assert_button_frame(0)
+        for kind in (SDL_WINDOWEVENT_LEAVE, SDL_WINDOWEVENT_FOCUS_LOST):
+            event = SDL_Event()
+            event.type, event.window.event = SDL_WINDOWEVENT, kind
+            self.events(mouse_event(pico2d.SDL_MOUSEMOTION, button.x, button.y), event)
+            self.assert_button_frame(0)
+
+    def test_only_left_click_on_the_visible_button_requests_the_title(self):
+        button = self.button
+        self.events(click_event(button))
+        self.assertFalse(self.game._menu_requested)
+        advance(self.world, 2)
+        defeat_all(self.world)
+        self.events(mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y, SDL_BUTTON_RIGHT),
+                    mouse_event(pico2d.SDL_MOUSEBUTTONUP, button.x, button.y),
+                    mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, button.x, button.y + button.height))
+        self.assertFalse(self.game._menu_requested)
+        self.events(click_event(button), key_event(pico2d.SDLK_5))
+        self.assertTrue(self.game._menu_requested)
+        self.assertFalse(self.world.controls.pressed)
+
     def test_combat_freezes_and_f5_restarts_the_demo(self):
         world = self.world
         advance(world, 2)
@@ -62,9 +103,10 @@ class MissionCompleteTests(unittest.TestCase):
         self.assertEqual(world.elapsed, elapsed)
         self.assertFalse(world.controls.held)
         self.assertEqual(world.spawner.spawned_count, 6)
-        self.events(key_event(pico2d.SDLK_F5))
+        self.events(mouse_event(pico2d.SDL_MOUSEMOTION, self.button.x, self.button.y), key_event(pico2d.SDLK_F5))
         self.game.update(0)
         self.assertFalse(world.mission_complete)
+        self.assertIsNone(self.game.menu.hovered_button)
         self.assertTrue(world.demo)
         self.assertEqual(world.stage_index, 0)
 

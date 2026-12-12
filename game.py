@@ -153,9 +153,10 @@ class Game:
                             retry_requested = True
                         else:
                             self.request_main_menu()
-            elif self.world.training and event.type in (pico2d.SDL_MOUSEMOTION, pico2d.SDL_MOUSEBUTTONDOWN):
+            elif ((self.world.training or self.world.mission_complete)
+                  and event.type in (pico2d.SDL_MOUSEMOTION, pico2d.SDL_MOUSEBUTTONDOWN)):
                 pointer = event.motion if event.type == pico2d.SDL_MOUSEMOTION else event.button
-                back = self.menu.bag_back_button
+                back = self.menu.return_to_title_button if self.world.mission_complete else self.menu.bag_back_button
                 x, y = pointer.x, config.SCREEN_HEIGHT - 1 - pointer.y
                 if back.contains(x, y):
                     self.menu.hovered_button = back
@@ -163,13 +164,15 @@ class Game:
                         self.request_main_menu()
                 else:
                     self.menu.clear_hover()
-                    if (not self._menu_requested and event.type == pico2d.SDL_MOUSEBUTTONDOWN
+                    if (self.world.training and not self._menu_requested and event.type == pico2d.SDL_MOUSEBUTTONDOWN
                             and event.button.button == SDL_BUTTON_LEFT):
                         self.ui.click_training_controls(self.world, x, y)
             elif not self._menu_requested and event.type in (pico2d.SDL_KEYDOWN, pico2d.SDL_KEYUP):
                 key = KEYS.get(event.key.keysym.sym)
-                if self.world.mission_complete and key != "restart":
-                    continue
+                if self.world.mission_complete:
+                    if key != "restart":
+                        continue
+                    self.menu.clear_hover()
                 if (event.key.keysym.sym == pico2d.SDLK_EQUALS
                         and (event.key.keysym.mod & pico2d.KMOD_SHIFT or event.type == pico2d.SDL_KEYUP)):
                     key = "training_target"
@@ -279,6 +282,7 @@ class Game:
             self.assets.images[config.MISSION_COMPLETE_IMAGE].draw(
                 config.SCREEN_WIDTH / 2, config.SCREEN_HEIGHT / 2, config.SCREEN_WIDTH, config.SCREEN_HEIGHT,
             )
+            self.menu.draw_button(self.assets, self.menu.return_to_title_button)
             if present:
                 pico2d.update_canvas()
             return

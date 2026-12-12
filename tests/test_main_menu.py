@@ -159,6 +159,7 @@ class MainMenuTests(unittest.TestCase):
             assets = Assets()
         loaded = [call.args[0] for call in load.call_args_list]
         for name in (config.MAIN_MENU_IMAGE, config.STAGE_PROGRESS_IMAGE, *config.STAGE_STATUS_IMAGES.values(),
+                     config.MISSION_COMPLETE_IMAGE, config.RETURN_TO_TITLE_IMAGE,
                      config.FIRST_STAGE_INTRO.background, config.FIRST_STAGE_INTRO.title,
                      config.DARK_CITY_INTRO.background, config.DARK_CITY_INTRO.title,
                      config.FACTORY_EXTERIOR_INTRO.background, config.FACTORY_EXTERIOR_INTRO.title,

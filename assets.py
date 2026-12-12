@@ -42,7 +42,8 @@ class Assets:
         item_images.update(sprite.image for sprite in config.STATIC_DROP_SPRITES.values())
         self.images = {
             name: pico2d.load_image(str(config.ROOT / name))
-            for name in (config.MAIN_MENU_IMAGE, config.MISSION_COMPLETE_IMAGE, config.STAGE_PROGRESS_IMAGE,
+            for name in (config.MAIN_MENU_IMAGE, config.STAGE_PROGRESS_IMAGE,
+                         config.MISSION_COMPLETE_IMAGE, config.RETURN_TO_TITLE_IMAGE,
                          *(image for art in config.STAGE_PROGRESS_INTROS.values()
                            for image in (art.background, art.title)),
                          config.DEATH_TITLE_IMAGE, config.DEATH_BUTTONS_IMAGE,

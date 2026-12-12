@@ -21,6 +21,7 @@ class MenuButton:
     y: float
     width: float
     height: float
+    columns: int = 2
 
     def contains(self, x, y):
         return (self.x - self.width / 2 <= x < self.x + self.width / 2
@@ -44,6 +45,10 @@ class MainMenu:
             config.BAG_BACK_BUTTON_LEFT + width / 2,
             config.SCREEN_HEIGHT - config.BAG_BACK_BUTTON_TOP - height / 2,
             width, height,
+        )
+        # The sheet repeats the dark and lit pair. Use one pair at its native size.
+        self.return_to_title_button = MenuButton(
+            "return_to_title", config.RETURN_TO_TITLE_IMAGE, config.SCREEN_WIDTH / 2, 116, 384, 104, columns=4,
         )
         self.screen = "main"
         self.launch_action = "game_start"
@@ -227,7 +232,7 @@ class MainMenu:
 
     def draw_button(self, assets, button):
         image = assets.images[button.image_name]
-        frame_width = image.w // 2
+        frame_width = image.w // button.columns
         left = frame_width if button is self.hovered_button else 0
         image.clip_draw(left, 0, frame_width, image.h,
                         button.x, button.y, button.width, button.height)

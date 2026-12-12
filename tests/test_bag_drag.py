@@ -202,16 +202,35 @@ class BagDragFlowTests(unittest.TestCase):
         self.assertEqual(menu.bag_items[2][0], "hammer")
         self.assertCountEqual(menu.bag_items, config.BAG_ITEM_SPECS)
 
-    def test_bag_rifle_can_fire_on_the_first_playable_frame(self):
+    def start_with_bag_slot(self, slot):
         game = self.game
         game.ui = UI()
-        self.process(self.slot_event(pico2d.SDL_MOUSEBUTTONDOWN, 5),
+        self.process(self.slot_event(pico2d.SDL_MOUSEBUTTONDOWN, slot),
                      mouse_event(pico2d.SDL_MOUSEBUTTONUP, 640, 420))
         start = game.menu.main_button("game_start")
         click = mouse_event(pico2d.SDL_MOUSEBUTTONDOWN, start.x, start.y)
         with patch.object(game, "draw_main_menu"), patch.object(
                 game, "handle_events", side_effect=lambda **kw: self.process(click, **kw)):
             game.show_main_menu()
+
+    def test_rearranged_hammer_can_swing_at_start_and_is_restored_on_restart(self):
+        self.process(self.slot_event(pico2d.SDL_MOUSEBUTTONDOWN, 4),
+                     self.slot_event(pico2d.SDL_MOUSEBUTTONUP, 2))
+        self.start_with_bag_slot(2)
+        player = self.game.world.player
+        self.assertEqual((player.weapon, player.sprite_image), ("hammer", config.PLAYER_HAMMER_IMAGE))
+        self.process(key_event(pico2d.SDLK_a), menu_screen=False)
+        self.game.update(config.FIXED_DT)
+        self.assertEqual((player.sprite_image, player.sprite_row), (config.PLAYER_HAMMER_IMAGE, 5))
+        self.process(key_event(pico2d.SDLK_F5), menu_screen=False)
+        self.game.update(config.FIXED_DT)
+        restarted = self.game.world.player
+        self.assertIsNot(restarted, player)
+        self.assertEqual((restarted.weapon, restarted.hammer_charge), ("hammer", 0))
+
+    def test_bag_rifle_can_fire_on_the_first_playable_frame(self):
+        game = self.game
+        self.start_with_bag_slot(5)
         player = game.world.player
         self.assertEqual((player.weapon, player.sprite_image, player.firearm_ammo),
                          ("boss_rifle", config.PLAYER_BOSS_RIFLE_IMAGE, 20))

@@ -1,11 +1,11 @@
 """Opening volley and melee reinforcements in the demonstration boss room."""
 
-from itertools import cycle
 from math import hypot
 
 import config
+from collision import same_floor
 from final_boss import FinalBoss
-from projectiles import RifleBullet
+from projectiles import EnemyKnifeProjectile, RifleBullet
 
 
 class DemoBossGuard(FinalBoss):
@@ -16,7 +16,6 @@ class DemoBossGuard(FinalBoss):
         self.previous_x, self.previous_ground_y = self.x, self.ground_y
         self.encounter_member = True
         self.facing = 1 if player.x > self.x else -1
-        self.melee_sequence = cycle(("punch", "kick", "stab"))
         if scout:
             self.volley_target = player.x, player.ground_y
             self._aim_at(player)
@@ -55,6 +54,13 @@ class DemoBossGuard(FinalBoss):
             self.animation.update(dt)
             if self.animation.finished:
                 self.stop()
+                # A scout with a clear lane can throw before closing for melee.
+                ahead = (player.x - self.x) * self.facing
+                if (self.has_knife and same_floor(self, player)
+                        and abs(player.ground_y - self.ground_y) <= EnemyKnifeProjectile.hit_depth
+                        and config.ENEMY_ATTACK_REACH + config.PLAYER_HALF_WIDTH <= ahead
+                        <= EnemyKnifeProjectile.straight_range):
+                    self._start_move("throw")
             return
         super()._update_ai(dt, player)
 
@@ -66,7 +72,7 @@ def spawn_boss_patrol(world, *, scouts):
     # Stagger the three silhouettes across the visible floor, facing the entrance.
     first_x = config.STAGE_ENTRY_MARGIN + (340 if scouts else 760)
     for index, guard in enumerate(guards):
-        lane = (index + 0.5) / len(guards)
+        lane = (index + 1) / (len(guards) + 1)
         guard.spawn_source = ("scout" if scouts else "reinforcement", index)
         guard.deploy(first_x + index * 120, bottom + lane * (top - bottom), world.player, scout=scouts)
     return guards

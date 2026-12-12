@@ -419,7 +419,8 @@ class World:
                 item.axe_owner = None
             elif owner.seek_axe(item, self.player):
                 self.stage.drop_items.remove(item)
-        update_knife_recovery(self.enemies, self.stage.drop_items, self.player, self.stage.route_rng)
+        update_knife_recovery(self.enemies, self.stage.drop_items, self.player, self.stage.route_rng,
+                              by_distance=self.stage.has_boss_patrol)
         prepare_enemy_spacing(self.player, self.enemies, self.stage.area_for(self.player))
         for enemy in self.enemies:
             if enemy not in stair_moved:

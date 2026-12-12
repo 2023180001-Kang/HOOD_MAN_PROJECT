@@ -1,16 +1,30 @@
+from random import Random
 import unittest
 
 import config
+from drop_items import DropItem
 from final_boss import FinalBoss
-from projectiles import RifleBullet
+from projectiles import EnemyKnifeProjectile, RifleBullet
 from tests.helpers import advance, tap
 from world import World
 
 
 def demo_boss_room():
-    world = World()
+    world = World(rng=Random(27))
     world.demo = True
     world.reset(stage_index=config.DEMO_STAGE_IMAGES.index(config.BOSS_STAGE_IMAGES[0]))
+    return world
+
+
+def disarmed_guards(*positions):
+    world = demo_boss_room()
+    world.player.invincible = True
+    world.enemies[:] = world.enemies[:len(positions)]
+    world.stage.drop_items.clear()
+    for guard, x in zip(world.enemies, positions):
+        guard.stop()
+        guard.has_knife = False
+        guard.x, guard.ground_y = x, world.player.ground_y
     return world
 
 
@@ -129,6 +143,91 @@ class BossPatrolTests(unittest.TestCase):
         self.assertEqual(world.player.x, config.STAGE_ENTRY_MARGIN)
         self.assertTrue(set(guards).isdisjoint(world.enemies))
         self.assertEqual([g.state for g in world.enemies], ["AIM"] * 3)
+
+    def test_scout_throws_down_the_open_lane_after_the_volley(self):
+        world = demo_boss_room()
+        shots = []
+        world.on_projectile_fired = shots.append
+        advance(world, 2)
+        scout, = (guard for guard in world.enemies if guard.preparing_knife_throw)
+        self.assertIn(scout, world.enemies[:3])
+        self.assertTrue(list(scout.throw_warning_points(world.stage.width)))
+        advance(world, 0.5)
+        knife, = (shot for shot in shots if isinstance(shot, EnemyKnifeProjectile))
+        self.assertIs(knife.shooter, scout)
+        self.assertFalse(scout.has_knife)
+        self.assertLess(knife.x, scout.x)
+        self.assertGreater(knife.x, world.player.x)
+
+    def test_both_groups_throw_keep_fighting_unarmed_then_retrieve_and_throw_again(self):
+        world = demo_boss_room()
+        world.player.invincible = True
+        shots = []
+        world.on_projectile_fired = shots.append
+        advance(world, 10)
+        self.assertCountEqual([s.shooter for s in shots if isinstance(s, EnemyKnifeProjectile)], world.enemies)
+        self.assertEqual(sum(item.kind == "combat_knife" for item in world.stage.drop_items), 6)
+        unarmed = set()
+        for _ in range(120):
+            world.update(1 / 60)
+            for guard in world.enemies:
+                self.assertFalse(guard.has_knife)
+                if guard.state == "ATTACK":
+                    self.assertIn(guard.attack_kind, ("punch", "kick", "slam"))
+                    unarmed.add(guard)
+        self.assertEqual(unarmed, set(world.enemies))
+        world.player.x = 900
+        advance(world, 2)
+        self.assertTrue(all(guard.has_knife for guard in world.enemies))
+        self.assertFalse(any(item.kind == "combat_knife" for item in world.stage.drop_items))
+        shots.clear()
+        advance(world, 7)
+        self.assertCountEqual([s.shooter for s in shots if isinstance(s, EnemyKnifeProjectile)], world.enemies)
+
+    def test_recovery_stops_when_player_becomes_closer_and_resumes_when_player_leaves(self):
+        world = disarmed_guards(600)
+        guard, = world.enemies
+        knife = DropItem("combat_knife", 760, guard.ground_y)
+        world.stage.drop_items.append(knife)
+        world.player.x = 400
+        world.step(config.FIXED_DT)
+        self.assertGreater(guard.vx, 0)
+        self.assertIsNotNone(guard.navigation_target)
+        world.player.x = guard.x - 145
+        world.step(config.FIXED_DT)
+        self.assertIsNone(guard.navigation_target)
+        self.assertLess(guard.vx, 0)
+        world.player.x = 400
+        advance(world, 0.4)
+        self.assertTrue(guard.has_knife)
+        self.assertNotIn(knife, world.stage.drop_items)
+
+    def test_equal_or_greater_floor_distance_keeps_the_player_as_target(self):
+        for dx, dy in ((300, 0), (301, 0), (295, 60)):
+            with self.subTest(dx=dx, dy=dy):
+                world = disarmed_guards(600)
+                world.player.x = 300
+                guard, = world.enemies
+                world.stage.drop_items.extend((
+                    DropItem("combat_knife", guard.x + dx, guard.ground_y + dy),
+                    DropItem("combat_knife", guard.x, guard.ground_y, jump_height=50),
+                    DropItem("combat_knife", guard.x, guard.ground_y, floor=1),
+                    DropItem("sword", guard.x, guard.ground_y),
+                ))
+                world.step(config.FIXED_DT)
+                self.assertIsNone(guard.navigation_target)
+                self.assertFalse(guard.has_knife)
+                self.assertLess(guard.vx, 0)
+
+    def test_nearest_guard_claims_a_shared_knife_only_once(self):
+        world = disarmed_guards(600, 740)
+        first, closer = world.enemies
+        world.stage.drop_items.append(DropItem("combat_knife", 750, closer.ground_y))
+        world.step(config.FIXED_DT)
+        self.assertTrue(closer.has_knife)
+        self.assertFalse(first.has_knife)
+        self.assertIsNone(first.navigation_target)
+        self.assertFalse(world.stage.drop_items)
 
     def test_campaign_boss_room_keeps_delayed_wave_and_rifle_burst(self):
         world = World()

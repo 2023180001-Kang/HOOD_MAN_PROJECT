@@ -245,12 +245,8 @@ def assign_knife_roles(distant, rng):
         boss.knife_role = "recover" if boss in recovering else "pursue"
 
 
-def update_knife_recovery(enemies, items, player, rng):
-    """Split distant unarmed bosses between pursuit and recovery on the player's floor."""
-    if not player.alive:
-        return
-    bosses = [e for e in enemies if isinstance(e, FinalBoss) and e.alive
-              and not e.has_rifle_ammo and same_floor(e, player)]
+def _group_knife_seekers(bosses, player, rng):
+    """In regular encounters, split distant bosses between pursuit and recovery."""
     distant = []
     for boss in bosses:
         gap = hypot(player.x - boss.x, player.ground_y - boss.ground_y)
@@ -259,22 +255,58 @@ def update_knife_recovery(enemies, items, player, rng):
         else:
             distant.append(boss)
     if not distant:
-        return
+        return []
     if len(bosses) == 1:
         distant[0].knife_role = None
     else:
         assign_knife_roles(distant, rng)
+    return [boss for boss in distant if boss.knife_role != "pursue"]
+
+
+def _nearer_knife_targets(seekers, knives, player):
+    # Resolve competing claims nearest first, reconsidering both distances each tick.
+    choices = []
+    for boss in seekers:
+        gap = hypot(player.x - boss.x, player.ground_y - boss.ground_y)
+        for index, knife in enumerate(knives):
+            distance = hypot(knife.x - boss.x, knife.ground_y - boss.ground_y)
+            if distance < gap:
+                choices.append((distance, boss, index))
+    assigned, claimed = set(), set()
+    for _, boss, index in sorted(choices, key=lambda choice: choice[0]):
+        if boss not in assigned and index not in claimed:
+            assigned.add(boss)
+            claimed.add(index)
+            yield boss, knives[index]
+
+
+def _group_knife_targets(seekers, knives):
+    for boss in seekers:
+        if not knives:
+            return
+        nearest = min(knives, key=lambda item: hypot(item.x - boss.x, item.ground_y - boss.ground_y))
+        knives.remove(nearest)
+        yield boss, nearest
+
+
+def update_knife_recovery(enemies, items, player, rng, *, by_distance=False):
+    if not player.alive:
+        return
+    bosses = [e for e in enemies if isinstance(e, FinalBoss) and e.alive and same_floor(e, player)]
+    if by_distance:
+        candidates = [boss for boss in bosses if not boss.using_rifle and not boss.has_knife]
+    else:
+        candidates = _group_knife_seekers([boss for boss in bosses if not boss.has_rifle_ammo], player, rng)
+    seekers = [boss for boss in candidates if not boss.knockback_started and not boss.falling_from_upper
+               and boss.navigation_target is None and boss.state in ("IDLE", "WALK", "RUN")]
+    if not seekers:
+        return
 
     knives = [item for item in items if item.kind == "combat_knife" and item.grounded
               and not item.support_height and same_floor(item, player)]
-    for boss in distant:
-        if not knives:
-            return
-        if (boss.knife_role == "pursue" or boss.knockback_started or boss.falling_from_upper
-                or boss.navigation_target is not None or boss.state not in ("IDLE", "WALK", "RUN")):
-            continue
-        nearest = min(knives, key=lambda item: hypot(item.x - boss.x, item.ground_y - boss.ground_y))
-        knives.remove(nearest)
+    targets = (_nearer_knife_targets(seekers, knives, player) if by_distance
+               else _group_knife_targets(seekers, knives))
+    for boss, nearest in targets:
         if (abs(nearest.x - boss.x) <= config.WEAPON_PICKUP_RANGE
                 and abs(nearest.ground_y - boss.ground_y) <= config.WEAPON_PICKUP_DEPTH):
             items.remove(nearest)

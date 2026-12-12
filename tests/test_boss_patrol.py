@@ -13,6 +13,7 @@ def demo_boss_room():
     world.demo = True
     world.reset()
     world.select_stage(config.DEMO_STAGE_IMAGES.index(config.BOSS_STAGE_IMAGES[0]))
+    advance(world, 1)
     return world
 
 
@@ -20,39 +21,48 @@ class BossPatrolTests(unittest.TestCase):
     def test_demo_first_entry_revisit_and_retry(self):
         world = demo_boss_room()
         guards = world.enemies.copy()
-        self.assertEqual(len(guards), 4)
+        self.assertEqual(len(guards), 6)
         self.assertTrue(all(isinstance(g, FinalBoss) for g in guards))
-        self.assertCountEqual([g.patrol_role for g in guards], ["melee", "patrol", "patrol", "patrol"])
-        self.assertEqual(len({g.patrol_bounds for g in guards}), 4)
+        self.assertCountEqual([g.patrol_role for g in guards], ["melee"] + ["patrol"] * 5)
+        self.assertEqual(len({g.patrol_bounds for g in guards}), 6)
         index = world.stage_index
         world.select_stage(index - 1)
         advance(world, 0.25)
         world.select_stage(index)
+        advance(world, 1.1)
         self.assertEqual(world.enemies, guards)
         world.retry_current_map()
-        self.assertEqual(len(world.enemies), 4)
+        self.assertFalse(world.enemies)
+        advance(world, 1)
+        self.assertEqual(len(world.enemies), 6)
         self.assertTrue(set(guards).isdisjoint(world.enemies))
         self.assertEqual(sum(g.patrol_role == "melee" for g in world.enemies), 1)
 
-    def test_only_the_closest_guard_approaches_and_hits_before_the_player_attacks(self):
+    def test_guards_close_in_but_only_the_closest_attacks_before_alert(self):
         world = World()
         world.demo = True
         world.reset(stage_index=len(config.DEMO_STAGE_IMAGES) - 2)
-        world.spawn_enemies(1)
-        world.enemies[0].take_damage(world.enemies[0].hp)
+        advance(world, 1)
+        for enemy in world.enemies:
+            enemy.take_damage(enemy.hp)
         world.step(config.FIXED_DT)
         world.player.x = config.WORLD_WIDTH - config.STAGE_EXIT_MARGIN
         world.controls.press("right")
         self.assertTrue(world.try_stage_transition())
+        world.update(config.DEMO_STAGE_LOADING_DURATION)
+        self.assertFalse(world.enemies)
+        world.controls.press("left_shift")
+        advance(world, 1)
         world.controls.release("right")
-        world.update(config.STAGE_LOADING_DURATION)
+        world.controls.release("left_shift")
         player = world.player
         closest = min(world.enemies, key=lambda g: hypot(g.x - player.x, g.ground_y - player.ground_y))
         self.assertEqual(closest.patrol_role, "melee")
-        initial_gap = abs(closest.x - player.x)
+        initial_gaps = {guard: abs(guard.x - player.x) for guard in world.enemies}
         hp = player.hp
-        advance(world, 3)
-        self.assertLess(abs(closest.x - player.x), initial_gap)
+        advance(world, 4)
+        for guard, gap in initial_gaps.items():
+            self.assertLess(abs(guard.x - player.x), gap)
         self.assertLess(player.hp, hp)
         self.assertTrue(all(g.patrol_role == "patrol" for g in world.enemies if g is not closest))
         self.assertTrue(all(g.ammo == config.FIREARM_MAGAZINE_SIZES["boss_rifle"] for g in world.enemies))
@@ -72,8 +82,10 @@ class BossPatrolTests(unittest.TestCase):
     def test_patrol_turns_at_both_limits_and_watches_the_player_inside_sight(self):
         world = demo_boss_room()
         world.player.invincible = True
+        world.player.x = 1100
         guard = world.enemies[0]
         left, right = guard.patrol_bounds
+        advance(world, 0.5)  # Walk in from the edge to the assigned patrol sector.
         visited = []
         for _ in range(1200):
             world.step(config.FIXED_DT)
@@ -93,10 +105,10 @@ class BossPatrolTests(unittest.TestCase):
     def test_missed_attack_triggers_one_simultaneous_volley_then_all_guards_close_for_melee(self):
         world = demo_boss_room()
         patrol = [g for g in world.enemies if g.patrol_role == "patrol"]
-        self.assertEqual(len(patrol), 3)
+        self.assertEqual(len(patrol), 5)
         player = world.player
         player.invincible = True
-        player.x, player.ground_y = 130, 210
+        player.x, player.ground_y = 640, 210
         shots = []
         world.on_projectile_fired = lambda shot: shots.append((world.elapsed, shot))
         tap(world.controls, "combat_a")
@@ -116,7 +128,7 @@ class BossPatrolTests(unittest.TestCase):
             contacted.update(g for g in world.enemies if g.state == "ATTACK" and g.has_hit)
         self.assertEqual(contacted, set(world.enemies))
         self.assertTrue(all(shot.impact_target is player for _, shot in shots))
-        self.assertEqual(len(shots), 3)
+        self.assertEqual(len(shots), 5)
         self.assertTrue(all(g.patrol_role == "melee" for g in world.enemies))
 
     def test_passing_the_lead_guard_without_attacking_triggers_one_patrol_volley(self):
@@ -126,6 +138,8 @@ class BossPatrolTests(unittest.TestCase):
                 player = world.player
                 lead, = (g for g in world.enemies if g.patrol_role == "melee")
                 patrol = [g for g in world.enemies if g is not lead]
+                lead.x = lead.previous_x = 700
+                lead.stop()
                 player.x = lead.x - side * 125
                 player.ground_y = lead.ground_y if jump else lead.ground_y + 90
                 shots = []
@@ -160,6 +174,8 @@ class BossPatrolTests(unittest.TestCase):
         player = world.player
         lead, = (g for g in world.enemies if g.patrol_role == "melee")
         patrol = [g for g in world.enemies if g is not lead]
+        lead.x = lead.previous_x = 900
+        player.x = 400
         nearest_patroller = min(patrol, key=lambda g: abs(g.x - player.x))
         self.assertLess(nearest_patroller.x, player.x)
         self.assertGreater(lead.x, player.x)
@@ -173,7 +189,7 @@ class BossPatrolTests(unittest.TestCase):
     def test_pistol_attack_starts_the_volley_and_a_lethally_interrupted_guard_cannot_fire(self):
         world = demo_boss_room()
         patrol = [g for g in world.enemies if g.patrol_role == "patrol"]
-        first = patrol[0]
+        first = next(g for g in patrol if g.spawn_source == ("edge", 1))
         player = world.player
         player.x, player.ground_y = first.x - 150, first.ground_y
         player.invincible = True
@@ -194,4 +210,5 @@ class BossPatrolTests(unittest.TestCase):
         self.assertTrue(first.alive)
         advance(world, 1.5)
         self.assertFalse(first.alive)
-        self.assertCountEqual([s.shooter for s in shots if type(s) is RifleBullet], patrol[1:])
+        self.assertCountEqual([s.shooter for s in shots if type(s) is RifleBullet],
+                              [guard for guard in patrol if guard is not first])

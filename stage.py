@@ -401,13 +401,15 @@ class Stage:
     @property
     def defeats_required(self):
         if self.demo:
-            return self.spawner.spawned_count
+            # Early manual summons cannot clear the map before the scheduled wave.
+            pending = 0 if self.encounter_started else config.DEMO_STAGE_ENCOUNTER_SIZE
+            return self.spawner.spawned_count + pending
         return config.STAGE_ENCOUNTER_SIZE * (1 + len(self.reinforcement_schedule))
 
     @property
     def forward_exit_locked(self):
         if self.demo:
-            return self.defeats_required == 0 or self.defeated_count < self.defeats_required
+            return self.defeated_count < self.defeats_required
         return bool(self.reinforcement_schedule) and self.defeated_count < self.defeats_required
 
     @property

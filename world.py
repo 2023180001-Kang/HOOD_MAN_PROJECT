@@ -105,6 +105,8 @@ class World:
             self.player.x = self.player.previous_x = config.SCREEN_WIDTH / 2
         else:
             self.player = Player()
+            if self.demo:
+                self.player.x = self.player.previous_x = config.STAGE_ENTRY_MARGIN
             self.player.unlimited_skills = self.demo
             self.player.hp = self.starting_hp
             self.player.max_hp = self.starting_max_hp
@@ -117,8 +119,9 @@ class World:
         self.death_handled = False
         self.accumulator = 0.0
         self._dive_afterimage_remaining = 0.0
-        self._encounter_delay_remaining = 0.0
-        self.start_stage_encounter()
+        self._encounter_delay_remaining = config.STAGE_ENCOUNTER_DELAY if self.demo else 0.0
+        if not self.demo:
+            self.start_stage_encounter()
         self.update_camera(0)
 
     def start_stage_encounter(self):
@@ -126,15 +129,13 @@ class World:
             return
         if self.stage.has_boss_patrol:
             self.enemies.extend(spawn_boss_patrol(self))
-        elif self.demo:
-            return
         else:
             self._spawn_encounter_wave()
         self.stage.encounter_started = True
         self.stage.reinforcement_delays.extend(self.stage.reinforcement_schedule)
 
     def _spawn_encounter_wave(self):
-        total = config.STAGE_ENCOUNTER_SIZE
+        total = config.DEMO_STAGE_ENCOUNTER_SIZE if self.demo else config.STAGE_ENCOUNTER_SIZE
         image = self.stage.image_name
         primary = REGION_ENCOUNTER_ENEMIES.get(image) or enemy_type_for_stage(self.stage.index)
         partner = Sniper if image == config.BOSS_STAGE_IMAGES[-1] else None
@@ -145,7 +146,7 @@ class World:
 
     def spawn_enemies(self, count, enemy_type=None, *, encounter=False):
         spawned = self.spawner.spawn(count, self.elapsed, enemy_type=enemy_type,
-                                     alternate_edges=self.demo and not encounter)
+                                     alternate_edges=self.demo)
         for enemy in spawned:
             enemy.encounter_member = encounter
         place_ranged_spawns(self.player, self.enemies, spawned,
@@ -478,7 +479,7 @@ class World:
                     if not self.training:
                         self._record_map_clear()
         if (self.stage.factory_gate is not None and self.stage.factory_gate.state == "CLOSED"
-                and (self.demo or self.stage.encounter_started)
+                and self.stage.encounter_started
                 and self.stage.defeated_count > 0 and self.player.alive
                 and not self.stage.reinforcement_delays and not any(enemy.alive for enemy in self.enemies)):
             self._record_map_clear()
@@ -673,7 +674,7 @@ class World:
         self.stage_loading_remaining = 0.0
         self.accumulator = 0.0
         self.controls.pressed.clear()
-        self._enter_stage(destination, entry_x=config.START_X)
+        self._enter_stage(destination, entry_x=config.STAGE_ENTRY_MARGIN if self.demo else config.START_X)
         resolve_bodies(self.player, self.enemies, self.stage.area_for(self.player))
         self.player.previous_x = self.player.x
         self.player.previous_ground_y = self.player.ground_y
@@ -706,10 +707,7 @@ class World:
         self.stage.constrain_actor(player)
         player.previous_x = player.x
         player.previous_ground_y = player.ground_y
-        if self.stage.has_boss_patrol:
-            self.start_stage_encounter()
-        self._encounter_delay_remaining = (0.0 if self.demo or self.stage.encounter_started
-                                           else config.STAGE_ENCOUNTER_DELAY)
+        self._encounter_delay_remaining = (0.0 if self.stage.encounter_started else config.STAGE_ENCOUNTER_DELAY)
         self.camera = Camera(player.x, self.stage.width)
         self.update_camera(0)
 

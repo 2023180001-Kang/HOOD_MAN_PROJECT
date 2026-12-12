@@ -1,4 +1,4 @@
-"""The four guards stationed in the demonstration boss room."""
+"""The guards stationed in the demonstration boss room."""
 
 from itertools import cycle
 from math import hypot
@@ -15,11 +15,11 @@ class DemoBossGuard(FinalBoss):
     patrol_half_width = 160.0
     animations = {**FinalBoss.animations, "RIFLE_RECOIL": FinalBoss.animations["FIRE"]}
 
-    def start_patrol(self, x, ground_y, direction):
-        self.x, self.ground_y = self.walkable.project(x, ground_y, self.boundary_padding)
-        self.previous_x, self.previous_ground_y = self.x, self.ground_y
-        self.patrol_bounds = self.x - self.patrol_half_width, self.x + self.patrol_half_width
-        self.facing = self.patrol_direction = direction
+    def start_patrol(self, center_x, ground_y):
+        self.previous_ground_y = self.ground_y = ground_y
+        self.patrol_bounds = center_x - self.patrol_half_width, center_x + self.patrol_half_width
+        self.patrol_direction = self.facing
+        self.approaching = True
         self.patrol_role = "patrol"
         self.melee_sequence = cycle(("punch", "kick", "stab"))
 
@@ -77,15 +77,19 @@ class DemoBossGuard(FinalBoss):
             return
         dx = player.x - self.x
         if same_floor(self, player) and hypot(dx, player.ground_y - self.ground_y) <= self.sight_radius:
+            self.approaching = False
             self.stop()
             if dx:
                 self.facing = 1 if dx > 0 else -1
         else:
-            self.facing = self.patrol_direction
-            end = self.patrol_bounds[1 if self.facing > 0 else 0]
+            # Move in from the edge until first sight, then resume patrol if the player leaves.
+            end = player.x
+            if not self.approaching:
+                end = self.patrol_bounds[1 if self.patrol_direction > 0 else 0]
+            self.facing = 1 if end > self.x else -1
             self.vx = self.facing * config.ENEMY_SPEED
             self.x = approach(self.x, end, config.ENEMY_SPEED * dt)
-            if self.x == end:
+            if not self.approaching and self.x == end:
                 self.patrol_direction *= -1
             self.animation.set_state("WALK")
         self.animation.update(dt)
@@ -108,13 +112,16 @@ def alert_patrol_on_pass(stage, player):
 
 
 def spawn_boss_patrol(world):
-    guards = world.spawner.spawn(4, world.elapsed, enemy_type=FinalBoss, variant=DemoBossGuard)
+    guards = world.spawner.spawn(config.DEMO_STAGE_ENCOUNTER_SIZE, world.elapsed, enemy_type=FinalBoss,
+                                 variant=DemoBossGuard, alternate_edges=True)
 
-    left, bottom, right, top = world.stage.walkable.bounds
+    # Opposite pairs enter in separate lanes and walk inward to their patrol sectors.
+    _, bottom, _, top = world.stage.walkable.bounds
+    pairs = len(guards) // 2
     for index, guard in enumerate(guards):
-        x = left + (index + 0.5) * (right - left) / len(guards)
-        lane = 0.38 if index % 2 == 0 else 0.62
-        guard.start_patrol(x, bottom + lane * (top - bottom), 1 if index % 2 == 0 else -1)
+        lane = (index // 2 + 0.5) / pairs
+        center_x = guard.x + guard.facing * lane * (config.WORLD_WIDTH / 2 - guard.boundary_padding)
+        guard.start_patrol(center_x, bottom + lane * (top - bottom))
         guard.encounter_member = True
     player = world.player
     nearest = min(guards, key=lambda guard: hypot(guard.x - player.x, guard.ground_y - player.ground_y))

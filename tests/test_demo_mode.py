@@ -45,6 +45,7 @@ class DemoModeTests(unittest.TestCase):
 
     def test_strong_attacks_can_repeat_without_waiting_for_a_cooldown(self):
         world = self.world
+        world.player.invincible = True
         for key, move in STRONG_MOVES.items():
             with self.subTest(key=key):
                 for _ in range(2):
@@ -60,6 +61,7 @@ class DemoModeTests(unittest.TestCase):
 
     def test_defenses_last_until_released_or_toggled_and_can_restart_immediately(self):
         world = self.world
+        world.player.invincible = True
         for weapon, state in (("sword", "SWORD_PARRY"), ("shield_item", "GUARD")):
             with self.subTest(weapon=weapon):
                 world.player.equip_weapon(weapon)
@@ -76,9 +78,10 @@ class DemoModeTests(unittest.TestCase):
                 world.update(config.FIXED_DT)
                 self.assertEqual(world.player.state, state)
 
-    def test_demo_encounters_use_native_drops_manual_summons_and_half_second_loading(self):
+    def test_each_demo_map_spawns_three_per_edge_one_second_after_arrival(self):
         world = self.world
         world.player.max_hp = 725
+        world.player.invincible = True
         self.assertEqual(len(world.stages), 6)
         lineup = ((0, Enemy), (2, SwordEnemy), (4, AxeEnemy), (6, Researcher),
                   (8, HammerEnemy), (10, FinalBoss))
@@ -91,27 +94,34 @@ class DemoModeTests(unittest.TestCase):
                 self.assertEqual(stage.initial_drop_kinds, native.initial_drop_kinds)
                 self.assertEqual(len(stage.drop_items), 15)
                 self.assertTrue(all(item.kind in native.initial_drop_kinds for item in stage.drop_items))
-                advance(world, 3)
+                self.assertEqual(world.player.x, config.STAGE_ENTRY_MARGIN)
+                advance(world, 1 - config.FIXED_DT, fps=120)
+                self.assertFalse(world.enemies)
+                self.assertTrue(stage.forward_exit_locked)
                 tap(world.controls, "stage_exits")
                 world.step(config.FIXED_DT)
-                guards = 4 if enemy_type is FinalBoss else 0
-                self.assertEqual(stage.spawner.spawned_count, guards)
+                self.assertEqual(stage.spawner.spawned_count, 6)
+                self.assertEqual([enemy.spawn_source for enemy in world.enemies],
+                                 [("edge", -1), ("edge", 1)] * 3)
+                for enemy in world.enemies:
+                    self.assertIsInstance(enemy, enemy_type)
+                    self.assertTrue(enemy.encounter_member)
+                    self.assertGreater((enemy.x - stage.width / 2) * enemy.spawn_source[1], 0)
                 self.assertNotIn(1, stage.arrow_sides)
 
                 tap(world.controls, "spawn_2")
                 world.step(config.FIXED_DT)
-                for enemy in world.enemies[:guards + 1]:
+                for enemy in world.enemies[:7]:
                     enemy.take_damage(enemy.hp)
                 tap(world.controls, "spawn_1")
                 world.step(config.FIXED_DT)
-                self.assertTrue(all(isinstance(enemy, enemy_type) for enemy in world.enemies[:guards]))
-                self.assertEqual([type(enemy) for enemy in world.enemies[guards:]], [enemy_type] * 3)
+                self.assertEqual([type(enemy) for enemy in world.enemies[6:]], [enemy_type] * 3)
                 world.enemies[-2].take_damage(world.enemies[-2].hp)
                 world.step(config.FIXED_DT)
                 self.assertNotIn(1, stage.arrow_sides)
                 world.enemies[-1].take_damage(world.enemies[-1].hp)
                 world.step(config.FIXED_DT)
-                self.assertEqual(stage.defeated_count, guards + 3)
+                self.assertEqual(stage.defeated_count, 9)
                 if index == 5:
                     self.assertIsNone(stage.destination(1))
                     break
@@ -146,14 +156,39 @@ class DemoModeTests(unittest.TestCase):
                 self.assertEqual(world.player.hp, 725)
         self.assertEqual(world.cleared_stages, {0, 1})
 
+    def test_early_manual_summons_and_m_do_not_replace_or_unlock_the_scheduled_encounter(self):
+        world = self.world
+        for index, native in ((1, SwordEnemy), (2, AxeEnemy)):
+            with self.subTest(index=index):
+                world.select_stage(index)
+                tap(world.controls, "cycle_spawn_enemy")
+                tap(world.controls, "spawn_1")
+                world.step(config.FIXED_DT)
+                manual, = world.enemies
+                self.assertIs(type(manual), Enemy)
+                manual.take_damage(manual.hp)
+                advance(world, 1 - 2 * config.FIXED_DT, fps=120)
+                self.assertTrue(world.stage.forward_exit_locked)
+                self.assertFalse(world.opening_factory_exit)
+                self.assertEqual(world.spawner.spawned_count, 1)
+                world.step(config.FIXED_DT)
+                self.assertEqual([type(e) for e in world.enemies[1:]], [native] * 6)
+                self.assertEqual([e.spawn_source for e in world.enemies[1:]],
+                                 [("edge", 1), ("edge", -1)] * 3)
+                tap(world.controls, "spawn_1")
+                world.step(config.FIXED_DT)
+                self.assertIs(type(world.enemies[-1]), Enemy)
+                self.assertEqual(world.enemies[-1].spawn_source, ("edge", 1))
+                self.assertEqual(world.stage.defeats_required, 8)
+
     def test_factory_gate_relocks_and_allows_entry_as_soon_as_it_starts_to_open(self):
         world = self.world
         world.select_stage(2)
         stage = world.stage
         self.assertIsNotNone(stage.factory_gate)
-        tap(world.controls, "spawn_1")
-        world.update(config.FIXED_DT)
-        world.enemies[-1].take_damage(world.enemies[-1].hp)
+        advance(world, 1)
+        for enemy in world.enemies:
+            enemy.take_damage(enemy.hp)
         world.update(config.FIXED_DT)
         advance(world, config.FACTORY_GATE_DURATION + config.FIXED_DT, fps=120)
         self.assertTrue(stage.factory_gate.finished)
@@ -206,7 +241,7 @@ class DemoModeTests(unittest.TestCase):
                 world.update(config.FIXED_DT)
                 self.assertIs(type(world.enemies[-1]), default)
 
-    def test_retry_and_restart_keep_manual_spawning_and_campaign_progress(self):
+    def test_retry_and_restart_schedule_fresh_groups_and_keep_campaign_progress(self):
         world = self.world
         world.select_stage(4)
         world.spawn_enemies(3)
@@ -214,10 +249,14 @@ class DemoModeTests(unittest.TestCase):
         self.assertTrue(world.player.unlimited_skills)
         self.assertEqual(world.stage.image_name, config.LAB_STAGE_IMAGES[0])
         self.assertFalse(world.enemies or world.stage.arrow_sides)
+        advance(world, 1)
+        self.assertEqual([type(e) for e in world.enemies], [HammerEnemy] * 6)
         tap(world.controls, "restart")
         world.update(config.FIXED_DT)
         self.assertEqual(world.stage.image_name, config.STAGE_IMAGE)
         self.assertTrue(world.player.unlimited_skills)
         self.assertEqual(len(world.stages), 6)
         self.assertFalse(world.enemies or world.stage.arrow_sides)
+        advance(world, 1)
+        self.assertEqual([type(e) for e in world.enemies], [Enemy] * 6)
         self.assertEqual(world.cleared_stages, {0, 1})
